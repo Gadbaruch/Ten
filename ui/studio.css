@@ -108,7 +108,7 @@ body.studio #screen{display:none}
 .sk.held{box-shadow:inset 0 0 0 2px #4FD8F0}
 
 /* ---- step 4: the channel strip (ui/strip.js) ---- */
-#st-strip{--hue:#8CF0D2;margin:16px 32px 0;display:grid;grid-template-columns:230px minmax(0,1fr);min-height:0;min-width:0;border-radius:18px;overflow:hidden;
+#st-strip{--hue:#8CF0D2;margin:16px 32px 0;display:grid;grid-template-columns:230px minmax(0,1fr) 220px;min-height:0;min-width:0;border-radius:18px;overflow:hidden;
   background:#0A0D11;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 22%,#151820)}
 #st-strip.closed{box-shadow:inset 0 0 0 1px #151820}
 /* the identity column: who, what is in your hands, how to move */
@@ -157,6 +157,21 @@ body.studio #screen{display:none}
 .ss-d.word .ss-arc{display:none}
 .ss-d.word .ss-v{align-self:center;font-size:13px;color:var(--ink2)}
 .ss-none{color:#3A404D;font-size:12px;align-self:center}
+/* rack pictures: each slot a row, its name and what it does, drawn */
+.ss-sr{display:grid;grid-template-columns:minmax(0,auto) minmax(28px,1fr);align-items:center;gap:8px;min-width:0;cursor:pointer}
+.ss-sr .ss-slot{max-width:100px}
+.ss-pic{display:block;height:22px;min-width:0}
+/* the open rack: a drawn editor beside the dials */
+.ss-body{flex:1;min-height:0;display:flex;gap:12px;min-width:0}
+.ss-ed{flex:0 0 clamp(220px,36%,420px);min-height:0;border-radius:12px;background:#07090D;box-shadow:inset 0 0 0 1px #151820;cursor:crosshair;touch-action:none;user-select:none}
+.ss-body .ss-dials{flex:1}
+/* the channel, live */
+.ss-scope{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-left:1px solid #12151B;min-width:0;min-height:0;position:relative}
+.ss-sh{display:flex;align-items:baseline;gap:8px;font:600 10px var(--mono);letter-spacing:.12em;color:#5E6575;text-transform:uppercase}
+.ss-sh b{color:var(--hue);font-weight:600}
+#ss-scope{display:block;flex:1;min-height:0;border-radius:10px;background:#07090D}
+.ss-pk{position:absolute;right:16px;top:11px;font:500 10px var(--mono);color:#8A90A0}
+@media (max-width:1500px){#st-strip{grid-template-columns:200px minmax(0,1fr) 160px}}
 
 /* ---- step 5: the dice bar (ui/dice.js) ---- */
 .st-dice{position:relative;z-index:30}
@@ -316,3 +331,9 @@ body.studio #screen{display:none}
 .pg-sr b{font:500 13px var(--mono);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
 .pg-sr.on{background:#0F1A1E;box-shadow:inset 0 0 0 1px #8CF0D2}
 .pg-sr.on b{color:#8CF0D2}
+/* a rack with many params wraps its dials into compact rows rather than crushing them */
+.ss-dials.many{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));grid-auto-rows:minmax(0,1fr);gap:2px 4px;align-content:stretch}
+.ss-dials.many .ss-d{max-width:none;padding:2px;gap:0;border-radius:9px}
+.ss-dials.many .ss-arc{max-width:34px;max-height:34px}
+.ss-dials.many .ss-v{font-size:11px}
+.ss-dials.many .ss-l{font-size:9px}

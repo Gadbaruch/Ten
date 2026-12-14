@@ -27,7 +27,8 @@ const host = document.getElementById('st-strip');
 host.className = ''; host.textContent = '';
 host.innerHTML = `<div class="ss-id"><div class="ss-who"><span class="ss-key" id="ss-key"></span><div><b id="ss-title"></b><span id="ss-sub"></span></div></div>
   <div class="ss-hand"><span id="ss-hl"></span><b id="ss-hv"></b></div><div class="ss-hint" id="ss-hint"></div></div>
-  <div class="ss-cells" id="ss-cells"></div>`;
+  <div class="ss-cells" id="ss-cells"></div>
+  <div class="ss-scope"><div class="ss-sh"><b id="ss-sch"></b><span>live</span></div><i id="ss-scope"></i><span class="ss-pk" id="ss-pk"></span></div>`;
 const cellsEl = document.getElementById('ss-cells');
 const $ = id => document.getElementById(id);
 
@@ -55,10 +56,11 @@ function view() {
     const ms = S.master || [], si = S.mSlot | 0;
     out.kind = 'mpr';
     out.editing = true;
-    out.racks = [{ name: 'MASTER FX', on: true, mi: -1, sum: '', slots: ms.map((sl, i) => ({ i, t: sl && sl.typ ? XTYPES[sl.typ] : '+', on: i === si, off: !!(sl && sl.off) })).filter(x => x.t !== '+' || x.on) }];
+    out.pi = 0; out.rid = 'fx'; out.slot = ms[si]; out.si = si;
+    out.racks = [{ name: 'MASTER FX', id: 'fx', objs: ms, on: true, mi: -1, sum: '', slots: ms.map((sl, i) => ({ i, t: sl && sl.typ ? XTYPES[sl.typ] : '+', on: i === si, off: !!(sl && sl.off) })).filter(x => x.t !== '+' || x.on) }];
     const sl = ms[si];
     if (sl) {
-      const specs = [{ lbl: 'type', key: 'typ', type: 'enum', opts: XTYPES }].concat(FX_P(sl));
+      const specs = FX_P(sl).concat([SP('route', 'rt', 'enum', { opts: ['mstr', 'send'] })]);   // the engine's own list, as S.mParam indexes it
       out.dials = specs.map(sp => { const v = sp.get ? sp.get(sl) : sl[sp.key]; return { lbl: sp.lbl, txt: safe(() => fmtVal(sp, v ?? 0), '—'), n: norm(sp, v ?? 0), bi: sp.min < 0 }; });
       out.foc = S.mParam | 0;
     }
@@ -75,9 +77,10 @@ function view() {
   out.sub = 'ch ' + pi + ' · ' + safe(() => engineName(pre), '');
   const cm = S.curMod;
   for (const { M, mi } of RACKS()) {
-    const r = { name: M.name, on: mi === cm && out.editing, key: M.k, mi, slots: [], sum: M.prs ? (pre.name || '') : '' };
+    const r = { name: M.name, id: M.id, on: mi === cm && out.editing, key: M.k, mi, slots: [], objs: [], sum: M.prs ? (pre.name || '') : '' };
     if (M.slot) {
       const rk = safe(() => modHolder(pre, M.id)[M.id], []) || [];
+      r.objs = rk;
       /* the slots in USE, plus the one you are on if it is empty — ten chips
          per rack, eight of them '···', was a row of nothing */
       r.slots = rk.map((sl, i) => ({ t: safe(() => M.abbr(sl), '?'), i, on: out.editing && mi === cm && i === S.curSlot, off: !!(sl && sl.off) }))
@@ -89,6 +92,8 @@ function view() {
   }
   const M = MODULES[cm];
   if (!M || !out.editing) return out;
+  out.rid = M.id;
+  if (M.slot) { out.si = S.curSlot; out.slot = safe(() => modHolder(pre, M.id)[M.id][S.curSlot], null); }
   if (M.prs) {
     const F = safe(() => instFields(), []) || [];
     out.dials = F.map(fd => {
@@ -109,17 +114,37 @@ function view() {
   return out;
 }
 
+/* ---- what a slot IS, for its picture and its editor ---- */
+const DR = () => ST.draw;
+const edKind = (rid, sl) => {
+  if (!sl) return null;
+  if (rid === 'osc') return sl.amt > 0.001 ? 'osc' : null;
+  if (rid === 'flt') return sl.typ ? 'flt' : null;
+  if (rid === 'mod') return sl.src === 1 ? 'env' : sl.src === 2 ? 'lfo' : null;
+  if (rid === 'fx') { const t = XTYPES[sl.typ]; return t === 'comp' || t === 'limit' ? 'comp' : null; }   // duck is a sidechain, not a curve
+  return null;
+};
+const FTW = sl => (typeof FTYPE_W !== 'undefined' && FTYPE_W[sl.typ]) || 'bandpass';
+const tm = sl => (sl.tmul ?? 100) / 100;
+const bus = pi => pi === 0 ? engine.mAn : engine.buses[pi] && engine.buses[pi].an;
+const live = (pi, si) => { const b = pi ? engine.buses[pi] : null; return b && b.fxLive && b.fxLive[si]; };
+
 /* ---- DOM, rebuilt only when the shape of the list changes ----
    Every rack is a cell across the strip (canvas board 10). The rack you are
-   in widens and holds the dials; the others list their slots, so the whole
-   instrument reads at a glance and a click goes anywhere in it. */
-let sig = '', V = null, cells = [];
+   in widens: a drawn editor for what the slot does (filter, envelope, LFO,
+   compressor, oscillator) beside its dials. The others draw each slot as a
+   small picture, so the whole instrument reads at a glance, and a click goes
+   anywhere in it. The live scope at the end is this channel, after its FX. */
+let sig = '', V = null, cells = [], EK = null;
 const chips = (r, i) => r.slots.map((s, j) => `<span class="ss-slot" id="ss-s${i}_${j}" data-i="${s.i}"></span>`).join('');
+const rows = (r, i) => r.slots.map((s, j) => `<div class="ss-sr" data-i="${s.i}"><span class="ss-slot" id="ss-s${i}_${j}" data-i="${s.i}"></span><i class="ss-pic" id="ss-p${i}_${j}"></i></div>`).join('');
 function build(v) {
+  EK = v.editing ? edKind(v.rid, v.slot) : null;
+  const dialHtml = (v.dials.map((d, k) => `<div class="ss-d" id="ss-d${k}"><div class="ss-arc"></div><span class="ss-v" id="ss-v${k}"></span><span class="ss-l" id="ss-l${k}"></span></div>`).join('') || '<div class="ss-none">nothing to dial here</div>');
   cellsEl.innerHTML = v.racks.map((r, i) => `<div class="ss-cell${r.on ? ' wide' : ''}" id="ss-r${i}">`
       + `<div class="ss-ch"><span class="ss-rn">${r.key ? '<i>' + r.key + '</i>' : ''}${r.name}</span>${r.on ? '<span class="ss-row">' + chips(r, i) + '</span>' : ''}</div>`
-      + (r.on ? `<div class="ss-dials">` + (v.dials.map((d, k) => `<div class="ss-d" id="ss-d${k}"><div class="ss-arc"></div><span class="ss-v" id="ss-v${k}"></span><span class="ss-l" id="ss-l${k}"></span></div>`).join('') || '<div class="ss-none">nothing to dial here</div>') + `</div>`
-              : `<div class="ss-list">${chips(r, i)}${r.sum ? `<span class="ss-sum" id="ss-sum${i}"></span>` : ''}${!r.slots.length && !r.sum ? '<span class="ss-sum dim">—</span>' : ''}</div>`)
+      + (r.on ? `<div class="ss-body">${EK ? `<div class="ss-ed ed-${EK}" id="ss-ed"></div>` : ''}<div class="ss-dials${v.dials.length > 7 ? " many" : ""}">${dialHtml}</div></div>`
+              : `<div class="ss-list">${rows(r, i)}${r.sum ? `<span class="ss-sum" id="ss-sum${i}"></span>` : ''}${!r.slots.length && !r.sum ? '<span class="ss-sum dim">—</span>' : ''}</div>`)
       + `</div>`).join('');
   cells = v.dials.map((d, i) => ({ el: $('ss-d' + i), arc: null, cur: d.n ?? 0 })).filter(c => c.el);
   cells.forEach((c, i) => {
@@ -129,11 +154,12 @@ function build(v) {
     ST.dial(c.el, { down: () => { ST.enter(); mouseFocus(V.kind, i); },
       step: (d, e) => mouseBump(d, e.shiftKey, e.altKey) });
   });
+  if (EK) editor($('ss-ed'));
   /* racks and slots are selections: a click goes there */
   v.racks.forEach((r, i) => {
     $('ss-r' + i).addEventListener('click', e => {
-      if (e.target.closest('.ss-d')) return;
-      const sEl = e.target.closest('.ss-slot');
+      if (e.target.closest('.ss-d,.ss-ed')) return;
+      const sEl = e.target.closest('[data-i]');
       ST.enter();
       if (r.mi < 0) { if (sEl) mouseFocus('msl', +sEl.dataset.i); return; }
       mouseFocus('mod', r.mi);
@@ -142,19 +168,68 @@ function build(v) {
   });
   ST.moved();
 }
+
+/* ---- the editor's hands: drag a handle and it turns the params it is
+   tied to, each through the same arrow the dial uses (focus that param,
+   mouseBump), so every move is the engine's own step and undo ---- */
+let HANDLES = [], grab = null;
+const turn = (lbl, d, e) => {
+  const i = V.dials.findIndex(x => x.lbl === lbl); if (i < 0 || !d) return;
+  mouseFocus(V.kind, i); mouseBump(d, e.shiftKey, e.altKey);
+};
+function editor(el) {
+  el.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault(); e.stopPropagation();
+    ST.enter();
+    let best = null, bd = 1e9;
+    for (const h of HANDLES) { const dd = Math.hypot(h.x - e.clientX, h.y - e.clientY); if (dd < bd) { bd = dd; best = h; } }
+    if (!best) return;
+    grab = { h: best, x: e.clientX, y: e.clientY, ax: 0, ay: 0 };
+    try { el.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  el.addEventListener('pointermove', e => {
+    if (!grab) {                                  // hover: which handle you would take
+      let best = null, bd = 1e9;
+      for (const h of HANDLES) { const dd = Math.hypot(h.x - e.clientX, h.y - e.clientY); if (dd < bd) { bd = dd; best = h; } }
+      hoverH = best && best.id; return;
+    }
+    const h = grab.h;
+    grab.ax += e.clientX - grab.x; grab.ay += grab.y - e.clientY; grab.x = e.clientX; grab.y = e.clientY;
+    if (h.follow) h.follow(e);
+    else if (h.x_) { const px = h.xpx || 4; while (Math.abs(grab.ax) >= px) { const d = grab.ax > 0 ? 1 : -1; grab.ax -= d * px; turn(h.x_, d, e); } }
+    if (h.y_) { const px = h.ypx || 4; while (Math.abs(grab.ay) >= px) { const d = grab.ay > 0 ? 1 : -1; grab.ay -= d * px; turn(h.y_, d, e); } }
+  });
+  const end = e => { if (!grab) return; grab = null; try { el.releasePointerCapture(e.pointerId); } catch (_) {} };
+  el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+  el.addEventListener('pointerleave', () => { if (!grab) hoverH = null; });
+  /* the wheel turns the handle under the mouse, along its first axis */
+  el.addEventListener('wheel', e => {
+    e.preventDefault();
+    let best = null, bd = 1e9;
+    for (const h of HANDLES) { const dd = Math.hypot(h.x - e.clientX, h.y - e.clientY); if (dd < bd) { bd = dd; best = h; } }
+    if (!best) return;
+    el._wh = (el._wh || 0) + e.deltaY;
+    while (Math.abs(el._wh) >= 30) { const d = el._wh < 0 ? 1 : -1; el._wh += d * 30; turn(best.w_ || best.y_ || best.x_, d, e); }
+  }, { passive: false });
+}
+let hoverH = null;
+
 ST.texts.push(() => {
   const v = view(); V = v;
-  const s = (S.mSel ? 'M' : v.pi + ':' + v.editing + ':' + S.curMod) + '|' + v.racks.map(r => r.name + (r.on ? '*' : '') + r.slots.map(x => x.i).join('.')).join(',') + '|' + v.dials.map(d => d.lbl).join(',');
+  const ek = v.editing ? edKind(v.rid, v.slot) : null;
+  const s = (S.mSel ? 'M' : v.pi + ':' + v.editing + ':' + S.curMod) + '|' + ek + '|' + v.racks.map(r => r.name + (r.on ? '*' : '') + r.slots.map(x => x.i).join('.')).join(',') + '|' + v.dials.map(d => d.lbl).join(',');
   if (s !== sig) { sig = s; ST.forget('ss-'); build(v); }
   put($('ss-key'), S.mSel ? '0' : String(v.pi));
   host.style.setProperty('--hue', v.hue);
   put($('ss-title'), v.title);
   put($('ss-sub'), v.sub);
+  put($('ss-sch'), S.mSel ? 'master' : 'ch ' + v.pi);
   /* in your hands: the focused param, big — or the way in */
   const fd = v.dials[v.foc];
   put($('ss-hl'), !v.editing ? 'not open' : fd ? (v.live ? 'in your hands · ' : 'next · ') + fd.lbl : '');
   put($('ss-hv'), !v.editing ? '↵ return' : fd ? fd.txt : '');
-  put($('ss-hint'), v.live ? '← → walks · ↑↓ turns · esc out' : '↵ return opens it · or click');
+  put($('ss-hint'), v.live ? (EK ? 'drag the picture · ' : '') + '← → walks · ↑↓ turns · esc out' : '↵ return opens it · or click');
   put(host, (v.live ? 'live' : '') + (v.editing ? '' : ' closed'), 'class');
   v.racks.forEach((r, i) => {
     if (r.sum) put($('ss-sum' + i), r.sum);
@@ -171,33 +246,132 @@ ST.texts.push(() => {
   });
 });
 
-/* ---- measure the arcs ---- */
-let R = [];
-ST.measures.push(r => { R = cells.map(c => r(c.arc)); });
+/* ---- measure: the arcs, every slot picture, the editor, the scope ---- */
+let R = [], PICS = [], ED = null, SC = null;
+ST.measures.push(r => {
+  R = cells.map(c => r(c.arc));
+  PICS = [];
+  if (V) V.racks.forEach((rk, i) => { if (!rk.on) rk.slots.forEach((sl, j) => { const el = $('ss-p' + i + '_' + j); if (el) PICS.push({ B: r(el), rk, sl: rk.objs[sl.i], si: sl.i }); }); });
+  const ed = $('ss-ed'); ED = ed ? r(ed) : null;
+  SC = r($('ss-scope'));
+});
 
-/* ---- draw: the arcs, eased toward the value ---- */
+/* ---- draw ---- */
 const A0 = Math.PI * 0.75, SW = Math.PI * 1.5;
+const inset = (B, p) => ({ x: B.x + p, y: B.y + p, w: B.w - p * 2, h: B.h - p * 2 });
+function slotPic(g, B, id, sl, hue, pi, si) {
+  const Dw = DR(); if (!sl || !Dw) return;
+  if (id === 'osc') Dw.wave(g, B, WAVES[sl.wav | 0], sl.amt, hue, 2);
+  else if (id === 'flt' && sl.typ) Dw.curve(g, B, Dw.response(FTW(sl), sl.frq || 1000, sl.q ?? 1, sl.gn || 0, Math.round(sl.pol || 0) === 1), hue, true);
+  else if (id === 'mod' && sl.src === 1) Dw.env(g, B, (sl.a ?? 0.01) * tm(sl), (sl.d ?? 0.2) * tm(sl), sl.s ?? 0.6, (sl.r ?? 0.3) * tm(sl), sl.crv, hue, true);
+  else if (id === 'mod' && sl.src === 2) Dw.lfo(g, B, LFOW[sl.wav | 0], sl.skw, sl.ph, hue);
+  else if (id === 'fx' || id === 'ply') {           // an amount: how much of it is in the sound
+    const m = Math.max(0, Math.min(1, sl.mix ?? 1));
+    g.fillStyle = '#1A1E27'; g.fillRect(B.x, B.y + B.h / 2 - 1.5, B.w, 3);
+    g.fillStyle = hue; g.fillRect(B.x, B.y + B.h / 2 - 1.5, B.w * m, 3);
+  }
+}
+function drawEditor(g, B, v) {
+  const Dw = DR(), sl = v.slot, hue = v.hue, an = bus(v.pi);
+  HANDLES = [];
+  const H = (id, x, y, x_, y_, xpx, ypx, w_) => HANDLES.push({ id, x, y, x_, y_, xpx, ypx, w_ });
+  const dot = (h) => { const on = (grab && grab.h.id === h.id) || hoverH === h.id; g.fillStyle = on ? '#FFFFFF' : '#0A0D11'; g.strokeStyle = on ? '#FFFFFF' : hue; g.lineWidth = 2; g.beginPath(); g.arc(h.x, h.y, on ? 7 : 5.5, 0, 6.2832); g.fill(); g.stroke(); };
+  g.save(); g.beginPath(); g.rect(B.x, B.y, B.w, B.h); g.clip();
+  if (EK === 'flt') {
+    Dw.grid(g, B);
+    Dw.spectrum(g, B, an, '#8A90A0', 0.35);        // what the channel sounds like now, behind the shape
+    const two = Math.round(sl.pol || 0) === 1;
+    Dw.curve(g, B, Dw.response(FTW(sl), sl.frq || 1000, sl.q ?? 1, sl.gn || 0, two), hue, true);
+    const x = Dw.freqX(B, sl.frq || 1000), shelf = /peaking|shelf/.test(FTW(sl));
+    const y = shelf ? Dw.dbY(B, sl.gn || 0) : Dw.dbY(B, Math.min(24, 20 * Math.log10(Math.max(1, sl.q || 1))));
+    H('f', x, y, 'freq', shelf ? 'gain' : 'reso', 3, shelf ? 6 : 5);
+    /* the cutoff follows the pointer: step (the engine's own step) until the
+       curve's corner sits under it, so the handle never runs ahead of you */
+    HANDLES[0].follow = e => {
+      const tgt = Dw.xFreq(B, e.clientX);
+      for (let n = 0; n < 48; n++) {
+        const f0 = V.slot.frq || 1000, up = f0 < tgt;
+        turn('freq', up ? 1 : -1, e);
+        const f1 = V.slot.frq || 1000;
+        if (f1 === f0 || (up ? f1 >= tgt : f1 <= tgt)) { if (Math.abs(Math.log(f1 / tgt)) > Math.abs(Math.log(f0 / tgt))) turn('freq', up ? -1 : 1, e); break; }
+      }
+      const py = grab.ay; grab.ay = 0;
+      const px = 5; let acc = py; while (Math.abs(acc) >= px) { const d = acc > 0 ? 1 : -1; acc -= d * px; turn(shelf ? 'gain' : 'reso', d, e); }
+      grab.ay = acc;
+    };
+  } else if (EK === 'env') {
+    const P = Dw.env(g, B, (sl.a ?? 0.01) * tm(sl), (sl.d ?? 0.2) * tm(sl), sl.s ?? 0.6, (sl.r ?? 0.3) * tm(sl), sl.crv, hue, true);
+    H('a', P.A.x, P.A.y, 'atk', null, 4); H('d', P.D.x, P.D.y, 'dec', 'sus', 4, 3); H('r', P.R.x, P.R.y - 4, 'rel', null, 4);
+  } else if (EK === 'lfo') {
+    const free = !sl.syn, t = free ? AC.currentTime * (sl.rate || 1) : null;
+    Dw.lfo(g, B, LFOW[sl.wav | 0], sl.skw, sl.ph, hue, t);
+    H('l', B.x + B.w * 0.5, B.y + B.h * 0.5, free ? 'rate' : 'div', 'skew', 6, 4);
+  } else if (EK === 'comp') {
+    const L = live(v.pi, v.si), cp = L && L.cp;
+    const lim = XTYPES[sl.typ] === 'limit';
+    const thr = cp ? cp.threshold.value : lim ? -30 + (sl.p1 ?? 0.5) * 30 : -60 + (sl.p1 ?? 0.5) * 60, ratio = cp ? cp.ratio.value : lim ? 20 : 1 + (sl.p2 ?? 0.3) * 19, knee = cp ? cp.knee.value : lim ? 0 : 6;
+    const pk = an ? peakDb(an) : null;
+    const p = Dw.comp(g, inset(B, 4), thr, ratio, knee, hue, pk, cp ? cp.reduction : 0);
+    const lb = XTYPES[sl.typ] === 'comp';
+    H('c', p.x, p.y, lb ? 'thresh' : 'ceil', lb ? 'ratio' : null, 4, 5);
+    if (cp) {                                       // gain reduction, live, down from the top
+      const gr = Math.min(24, -cp.reduction), bx = B.x + B.w - 10;
+      g.fillStyle = '#1A1E27'; g.fillRect(bx, B.y + 4, 5, B.h - 8);
+      g.fillStyle = '#FFB547'; g.fillRect(bx, B.y + 4, 5, (B.h - 8) * gr / 24);
+      g.fillStyle = '#FFB547'; g.font = '500 10px ui-monospace,monospace'; g.textAlign = 'right';
+      g.fillText('GR ' + gr.toFixed(1), bx - 4, B.y + 14); g.textAlign = 'left';
+    }
+  } else if (EK === 'osc') {
+    Dw.trace(g, B, an, '#8A90A066', 3);             // the channel, live, behind its op
+    Dw.wave(g, B, WAVES[sl.wav | 0], sl.amt, hue, 2);
+    H('o', B.x + B.w * 0.25, B.y + B.h / 2 - B.h / 2 * 0.9 * Math.max(0.06, Math.min(1, sl.amt)), null, 'level', 0, 3);
+  }
+  for (const h of HANDLES) dot(h);
+  g.restore();
+}
+const pkBuf = new WeakMap();
+function peakDb(an) {
+  let t = pkBuf.get(an); if (!t) { t = new Float32Array(an.fftSize); pkBuf.set(an, t); }
+  an.getFloatTimeDomainData(t); let p = 0; for (let i = 0; i < t.length; i++) p = Math.max(p, Math.abs(t[i]));
+  return p > 0 ? 20 * Math.log10(p) : null;
+}
+let pkHold = 0;
 ST.draws.push(g => {
   if (!V) return;
   const hue = V.hue;
+  /* the open rack's dials */
   V.dials.forEach((d, i) => {
     const B = R[i], c = cells[i]; if (!B || !c || !c.el.isConnected || d.n == null || B.w < 8) return;
     c.cur += (d.n - c.cur) * 0.35;
     if (Math.abs(d.n - c.cur) < 0.001) c.cur = d.n;
-    const foc = i === V.foc, live = foc && V.live;
+    const foc = i === V.foc, lv = foc && V.live;
     const cx = B.x + B.w / 2, cy = B.y + B.h / 2 + 2, rad = Math.min(B.w, B.h) / 2 - 4;
     g.lineCap = 'round';
-    g.lineWidth = live ? 5 : 4;
+    g.lineWidth = lv ? 5 : 4;
     g.strokeStyle = '#1A1E27';
     g.beginPath(); g.arc(cx, cy, rad, A0, A0 + SW); g.stroke();
     const from = d.bi ? A0 + SW / 2 : A0, to = A0 + SW * c.cur;
-    g.strokeStyle = live ? hue : foc ? hue + 'CC' : hue + '88';
-    if (live) { g.shadowColor = hue; g.shadowBlur = 14; }
+    g.strokeStyle = lv ? hue : foc ? hue + 'CC' : hue + '88';
+    if (lv) { g.shadowColor = hue; g.shadowBlur = 14; }
     g.beginPath(); g.arc(cx, cy, rad, Math.min(from, to), Math.max(from, to) + 0.0001); g.stroke();
     g.shadowBlur = 0;
-    /* the pointer: where the value is, even at zero */
-    g.fillStyle = live ? '#FFFFFF' : '#C3C8D4';
-    g.beginPath(); g.arc(cx + Math.cos(to) * rad, cy + Math.sin(to) * rad, live ? 3.5 : 2.5, 0, 6.2832); g.fill();
+    g.fillStyle = lv ? '#FFFFFF' : '#C3C8D4';
+    g.beginPath(); g.arc(cx + Math.cos(to) * rad, cy + Math.sin(to) * rad, lv ? 3.5 : 2.5, 0, 6.2832); g.fill();
   });
+  g.lineCap = 'butt';
+  /* every other rack's slots, drawn small */
+  for (const P of PICS) if (P.B.w > 8) slotPic(g, P.B, P.rk.id, P.sl, hue + 'CC', V.pi, P.si);
+  /* the editor */
+  if (ED && EK && V.slot && ED.w > 20) drawEditor(g, ED, V);
+  /* the channel, live: its trace over its spectrum */
+  if (SC && SC.w > 20 && typeof engine !== 'undefined') {
+    const an = bus(V.pi ?? S.curPreset);
+    const Dw = DR(); if (!Dw || !an) return;
+    Dw.spectrum(g, SC, an, hue, 0.55);
+    const pk = Dw.trace(g, SC, an, '#E8EAF0', 1.5);
+    pkHold = Math.max(pk, pkHold * 0.96);
+    const db = pkHold > 0.0005 ? 20 * Math.log10(pkHold) : -Infinity;
+    put($('ss-pk'), isFinite(db) ? db.toFixed(1) + ' dB' : '—');
+  }
 });
 })();

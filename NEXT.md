@@ -38,6 +38,46 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## THE STRIP DRAWS WHAT EACH SLOT DOES, AND YOU CAN DRAG IT (2026-12-14)
+Gad: "rack pictures but also UI needs more than same dials everywhere, envs
+lfos filters comps all need better musical ui, and also live audio
+visualizer of that channel so you can see the effect".
+`ui/draw.js` is pure drawing: waves, a filter response from a real
+BiquadFilterNode (with the engine's own qFor and the 24dB √Q split), an
+envelope on a √-time scale, an LFO with skew and phase, a compressor
+transfer curve, and a live spectrum and trace.
+- Closed racks draw each slot small: osc waves, filter curves, envelope and
+  LFO shapes, FX/PLAY amount bars.
+- The open rack gets an EDITOR beside its dials when the slot is one of:
+    filter  the curve over the channel's live spectrum. One handle: x = freq
+            (it FOLLOWS the pointer: steps until the corner is under it),
+            y = reso, or gain for peak and shelf types.
+    env     ADSR with handles: A (atk), D (dec ↔, sus ↕), R (rel).
+    lfo     two cycles, a dot running at the rate when free. x = rate (div
+            when synced), y = skew.
+    comp/limit  the transfer curve (thresh, ratio and knee read from the
+            LIVE DynamicsCompressor when there is one), the live input as a
+            dot on the curve, and the GR bar. x = thresh/ceil, y = ratio.
+    osc     the op's wave over the channel's live trace. y = level.
+  Every move is `mouseFocus(kind, i)` then `mouseBump` — the arrow's own
+  step and undo. The wheel turns the handle under the pointer.
+- A LIVE SCOPE cell at the right end of the strip: this channel's bus
+  analyser (post-FX, post-pan), as a spectrum under a zero-crossing-locked
+  trace, with peak dB.
+- A rack with more than 7 dials wraps them into compact rows (MOD has 13).
+BUG FIXED (from step 4): the master strip put an extra 'type' dial in front
+of the engine's list, so every master dial pointed one param too far. It now
+uses the engine's own list, FX_P(slot) + route.
+TRAP: `AC` and `engine` are page-level const, NOT window properties.
+`window.AC` is undefined; test with `typeof AC`.
+Measured on 3032 (ch 5 Bass, lp): pointer at 800 / 5000 / 200 Hz → frq 807 /
+4948 / 207. Env atk handle +40px: 2 ms → 19 ms. The LFO editor showed on ch 7
+mod slot 1. Master limit ceil handle −40px: 0.95 → 0.85. Kick scope read
+−9.8 dB. The first filter drag left one undo entry.
+Not measured: the env D and R handles, LFO rate drag, comp on a CHANNEL with
+a live node (none of the factory channels has a comp), and how it reads on a
+kit.
+
 ## STRIP, FIRST POLISH PASS — closer to board 10 (2026-12-14)
 BUG FIXED: the strip read S.editSnd, which the engine sets only on return.
 On the grid layer it kept showing the last channel you went INTO, not the one
