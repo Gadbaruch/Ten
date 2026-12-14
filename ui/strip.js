@@ -61,7 +61,7 @@ function view() {
     const sl = ms[si];
     if (sl) {
       const specs = FX_P(sl).concat([SP('route', 'rt', 'enum', { opts: ['mstr', 'send'] })]);   // the engine's own list, as S.mParam indexes it
-      out.dials = specs.map(sp => { const v = sp.get ? sp.get(sl) : sl[sp.key]; return { lbl: sp.lbl, txt: safe(() => fmtVal(sp, v ?? 0), '—'), n: norm(sp, v ?? 0), bi: sp.min < 0 }; });
+      out.dials = specs.map(sp => { const v = sp.get ? sp.get(sl) : sl[sp.key]; return { sp, raw: v ?? 0, lbl: sp.lbl, txt: safe(() => fmtVal(sp, v ?? 0), '—'), n: norm(sp, v ?? 0), bi: sp.min < 0 }; });
       out.foc = S.mParam | 0;
     }
     return out;
@@ -98,7 +98,7 @@ function view() {
   if (M.prs) {
     const F = safe(() => instFields(), []) || [];
     out.dials = F.map(fd => {
-      if (fd.spec) { const v = safe(() => fd.spec.get ? fd.spec.get(pre.vox) : pre.vox[fd.spec.key], 0); return { lbl: fd.k, txt: safe(() => fmtVal(fd.spec, v), '—'), n: norm(fd.spec, v), bi: fd.spec.min < 0 }; }
+      if (fd.spec) { const v = safe(() => fd.spec.get ? fd.spec.get(pre.vox) : pre.vox[fd.spec.key], 0); return { sp: fd.spec, raw: v, lbl: fd.k, txt: safe(() => fmtVal(fd.spec, v), '—'), n: norm(fd.spec, v), bi: fd.spec.min < 0 }; }
       return { lbl: fd.k, txt: String(safe(() => fd.v(), '')), n: null };
     });
     out.foc = S.curParam | 0; out.kind = 'cp';
@@ -107,7 +107,7 @@ function view() {
     const specs = safe(() => paramsFor(cm, flat ? null : modHolder(pre, M.id)[M.id][S.curSlot]), []) || [];
     out.dials = specs.map(sp => {
       const pd = safe(() => prepDisp(pre, cm, flat ? -1 : S.curSlot, sp), { v: 0, dot: false });
-      return { lbl: sp.lbl, txt: (pd.dot ? '• ' : '') + safe(() => fmtVal(sp, pd.v), '—'), n: norm(sp, pd.v), bi: sp.min < 0, dot: pd.dot };
+      return { sp, raw: pd.v, lbl: sp.lbl, txt: (pd.dot ? '• ' : '') + safe(() => fmtVal(sp, pd.v), '—'), n: norm(sp, pd.v), bi: sp.min < 0, dot: pd.dot };
     });
     const fv = safe(() => flatView(cm), flat);
     out.foc = fv ? (S.curParam | 0) : (S.slotParam | 0); out.kind = fv ? 'cp' : 'slot';
@@ -151,27 +151,106 @@ const live = (pi, si) => { const b = pi ? engine.buses[pi] : null; return b && b
 let sig = '', V = null, cells = [], EK = null;
 const chips = (r, i) => r.slots.map((s, j) => `<span class="ss-slot" id="ss-s${i}_${j}" data-i="${s.i}"></span>`).join('');
 const rows = (r, i) => r.slots.map((s, j) => `<div class="ss-sr" data-i="${s.i}"><span class="ss-slot" id="ss-s${i}_${j}" data-i="${s.i}"></span><i class="ss-pic" id="ss-p${i}_${j}"></i></div>`).join('');
+/* ---- WHAT EACH PARAM GETS. A dial is for an amount you sweep. A choice of
+   two is a toggle, a choice of a few is a row of buttons, a long list is a
+   menu, and a count (hits, octaves, voices) is a stepper — turning a knob to
+   land on "3" is slower than pressing + twice. ---- */
+const optsOf = sp => (sp.opts || []).map((o, k) => ({ o: String(o), k })).filter(x => !(sp.skip && sp.skip.has && sp.skip.has(x.k)));
+function ctlKind(d) {
+  const sp = d.sp;
+  if (!sp) return 'step';                                     // a word field with no spec: ±1
+  if (sp.type === 'enum') {
+    const os = optsOf(sp);
+    if (os.length <= 2) return 'tog';
+    if (os.length <= 4 && os.every(x => x.o.length <= 7)) return 'seg';
+    return 'menu';
+  }
+  if (sp.type === 'lin' && (sp.step || 0) >= 1 && isFinite(sp.min) && isFinite(sp.max) && (sp.max - sp.min) / sp.step <= 32) return 'step';
+  return 'dial';
+}
+const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+function ctlHtml(d, k) {
+  const K = d.kind;
+  const lab = `<span class="ss-l" id="ss-l${k}"></span>`;
+  if (K === 'dial') return `<div class="ss-d" id="ss-d${k}"><div class="ss-arc"></div><span class="ss-v" id="ss-v${k}"></span>${lab}</div>`;
+  if (K === 'seg') return `<div class="ss-c seg" id="ss-d${k}">${lab}<div class="ss-segs">${optsOf(d.sp).map(x => `<button data-o="${x.k}" id="ss-o${k}_${x.k}">${esc(x.o)}</button>`).join('')}</div></div>`;
+  if (K === 'step') return `<div class="ss-c step" id="ss-d${k}">${lab}<div class="ss-stp"><button data-b="-1">−</button><span class="ss-v" id="ss-v${k}"></span><button data-b="1">+</button></div></div>`;
+  return `<div class="ss-c ${K}" id="ss-d${k}">${lab}<button class="ss-pill"><span class="ss-v" id="ss-v${k}"></span>${K === 'menu' ? '<i>▾</i>' : ''}</button></div>`;
+}
+/* walk an enum to an option through the arrow, one step at a time, so
+   skipped options, wraps and the undo point are the engine's own */
+function seek(i, target) {
+  ST.enter(); mouseFocus(V.kind, i);
+  for (let n = 0; n < 48; n++) {
+    const d = view().dials[i]; if (!d) return;
+    const cur = Math.round(d.raw); if (cur === target) break;
+    mouseBump(target > cur ? 1 : -1, false, false);
+    if (Math.round(view().dials[i].raw) === cur) break;      // the end of the list: it will not go further
+  }
+  V = view();
+}
+let menuEl = null;
+function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
+function openMenu(i, anchor) {
+  closeMenu();
+  const d = V.dials[i], b = anchor.getBoundingClientRect(), cur = Math.round(d.raw);
+  menuEl = document.createElement('div'); menuEl.className = 'ss-menu'; menuEl.id = 'ss-menu'; menuEl.style.setProperty('--hue', V.hue);
+  menuEl.innerHTML = optsOf(d.sp).map(x => `<button data-o="${x.k}"${x.k === cur ? ' class="on"' : ''}>${esc(x.o)}</button>`).join('');
+  document.body.appendChild(menuEl);
+  const h = menuEl.offsetHeight, up = b.top - h - 6 > 0;
+  menuEl.style.left = Math.min(innerWidth - menuEl.offsetWidth - 8, b.left) + 'px';
+  menuEl.style.top = (up ? b.top - h - 6 : b.bottom + 6) + 'px';
+  menuEl.addEventListener('pointerdown', e => e.stopPropagation());
+  menuEl.addEventListener('click', e => { const o = e.target.closest('[data-o]'); if (!o) return; seek(i, +o.dataset.o); closeMenu(); });
+}
+addEventListener('pointerdown', e => { if (menuEl && !e.target.closest('.ss-c.menu')) closeMenu(); });
+addEventListener('keydown', e => { if (menuEl && e.code === 'Escape') closeMenu(); }, true);
 function build(v) {
+  closeMenu();
+  v.dials.forEach(d => { d.kind = ctlKind(d); });
   EK = v.editing ? edKind(v.rid, v.slot) : null;
-  const dialHtml = (v.dials.map((d, k) => `<div class="ss-d" id="ss-d${k}"><div class="ss-arc"></div><span class="ss-v" id="ss-v${k}"></span><span class="ss-l" id="ss-l${k}"></span></div>`).join('') || '<div class="ss-none">nothing to dial here</div>');
+  const nD = v.dials.filter(d => d.kind === 'dial').length;
+  const ctlHtmlAll = v.dials.map((d, k) => d.kind === 'dial' ? '' : ctlHtml(d, k)).join('');
+  const dialHtml = v.dials.map((d, k) => d.kind === 'dial' ? ctlHtml(d, k) : '').join('');
+  const paneHtml = !v.dials.length ? '<div class="ss-none">nothing to dial here</div>'
+    : `<div class="ss-pane">${ctlHtmlAll ? `<div class="ss-ctl">${ctlHtmlAll}</div>` : ''}${dialHtml ? `<div class="ss-dials${nD > 7 ? ' many' : ''}">${dialHtml}</div>` : ''}</div>`;
   cellsEl.innerHTML = v.racks.map((r, i) => `<div class="ss-cell${r.on ? ' wide' : ''}" id="ss-r${i}">`
       + `<div class="ss-ch"><span class="ss-rn">${r.key ? '<i>' + r.key + '</i>' : ''}${r.name}</span>${r.on ? '<span class="ss-row">' + chips(r, i) + '</span>' : ''}</div>`
-      + (r.on ? `<div class="ss-body">${EK ? `<div class="ss-ed ed-${EK}" id="ss-ed"></div>` : ''}<div class="ss-dials${v.dials.length > 7 ? " many" : ""}">${dialHtml}</div></div>`
+      + (r.on ? `<div class="ss-body">${EK ? `<div class="ss-ed ed-${EK}" id="ss-ed"></div>` : ''}${paneHtml}</div>`
               : `<div class="ss-list">${rows(r, i)}${r.sum ? `<span class="ss-sum" id="ss-sum${i}"></span>` : ''}${!r.slots.length && !r.sum ? '<span class="ss-sum dim">—</span>' : ''}</div>`)
       + `</div>`).join('');
-  cells = v.dials.map((d, i) => ({ el: $('ss-d' + i), arc: null, cur: d.n ?? 0 })).filter(c => c.el);
+  cells = v.dials.map((d, i) => ({ el: $('ss-d' + i), arc: null, cur: d.n ?? 0, kind: d.kind }));
   cells.forEach((c, i) => {
-    c.arc = c.el.firstChild;
-    /* a dial: grab it and it is the focused param, drag or wheel turns it
-       through the arrow handler (mouseBump), ⇧ coarse, ⌥ fine */
-    ST.dial(c.el, { down: () => { ST.enter(); mouseFocus(V.kind, i); },
-      step: (d, e) => mouseBump(d, e.shiftKey, e.altKey) });
+    if (!c.el) return;
+    const focus = () => { ST.enter(); mouseFocus(V.kind, i); };
+    const turnIt = { down: focus, step: (d, e) => mouseBump(d, e.shiftKey, e.altKey) };
+    if (c.kind === 'dial') {
+      c.arc = c.el.firstChild;
+      /* a dial: grab it and it is the focused param, drag or wheel turns it
+         through the arrow handler (mouseBump), ⇧ coarse, ⌥ fine */
+      ST.dial(c.el, turnIt);
+    } else if (c.kind === 'step') {
+      ST.dial(c.el.querySelector('.ss-v'), { ...turnIt, px: 14 });
+      c.el.querySelectorAll('[data-b]').forEach(b => {
+        b.addEventListener('pointerdown', e => e.stopPropagation());
+        b.addEventListener('click', e => { e.stopPropagation(); focus(); mouseBump(+b.dataset.b, e.shiftKey, e.altKey); });
+      });
+    } else if (c.kind === 'seg') {
+      c.el.addEventListener('click', e => { const o = e.target.closest('[data-o]'); if (o) { e.stopPropagation(); seek(i, +o.dataset.o); } });
+    } else if (c.kind === 'tog') {
+      c.el.addEventListener('click', e => { e.stopPropagation(); const os = optsOf(V.dials[i].sp), cur = Math.round(V.dials[i].raw); const nx = os.find(x => x.k !== cur); if (nx) seek(i, nx.k); });
+    } else if (c.kind === 'menu') {
+      const pill = c.el.querySelector('.ss-pill');
+      pill.addEventListener('click', e => { e.stopPropagation(); if (menuEl && menuEl._i === i) { closeMenu(); return; } focus(); openMenu(i, pill); menuEl._i = i; });
+      /* the wheel still walks a menu, one option a notch, without opening it */
+      c.el.addEventListener('wheel', e => { e.preventDefault(); e.stopPropagation(); c._wh = (c._wh || 0) + e.deltaY; if (Math.abs(c._wh) >= 40) { const d = c._wh < 0 ? 1 : -1; c._wh = 0; focus(); mouseBump(d, false, false); } }, { passive: false });
+    }
   });
   if (EK) editor($('ss-ed'));
   /* racks and slots are selections: a click goes there */
   v.racks.forEach((r, i) => {
     $('ss-r' + i).addEventListener('click', e => {
-      if (e.target.closest('.ss-d,.ss-ed')) return;
+      if (e.target.closest('.ss-d,.ss-ed,.ss-c')) return;
       const sEl = e.target.closest('[data-i]');
       ST.enter();
       if (r.mi < 0) { if (sEl) mouseFocus('msl', +sEl.dataset.i); return; }
@@ -252,17 +331,22 @@ ST.texts.push(() => {
     });
   });
   v.dials.forEach((d, i) => {
-    if (!$('ss-v' + i)) return;
-    put($('ss-v' + i), d.txt);
+    if ($('ss-v' + i)) put($('ss-v' + i), d.txt);
     put($('ss-l' + i), d.lbl);
-    put(cells[i].el, 'ss-d' + (i === v.foc ? (v.live ? ' foc live' : ' foc') : '') + (d.n == null ? ' word' : '') + (d.dot ? ' prep' : ''), 'class');
+    const c = cells[i]; if (!c || !c.el) return;
+    const st = (i === v.foc ? (v.live ? ' foc live' : ' foc') : '') + (d.dot ? ' prep' : '');
+    if (c.kind === 'dial') put(c.el, 'ss-d' + st + (d.n == null ? ' word' : ''), 'class');
+    else {
+      put(c.el, 'ss-c ' + c.kind + st + (c.kind === 'tog' && Math.round(d.raw) > 0 ? ' yes' : ''), 'class');
+      if (c.kind === 'seg') { const cur = Math.round(d.raw); optsOf(d.sp).forEach(x => put($('ss-o' + i + '_' + x.k), x.k === cur ? 'on' : '', 'class')); }
+    }
   });
 });
 
 /* ---- measure: the arcs, every slot picture, the editor, the scope ---- */
 let R = [], PICS = [], ED = null, SC = null;
 ST.measures.push(r => {
-  R = cells.map(c => r(c.arc));
+  R = cells.map(c => c.arc ? r(c.arc) : null);
   PICS = [];
   if (V) V.racks.forEach((rk, i) => { if (!rk.on) rk.slots.forEach((sl, j) => { const el = $('ss-p' + i + '_' + j); if (el) PICS.push({ B: r(el), rk, sl: rk.objs[sl.i], si: sl.i }); }); });
   const ed = $('ss-ed'); ED = ed ? r(ed) : null;

@@ -38,6 +38,35 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## THE STRIP'S CONTROLS FIT THEIR PARAMS (2026-12-14)
+Gad: "too many dials, when some can be small toggles or drop menus or stepped
+values". `ctlKind(d)` in strip.js decides from the param's own spec:
+- enum, 2 visible options              → TOGGLE pill (lit on the second)
+- enum, 3–4 options, all ≤7 chars      → BUTTON ROW
+- enum, longer                         → MENU (pill + ▾, the list opens
+                                         above or below; the wheel walks it
+                                         one option a notch without opening)
+- lin with step ≥1 and ≤32 steps, or a word field with no spec → STEPPER
+                                         (− value +; the value still drags)
+- everything else                      → DIAL, as before
+The small controls sit in a `.ss-ctl` row above the dials. Picking an option
+goes through `seek(i,target)`: focus the param, then mouseBump toward it one
+step at a time, so hidden options (XHIDE, PHIDE), wrapping and undo are the
+engine's own.
+Census on ch 6: OSC 5 dials + wave/mode/dest menus + trig toggle; FILT 2
+dials + type menu + slope/route toggles; MOD 7 dials + src/dest menus + route
+stepper; VOICE 3 dials + voices row + fm toggle + uni/sprd steppers; PLAY
+arp 0 dials, type/div/mode menus + oct stepper.
+Measured on 3032: oct + 1→2; type menu listed 17 (nudge hidden), picking euc
+set it and closed; menu wheel euc→hmnz in one notch (skipping hidden nudge);
+voices row poly→legato; fm toggle flips and flips back; one pick = one undo
+point, and undo restored mode 2→0 (read S.presets fresh after undo — the old
+object is replaced).
+TEST TRAP: UNDO collapses a repeated label inside 1.5s, so two picks in quick
+succession are ONE undo step. That is the engine, not the strip.
+Not measured: the master page's controls, kit/audio/code channels, and how
+the control row wraps on a 1280-wide screen.
+
 ## PLAY RACK EDITORS (2026-12-14)
 `STUDIO.draw.play(g,B,type,slot,hue,x)` draws what each play type does to the
 notes, mostly over one bar of sixteen steps, with a playhead while the

@@ -337,3 +337,36 @@ body.studio #screen{display:none}
 .ss-dials.many .ss-arc{max-width:34px;max-height:34px}
 .ss-dials.many .ss-v{font-size:11px}
 .ss-dials.many .ss-l{font-size:9px}
+/* ---- the strip's small controls: toggles, button rows, menus, steppers.
+   A dial is kept for an amount you sweep; everything else is a word you pick. ---- */
+.ss-pane{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px}
+.ss-pane .ss-dials{flex:1}
+.ss-ctl{display:flex;flex-wrap:wrap;gap:4px 6px;align-content:flex-start;flex:0 0 auto;max-height:50%;overflow:hidden}
+.ss-c{display:flex;flex-direction:column;gap:2px;padding:3px 5px 4px;border-radius:9px;min-width:0;user-select:none}
+.ss-c .ss-l{font-size:9px;line-height:1}
+.ss-c.foc{background:#11151C}
+.ss-c.foc.live{background:color-mix(in srgb,var(--hue) 10%,#0F1218);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 40%,transparent)}
+.ss-c.foc .ss-l{color:var(--hue)}
+.ss-c button{font:500 11px var(--mono);color:var(--ink2);background:#12151B;border:0;border-radius:6px;height:22px;padding:0 7px;cursor:pointer;white-space:nowrap}
+.ss-c button:hover{background:#1A1E27;color:var(--ink)}
+.ss-c .ss-v{font-size:11px}
+/* toggle: a pill that lights when it is on the second choice */
+.ss-c.tog .ss-pill{min-width:44px}
+.ss-c.tog.yes .ss-pill{background:var(--hue);color:#07080B}
+.ss-c.tog.yes .ss-pill .ss-v{color:#07080B}
+/* a row of buttons, the chosen one lit */
+.ss-segs{display:flex;gap:1px;background:#0A0C10;border-radius:7px;padding:1px}
+.ss-segs button{border-radius:6px;padding:0 6px;background:transparent}
+.ss-segs button.on{background:var(--hue);color:#07080B}
+/* a menu: the value and a caret; the list opens above or below */
+.ss-c.menu .ss-pill{display:flex;align-items:center;gap:6px;max-width:130px}
+.ss-c.menu .ss-pill .ss-v{overflow:hidden;text-overflow:ellipsis}
+.ss-c.menu .ss-pill i{font-style:normal;color:var(--faint);font-size:9px}
+.ss-menu{position:fixed;z-index:60;display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:2px;width:max-content;max-width:300px;max-height:320px;overflow:auto;padding:4px;border-radius:10px;background:#0D1015;box-shadow:0 12px 40px #000A,inset 0 0 0 1px #1A1E27}
+.ss-menu button{font:500 11px var(--mono);color:#C3C8D4;background:transparent;border:0;border-radius:6px;padding:5px 8px;text-align:left;cursor:pointer;white-space:nowrap}
+.ss-menu button:hover{background:#1A1E27;color:#fff}
+.ss-menu button.on{background:var(--hue,#8CF0D2);color:#07080B}
+/* a stepper: − value +, and the value still drags */
+.ss-stp{display:flex;align-items:center;gap:2px}
+.ss-stp button{width:20px;padding:0;color:var(--faint)}
+.ss-stp .ss-v{min-width:34px;text-align:center;cursor:ns-resize;touch-action:none}
