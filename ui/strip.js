@@ -25,8 +25,11 @@
 const ST = window.STUDIO, put = ST.put, HUE = ST.HUE;
 const host = document.getElementById('st-strip');
 host.className = ''; host.textContent = '';
-host.innerHTML = `<div class="ss-racks" id="ss-racks"></div><div class="ss-dials" id="ss-dials"></div>`;
-const racksEl = document.getElementById('ss-racks'), dialsEl = document.getElementById('ss-dials');
+host.innerHTML = `<div class="ss-id"><div class="ss-who"><span class="ss-key" id="ss-key"></span><div><b id="ss-title"></b><span id="ss-sub"></span></div></div>
+  <div class="ss-hand"><span id="ss-hl"></span><b id="ss-hv"></b></div><div class="ss-hint" id="ss-hint"></div></div>
+  <div class="ss-cells" id="ss-cells"></div>`;
+const cellsEl = document.getElementById('ss-cells');
+const $ = id => document.getElementById(id);
 
 /* ---- reading the engine ---- */
 const safe = (f, d) => { try { return f(); } catch (_) { return d; } };
@@ -51,7 +54,8 @@ function view() {
     out.title = 'Master'; out.sub = 'the whole mix'; out.hue = HUE[0];
     const ms = S.master || [], si = S.mSlot | 0;
     out.kind = 'mpr';
-    out.racks = [{ name: 'MASTER FX', on: true, mi: -1, slots: ms.map((sl, i) => ({ i, t: sl && sl.typ ? XTYPES[sl.typ] : '+', on: i === si, off: !!(sl && sl.off) })).filter(x => x.t !== '+' || x.on) }];
+    out.editing = true;
+    out.racks = [{ name: 'MASTER FX', on: true, mi: -1, sum: '', slots: ms.map((sl, i) => ({ i, t: sl && sl.typ ? XTYPES[sl.typ] : '+', on: i === si, off: !!(sl && sl.off) })).filter(x => x.t !== '+' || x.on) }];
     const sl = ms[si];
     if (sl) {
       const specs = [{ lbl: 'type', key: 'typ', type: 'enum', opts: XTYPES }].concat(FX_P(sl));
@@ -60,18 +64,23 @@ function view() {
     }
     return out;
   }
-  const pi = S.editSnd, pre = S.presets[pi];
+  /* the strip follows the channel you are ON. Its dials are the engine's
+     editing context (instFields, flatView… read S.editSnd, set by return), so
+     they show only for the channel being edited; any other channel shows its
+     racks and slots, and return or a click opens it */
+  const pi = S.layer >= 2 ? S.editSnd : S.curPreset, pre = S.presets[pi];
+  out.pi = pi; out.editing = pi === S.editSnd;
   if (!pre) return out;
   out.title = pre.name || 'Ch ' + pi; out.hue = HUE[pi] || out.hue;
   out.sub = 'ch ' + pi + ' · ' + safe(() => engineName(pre), '');
   const cm = S.curMod;
   for (const { M, mi } of RACKS()) {
-    const r = { name: M.name, on: mi === cm, key: M.k, mi, slots: [] };
+    const r = { name: M.name, on: mi === cm && out.editing, key: M.k, mi, slots: [], sum: M.prs ? (pre.name || '') : '' };
     if (M.slot) {
       const rk = safe(() => modHolder(pre, M.id)[M.id], []) || [];
       /* the slots in USE, plus the one you are on if it is empty — ten chips
          per rack, eight of them '···', was a row of nothing */
-      r.slots = rk.map((sl, i) => ({ t: safe(() => M.abbr(sl), '?'), i, on: mi === cm && i === S.curSlot, off: !!(sl && sl.off) }))
+      r.slots = rk.map((sl, i) => ({ t: safe(() => M.abbr(sl), '?'), i, on: out.editing && mi === cm && i === S.curSlot, off: !!(sl && sl.off) }))
         .map(x => ({ ...x, empty: x.t === '···' }))
         .filter(x => !x.empty || x.on)
         .map(x => x.empty ? { ...x, t: '+' } : x);
@@ -79,7 +88,7 @@ function view() {
     out.racks.push(r);
   }
   const M = MODULES[cm];
-  if (!M) return out;
+  if (!M || !out.editing) return out;
   if (M.prs) {
     const F = safe(() => instFields(), []) || [];
     out.dials = F.map(fd => {
@@ -100,15 +109,19 @@ function view() {
   return out;
 }
 
-/* ---- DOM, rebuilt only when the shape of the list changes ---- */
+/* ---- DOM, rebuilt only when the shape of the list changes ----
+   Every rack is a cell across the strip (canvas board 10). The rack you are
+   in widens and holds the dials; the others list their slots, so the whole
+   instrument reads at a glance and a click goes anywhere in it. */
 let sig = '', V = null, cells = [];
+const chips = (r, i) => r.slots.map((s, j) => `<span class="ss-slot" id="ss-s${i}_${j}" data-i="${s.i}"></span>`).join('');
 function build(v) {
-  racksEl.innerHTML = `<div class="ss-id"><span class="ss-key" id="ss-key"></span><div><b id="ss-title"></b><span id="ss-sub"></span></div></div>`
-    + v.racks.map((r, i) => `<div class="ss-rack" id="ss-r${i}"><span class="ss-rn">${r.key ? '<i>' + r.key + '</i>' : ''}${r.name}</span>`
-      + r.slots.map((s, j) => `<span class="ss-slot" id="ss-s${i}_${j}" data-i="${s.i}"></span>`).join('') + `</div>`).join('');
-  dialsEl.innerHTML = v.dials.map((d, i) => `<div class="ss-d" id="ss-d${i}"><div class="ss-arc"></div><span class="ss-v" id="ss-v${i}"></span><span class="ss-l" id="ss-l${i}"></span></div>`).join('')
-    || '<div class="ss-none">nothing to dial here</div>';
-  cells = v.dials.map((d, i) => ({ el: document.getElementById('ss-d' + i), arc: null, cur: d.n ?? 0 }));
+  cellsEl.innerHTML = v.racks.map((r, i) => `<div class="ss-cell${r.on ? ' wide' : ''}" id="ss-r${i}">`
+      + `<div class="ss-ch"><span class="ss-rn">${r.key ? '<i>' + r.key + '</i>' : ''}${r.name}</span>${r.on ? '<span class="ss-row">' + chips(r, i) + '</span>' : ''}</div>`
+      + (r.on ? `<div class="ss-dials">` + (v.dials.map((d, k) => `<div class="ss-d" id="ss-d${k}"><div class="ss-arc"></div><span class="ss-v" id="ss-v${k}"></span><span class="ss-l" id="ss-l${k}"></span></div>`).join('') || '<div class="ss-none">nothing to dial here</div>') + `</div>`
+              : `<div class="ss-list">${chips(r, i)}${r.sum ? `<span class="ss-sum" id="ss-sum${i}"></span>` : ''}${!r.slots.length && !r.sum ? '<span class="ss-sum dim">—</span>' : ''}</div>`)
+      + `</div>`).join('');
+  cells = v.dials.map((d, i) => ({ el: $('ss-d' + i), arc: null, cur: d.n ?? 0 })).filter(c => c.el);
   cells.forEach((c, i) => {
     c.arc = c.el.firstChild;
     /* a dial: grab it and it is the focused param, drag or wheel turns it
@@ -118,7 +131,8 @@ function build(v) {
   });
   /* racks and slots are selections: a click goes there */
   v.racks.forEach((r, i) => {
-    document.getElementById('ss-r' + i).addEventListener('click', e => {
+    $('ss-r' + i).addEventListener('click', e => {
+      if (e.target.closest('.ss-d')) return;
       const sEl = e.target.closest('.ss-slot');
       ST.enter();
       if (r.mi < 0) { if (sEl) mouseFocus('msl', +sEl.dataset.i); return; }
@@ -130,23 +144,29 @@ function build(v) {
 }
 ST.texts.push(() => {
   const v = view(); V = v;
-  const s = (S.mSel ? 'M' : S.editSnd + ':' + S.curMod) + '|' + v.racks.map(r => r.name + r.slots.map(x => x.i).join('.')).join(',') + '|' + v.dials.map(d => d.lbl).join(',');
+  const s = (S.mSel ? 'M' : v.pi + ':' + v.editing + ':' + S.curMod) + '|' + v.racks.map(r => r.name + (r.on ? '*' : '') + r.slots.map(x => x.i).join('.')).join(',') + '|' + v.dials.map(d => d.lbl).join(',');
   if (s !== sig) { sig = s; ST.forget('ss-'); build(v); }
-  const key = document.getElementById('ss-key');
-  put(key, S.mSel ? '0' : String(S.editSnd));
+  put($('ss-key'), S.mSel ? '0' : String(v.pi));
   host.style.setProperty('--hue', v.hue);
-  put(document.getElementById('ss-title'), v.title);
-  put(document.getElementById('ss-sub'), v.sub);
+  put($('ss-title'), v.title);
+  put($('ss-sub'), v.sub);
+  /* in your hands: the focused param, big — or the way in */
+  const fd = v.dials[v.foc];
+  put($('ss-hl'), !v.editing ? 'not open' : fd ? (v.live ? 'in your hands · ' : 'next · ') + fd.lbl : '');
+  put($('ss-hv'), !v.editing ? '↵ return' : fd ? fd.txt : '');
+  put($('ss-hint'), v.live ? '← → walks · ↑↓ turns · esc out' : '↵ return opens it · or click');
+  put(host, (v.live ? 'live' : '') + (v.editing ? '' : ' closed'), 'class');
   v.racks.forEach((r, i) => {
-    put(document.getElementById('ss-r' + i), 'ss-rack' + (r.on ? ' on' : ''), 'class');
+    if (r.sum) put($('ss-sum' + i), r.sum);
     r.slots.forEach((sl, j) => {
-      const el = document.getElementById('ss-s' + i + '_' + j);
+      const el = $('ss-s' + i + '_' + j);
       put(el, sl.t); put(el, 'ss-slot' + (sl.on ? ' on' : '') + (sl.off ? ' off' : '') + (sl.empty ? ' empty' : ''), 'class');
     });
   });
   v.dials.forEach((d, i) => {
-    put(document.getElementById('ss-v' + i), d.txt);
-    put(document.getElementById('ss-l' + i), d.lbl);
+    if (!$('ss-v' + i)) return;
+    put($('ss-v' + i), d.txt);
+    put($('ss-l' + i), d.lbl);
     put(cells[i].el, 'ss-d' + (i === v.foc ? (v.live ? ' foc live' : ' foc') : '') + (d.n == null ? ' word' : '') + (d.dot ? ' prep' : ''), 'class');
   });
 });
@@ -161,7 +181,7 @@ ST.draws.push(g => {
   if (!V) return;
   const hue = V.hue;
   V.dials.forEach((d, i) => {
-    const B = R[i], c = cells[i]; if (!B || !c || d.n == null || B.w < 8) return;
+    const B = R[i], c = cells[i]; if (!B || !c || !c.el.isConnected || d.n == null || B.w < 8) return;
     c.cur += (d.n - c.cur) * 0.35;
     if (Math.abs(d.n - c.cur) < 0.001) c.cur = d.n;
     const foc = i === V.foc, live = foc && V.live;

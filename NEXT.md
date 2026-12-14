@@ -38,6 +38,28 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## STRIP, FIRST POLISH PASS — closer to board 10 (2026-12-14)
+BUG FIXED: the strip read S.editSnd, which the engine sets only on return.
+On the grid layer it kept showing the last channel you went INTO, not the one
+selected (ch 5 picked, strip said "CLP · ch 4"). It now follows S.curPreset
+below layer 2 and S.editSnd at layer 2 and up.
+The dials are the engine's editing context (instFields, flatView… all read
+S.editSnd), and the face may not write it. So a channel you are on but have
+not opened shows its racks and slots, and the identity says "not open ·
+↵ return". Return or a click on any rack opens it (ST.enter taps return).
+LAYOUT, as on the Desk board: an identity column on the left (who, "in your
+hands · <param>" with its value big, how to move), then every rack as a cell
+across the strip. The rack you are in widens (flex 6) and holds its slot
+chips and dials. The others list their slots top to bottom (PRST shows the
+preset name), and a click on one goes there.
+Measured on 3032: layer 1, ch 3 selected while editSnd 5 → strip "3 · Hats",
+not open, 0 dials. A click on MOD → layer 2, editSnd 3, MOD, "in your hands ·
+src = env", 10 dials. A wheel on dial 1: R1/1 → R3/3, and the readout
+followed. Closed state: 0 lit slot chips.
+NEXT for the strip (not built): per-rack pictures as on the board (osc
+waveforms, the filter curve, envelope shape, FX in series with their
+amounts), and how the strip looks on kit, audio and code channels.
+
 ## THE MENUS — PROJECT, MASTER, SETTINGS (2026-12-14)
 `ui/menus.js`. The top bar has Play / Master 0 / Settings ⇧esc tabs.
 - PROJECT drops from the TEN button. It lists the ten set slots: click one to
