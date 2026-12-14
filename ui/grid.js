@@ -13,8 +13,7 @@
 (function(){
 const ST = window.STUDIO, put = ST.put;
 const ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
-const HUE = { 0: '#E8EAF0', 1: '#FF7A6B', 2: '#FFB547', 3: '#C7F25A', 4: '#5CF0B5', 5: '#4FD8F0', 6: '#6C9BFF', 7: '#A88BFF', 8: '#F27BD8', 9: '#E8D5A8' };
-ST.HUE = HUE;
+const HUE = ST.HUE;
 
 const host = document.getElementById('st-grid');
 host.innerHTML = ORDER.map(i => `

@@ -18,7 +18,13 @@
 const STUDIO = window.STUDIO = { fps: 0, frames: 0,
   /* the parts (ui/grid.js, …) hook in here: text at ≤30 Hz, measure when
      something may have moved, draw every frame */
-  texts: [], measures: [], draws: [] };
+  texts: [], measures: [], draws: [],
+  /* the channel colours, 1–9 and the master on 0 — every part reads these */
+  HUE: { 0: '#E8EAF0', 1: '#FF7A6B', 2: '#FFB547', 3: '#C7F25A', 4: '#5CF0B5', 5: '#4FD8F0', 6: '#6C9BFF', 7: '#A88BFF', 8: '#F27BD8', 9: '#E8D5A8' } };
+/* each part runs on its own: one that throws must not blank the others, and
+   it says so once rather than sixty times a second */
+const failed = new Set();
+STUDIO.each = (list, ...a) => { for (const f of list) { try { f(...a); } catch (e) { if (!failed.has(f)) { failed.add(f); console.error('studio part', e); } } } };
 document.body.classList.add('studio');
 
 const css = document.createElement('link');
@@ -79,6 +85,9 @@ el.play.addEventListener('click', () => {
 const last = new Map();
 let moved = true;                 // a string changed size: the canvas must re-read where things are
 STUDIO.put = put; STUDIO.moved = () => { moved = true; };
+/* a part that REBUILDS its nodes must forget what it wrote into the old ones,
+   or put() sees the same id and the same string and leaves the new node blank */
+STUDIO.forget = pre => { for (const k of [...last.keys()]) if (k.startsWith(pre)) last.delete(k); };
 function put(node, s, prop) {
   const k = node.id + (prop || '');
   if (last.get(k) === s) return;
@@ -108,7 +117,7 @@ function text() {
   put(el.flash, on ? 'on' : '', 'class');
   const dsp = dspOn ? dspLoad : cpuLoad;
   put(el.meter, STUDIO.fps + ' fps · ' + Math.min(99, Math.round(dsp)) + '% ' + (dspOn ? 'dsp' : 'cpu'));
-  for (const f of STUDIO.texts) f();
+  STUDIO.each(STUDIO.texts);
 }
 
 /* ---- the canvas: sized to the device, positions read from the DOM ---- */
@@ -124,7 +133,7 @@ function layout() {
 function measure() {
   const r = n => { const b = n.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
   rects = { beats: r(el.beats), ring: r(ringEl) };
-  for (const f of STUDIO.measures) f(r);
+  STUDIO.each(STUDIO.measures, r);
 }
 addEventListener('resize', layout);
 requestAnimationFrame(layout);
@@ -157,7 +166,7 @@ function draw() {
     }
     if (rec) { g.fillStyle = '#FF5A50'; g.beginPath(); g.arc(cx, cy, 4, 0, 6.2832); g.fill(); }
   }
-  for (const f of STUDIO.draws) f(g, pos);
+  STUDIO.each(STUDIO.draws, g, pos);
 }
 
 /* ---- the loop: one rAF, text at most 30 times a second, the canvas every frame ---- */
@@ -172,7 +181,7 @@ function frame(t) {
 requestAnimationFrame(frame);
 
 /* the parts, in order — plain classic scripts, each one hooks into STUDIO */
-['ui/grid.js', 'ui/keys.js'].reduce((p, src) => p.then(() => new Promise(ok => {
+['ui/strip.js', 'ui/grid.js', 'ui/keys.js'].reduce((p, src) => p.then(() => new Promise(ok => {
   const s = document.createElement('script'); s.src = src;
   s.onload = s.onerror = () => { layout(); ok(); };
   document.body.appendChild(s);

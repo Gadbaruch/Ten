@@ -106,3 +106,35 @@ body.studio #screen{display:none}
 .sk.k-go.on,.sk.k-mod.on,.sk.k-arrow.on,.sk.k-plain.on{background:#1E232D;color:var(--ink)}
 /* latched: still sounding after the finger left */
 .sk.held{box-shadow:inset 0 0 0 2px #4FD8F0}
+
+/* ---- step 4: the channel strip (ui/strip.js) ---- */
+#st-strip{--hue:#8CF0D2;margin:16px 32px 0;display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0;padding:14px 18px;border-radius:18px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--hue) 5%,#0B0D11),#0B0D11);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 18%,#151820)}
+.ss-racks{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;flex:none}
+.ss-id{display:flex;align-items:center;gap:10px;margin-right:12px;flex:none;min-width:150px}
+.ss-key{width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--hue);color:#07080B;font:700 13px var(--mono)}
+.ss-id b{display:block;font-size:15px;font-weight:700;white-space:nowrap}
+.ss-id span{display:block;font-size:11px;color:var(--mute);white-space:nowrap}
+.ss-rack{display:flex;align-items:center;gap:4px;padding:5px 6px 5px 9px;border-radius:10px;background:#0F1218;flex:none}
+.ss-rack.on{background:color-mix(in srgb,var(--hue) 14%,#0F1218);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 45%,transparent)}
+.ss-rn{font:600 10px var(--mono);letter-spacing:.1em;color:var(--faint);margin-right:4px;white-space:nowrap}
+.ss-rn i{font-style:normal;color:#3A404D;margin-right:5px}
+.ss-rack.on .ss-rn{color:var(--hue)}
+.ss-slot{font:500 10px var(--mono);padding:3px 6px;border-radius:6px;background:#161A22;color:#8A90A0;white-space:nowrap;max-width:76px;overflow:hidden;text-overflow:ellipsis}
+.ss-slot.empty{color:#3A404D;background:#12151B}
+.ss-slot.off{text-decoration:line-through;opacity:.5}
+.ss-slot.on{background:var(--hue);color:#07080B}
+.ss-dials{flex:1;min-height:0;display:flex;align-items:stretch;gap:6px;min-width:0;overflow:hidden}
+.ss-d{flex:1 1 0;min-width:0;max-width:120px;display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;align-items:center;gap:2px;padding:6px 4px;border-radius:12px}
+.ss-d.foc{background:#11151C}
+.ss-d.foc.live{background:color-mix(in srgb,var(--hue) 10%,#0F1218);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 40%,transparent)}
+.ss-arc{width:100%;height:100%;min-height:0;max-width:64px;max-height:64px;aspect-ratio:1}
+.ss-v{font:500 12px var(--mono);color:var(--ink);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.ss-l{font-size:10px;letter-spacing:.08em;color:var(--faint);text-transform:uppercase;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.ss-d.foc .ss-l{color:var(--hue)}
+.ss-d.prep .ss-v{color:#FF8A80}
+/* a field that is a word, not an amount, gets no arc — its value is the picture */
+.ss-d.word{grid-template-rows:minmax(0,1fr) auto}
+.ss-d.word .ss-arc{display:none}
+.ss-d.word .ss-v{align-self:center;font-size:13px;color:var(--ink2)}
+.ss-none{color:#3A404D;font-size:12px;align-self:center}

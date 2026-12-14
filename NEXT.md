@@ -98,6 +98,31 @@ snapshots, factory sounds only, spectators) is a few focused days. Recorded
 audio transfer, seeding, automation over the wire and join-mid-loop add a few
 weeks.
 
+## STEP 4 DONE — the channel strip (2026-12-14)
+
+- `ui/strip.js`, full width above the grid. Row 1: the channel (digit, name,
+  engine) and every rack from MODULES — PRST OSC FILT MOD FX VOICE PLAY — with
+  a slot rack's slots IN USE as chips (plus '+' when the cursor is on an empty
+  one). Row 2: the dials of the rack/slot in focus, from the same lists the old
+  face walks: instFields() for PRST, M.flat, paramsFor(curMod, slot), and FX_P
+  for a master slot when S.mSel. Values via prepDisp + fmtVal.
+- The focused dial is S.curParam or S.slotParam per flatView(). Fully lit only
+  on the sound layer (S.layer ≥ 2, `return` in, `esc` out); at rest on the
+  grid layer so you see where you will land.
+- Arcs on the canvas: freq/time on a log sweep, bipolar params from centre,
+  eased toward the value each frame so a turn reads as motion. A field that is
+  a word (engine, preset) has no arc.
+- Measured on 3032, ch 4: return → layer 2, PRST lit; → ×12 walks off the end
+  of PRST into OSC slot 1 (cursor follows); ↑ turns `dest` prev → op1 and the
+  strip shows it; esc → layer 1.
+- Infrastructure: channel colours moved to `STUDIO.HUE` (strip loads before the
+  grid and read undefined); each part now runs in its own try and logs once,
+  so one broken part no longer blanks the rest; `STUDIO.forget(prefix)` for a
+  part that rebuilds its nodes — without it put() saw the same id and string
+  and left the new nodes empty.
+- NOT MEASURED: the master strip (S.mSel), a kit channel (modHolder → pad),
+  an audio/cloud channel, per-note prep (red values).
+
 ## STEP 3 DONE — your keyboard, drawn (2026-12-14)
 
 - `ui/keys.js`: an ANSI board sized to its box (--u, 67px at 1920×1080).
