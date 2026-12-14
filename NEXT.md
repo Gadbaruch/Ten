@@ -98,6 +98,18 @@ snapshots, factory sounds only, spectators) is a few focused days. Recorded
 audio transfer, seeding, automation over the wire and join-mid-loop add a few
 weeks.
 
+## LANES ARE A PIANO ROLL AGAIN (2026-12-14, Gad: "show position of the note… left/right")
+
+Step 2 first drew one bar per step, which cannot show a chord, a held note or
+a kit. Each lane now draws as the old face did (index.html ~29337): time down,
+PITCH across over the lane's own range (heardMidi, at least 5 semitones), a
+note as tall as its dur, the tail of a note held past the loop point re-entering
+at the top, a white attack line on long notes, and a note turns white while the
+playhead is inside it. Measured on 3032 with a C/Am/G chord lane, a bass note
+held across the loop, and a 4-pad perc: chords sit side by side, the wrapped
+tail shows at the top, pads spread across the column.
+The Simple board's loop column (canvas board 11) draws the same way.
+
 ## STEP 2 DONE — the channel grid (2026-12-14)
 
 - `ui/grid.js`: ten columns in digit-row order (1…9, master on 0). Each lane

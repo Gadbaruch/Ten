@@ -111,34 +111,55 @@ ST.draws.push((g, pos) => {
         g.fillStyle = gr; rr(g, x, A.y + A.h - 2 - h, bw, h, 3); g.fill();
       }
     } else if (l && A.h > 4) {
+      /* A PIANO ROLL PER LANE, as the old face drew it: time runs down, PITCH
+         runs across. So a held note is a tall bar, a chord is marks side by
+         side in one row, and a kit spreads its pads across the column instead
+         of stacking them on one step. The range is the lane's own notes
+         (at least five semitones), so a bassline uses the full width too. */
       const len = l.len, grid = l.grid || 0.25;
       const n = Math.max(1, Math.round(len / grid));
       const ph = T.playing && len > 0 ? (((pos % len) + len) % len) : -1;
       const cur = ph >= 0 ? Math.floor(ph / grid) : -1;
-      const gap = n > 24 ? 1 : 2, ch = (A.h - gap * (n - 1)) / n;
-      if (ch >= 2) {
-        /* the steps: what is on, how hard, and where the playhead is */
-        const vel = new Float32Array(n);
-        for (const e of l.events) {
-          if (!(e.t >= 0) || e.t >= len) continue;
-          const s = Math.floor(e.t / grid + 1e-6); if (s < n) vel[s] = Math.max(vel[s], e.vel ?? 0.9);
-        }
-        for (let s = 0; s < n; s++) {
-          const y = A.y + s * (ch + gap), here = s === cur, v = vel[s];
-          if (v > 0) {
-            if (here) { g.shadowColor = hue; g.shadowBlur = 16; g.fillStyle = '#FFFFFF'; }
-            else { g.fillStyle = hue; g.globalAlpha *= 0.4 + 0.6 * v; }
-          } else g.fillStyle = here ? (rec && i === S.curPreset ? '#5A2024' : '#262B36') : (s % 4 === 0 ? '#151922' : '#10131A');
-          rr(g, A.x, y, A.w, ch, 3); g.fill();
-          g.shadowBlur = 0; g.globalAlpha = (!audible(i) && i) ? 0.35 : 1;
-        }
-      } else {
-        /* too many steps for cells: a strip in time, notes as ticks */
-        g.fillStyle = '#10131A'; rr(g, A.x, A.y, A.w, A.h, 4); g.fill();
-        g.fillStyle = hue;
-        for (const e of l.events) { if (e.t >= 0 && e.t < len) g.fillRect(A.x + 2, A.y + (e.t / len) * A.h, A.w - 4, 2); }
-        if (ph >= 0) { g.fillStyle = '#FFFFFF'; g.fillRect(A.x, A.y + (ph / len) * A.h, A.w, 1.5); }
+      const H = A.h, ch = H / n;
+      /* the rows: one per step, beats a shade lighter, the playhead row lit */
+      g.fillStyle = '#0D1015'; rr(g, A.x, A.y, A.w, H, 5); g.fill();
+      if (ch >= 3) for (let s = 0; s < n; s++) {
+        const here = s === cur;
+        if (!here && s % 4) continue;
+        g.fillStyle = here ? (rec && i === S.curPreset ? '#3A1416' : '#1E232D') : '#12161D';
+        g.fillRect(A.x, A.y + s * ch, A.w, Math.max(1, ch - 1));
       }
+      const evs = l.events.filter(e => e.t >= 0 && e.t < len - 1e-9);
+      if (evs.length) {
+        let lo = Infinity, hi = -Infinity;
+        const hm = e => heardMidi(i, e.midi);
+        for (const e of evs) { const m = hm(e); if (m < lo) lo = m; if (m > hi) hi = m; }
+        if (hi - lo < 4) { const c = Math.round((lo + hi) / 2); lo = c - 2; hi = c + 2; }
+        const span = hi - lo + 1, pad = 3, W = A.w - pad * 2;
+        const nw = Math.max(2, W / span - (W / span > 5 ? 1.5 : 0));
+        const dim = (!audible(i) && i) ? 0.35 : 1;
+        for (const e of evs) {
+          const x = A.x + pad + (hm(e) - lo) / span * W;
+          const top = e.t / len * H, full = Math.max(2, (e.dur || 0.25) / len * H - 1);
+          /* sounding = the playhead is inside it, wrapped tail included */
+          const into = ph >= 0 ? (((ph - e.t) % len) + len) % len : -1;
+          const on = into >= 0 && into < (e.dur || 0.25);
+          g.globalAlpha = dim * (on ? 1 : 0.35 + 0.65 * (e.vel ?? 0.9));
+          g.fillStyle = on ? '#FFFFFF' : hue;
+          if (on) { g.shadowColor = hue; g.shadowBlur = 14; }
+          /* a note held past the loop point re-enters at the top, where it is heard */
+          const h1 = Math.min(full, H - top);
+          rr(g, x, A.y + top, nw, h1, Math.min(3, nw / 2)); g.fill();
+          let over = full - h1;
+          for (let k = 0; over > 0.5 && k < 4; k++) { const hh = Math.min(over, H); rr(g, x, A.y, nw, hh, Math.min(3, nw / 2)); g.fill(); over -= H; }
+          g.shadowBlur = 0;
+          /* where it BEGINS: a wrapped tail joining its own head is one bar that
+             says nothing about when it was played, so the attack gets a line */
+          if (full > ch * 1.5) { g.globalAlpha = dim; g.fillStyle = '#FFFFFF'; g.fillRect(x, A.y + top, nw, 1.5); }
+        }
+        g.globalAlpha = 1;
+      }
+      if (ph >= 0) { g.fillStyle = rec && i === S.curPreset ? '#FF5A50' : '#FFFFFF55'; g.fillRect(A.x, A.y + ph / len * H, A.w, 1.5); }
     }
     /* the foot: stereo-less level (one peak, drawn as two bars for weight) and the volume line */
     const F = box.foot; g.globalAlpha = 1;
