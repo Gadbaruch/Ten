@@ -38,6 +38,30 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## THE STRIP FITS AT 1280 (2026-12-14)
+At 1280×800 the open rack was 394px while six closed racks kept 77px each;
+the editor took a fixed 153, three of OSC's four controls were clipped, and
+dials collapsed to 8px slivers. The PLAY cell ran under the scope.
+- Controls stack in COLUMNS beside the dials (label inline, 20px rows);
+  measures() sets how many rows fit (`grid-template-rows: repeat(n)`), 4 in
+  the 1280 strip.
+- Dials fold into two rows (`.many`, column flow) when one row would make
+  them thinner than 56px. The test uses the open cell's width minus the
+  editor's REAL basis (34% clamped 130–420): testing against the pane's own
+  width was circular once the pane held its dials' width.
+- The dials hold `min-width` = columns × 44px and the pane is min-width:auto,
+  so the PICTURE gives way first (down to 100px). `.ss-dials` has
+  `contain:inline-size`, or the rings' aspect-ratio makes each 72px wide and
+  pushes the last two off the cell at 1920.
+- Under 1500px closed racks shrink to 58px and drop their pictures; the id
+  column is 160 and the scope 140. `.ss-cells` clips.
+Measured on 3032, every rack of ch 1 and ch 6 plus the master: no control
+cut off at 1280×800 or at 1920×1080. Smallest dial at 1280 is 41px (MOD,
+editor 106px); at 1920 MOD went 41→71px. A click on uni + at 1280 landed
+on the button (3→4). Pictures in closed racks: 11 at 1920, hidden at 1280.
+Not measured: 1366/1440 widths, kit/audio/code channels, and a strip taller
+than 144px.
+
 ## THE STRIP'S CONTROLS FIT THEIR PARAMS (2026-12-14)
 Gad: "too many dials, when some can be small toggles or drop menus or stepped
 values". `ctlKind(d)` in strip.js decides from the param's own spec:

@@ -350,6 +350,16 @@ ST.measures.push(r => {
   PICS = [];
   if (V) V.racks.forEach((rk, i) => { if (!rk.on) rk.slots.forEach((sl, j) => { const el = $('ss-p' + i + '_' + j); if (el) PICS.push({ B: r(el), rk, sl: rk.objs[sl.i], si: sl.i }); }); });
   const ed = $('ss-ed'); ED = ed ? r(ed) : null;
+  /* as many control rows as the pane is tall; the rest flow into columns */
+  const ctl = document.querySelector('.ss-ctl');
+  /* fold the dials into two rows when one row would make them thinner than a thumb */
+  const dl = document.querySelector('.ss-pane .ss-dials');
+  if (dl) { const n = dl.children.length, cell = dl.closest('.ss-cell'),
+      room = cell.clientWidth - 24 - (document.querySelector('.ss-ed') ? Math.min(420, Math.max(130, cell.clientWidth * 0.34)) + 12 : 0) - (ctl ? ctl.offsetWidth + 8 : 0),
+      many = n > 7 || (n > 2 && room / n < 56); if (dl.classList.contains('many') !== many) dl.classList.toggle('many', many);
+    /* the dials hold their width so the PICTURE gives way first, not them */
+    const mw = (many ? Math.ceil(n / 2) : n) * 44 + 'px'; if (dl.style.minWidth !== mw) dl.style.minWidth = mw; }
+  if (ctl) { const h = ctl.parentElement.clientHeight, first = ctl.firstElementChild, rh = first ? first.offsetHeight + 1 : 40; const gr = 'repeat(' + Math.max(1, Math.floor((h + 1) / rh)) + ',max-content)'; if (ctl.style.gridTemplateRows !== gr) ctl.style.gridTemplateRows = gr; }
   SC = r($('ss-scope'));
 });
 

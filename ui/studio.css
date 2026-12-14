@@ -124,10 +124,10 @@ body.studio #screen{display:none}
 #st-strip.closed .ss-hand b{font-size:18px;color:#5E6575}
 .ss-hint{font-size:11px;color:#4A505E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 /* the racks: a cell each, the one you are in widens and holds the dials */
-.ss-cells{display:flex;min-width:0;min-height:0}
-.ss-cell{flex:1 1 0;min-width:84px;display:flex;flex-direction:column;gap:8px;padding:12px 12px;border-left:1px solid #12151B;min-height:0;overflow:hidden;cursor:pointer}
+.ss-cells{display:flex;min-width:0;min-height:0;overflow:hidden}
+.ss-cell{flex:1 1 0;min-width:60px;display:flex;flex-direction:column;gap:8px;padding:12px 12px;border-left:1px solid #12151B;min-height:0;overflow:hidden;cursor:pointer}
 .ss-cell:hover{background:#0D1015}
-.ss-cell.wide{flex:6 1 0;min-width:300px;cursor:default;background:color-mix(in srgb,var(--hue) 4%,#0A0D11)}
+.ss-cell.wide{flex:8 1 0;min-width:340px;cursor:default;background:color-mix(in srgb,var(--hue) 4%,#0A0D11)}
 .ss-ch{display:flex;align-items:center;gap:8px;min-width:0;flex:none}
 .ss-rn{font:600 10px var(--mono);letter-spacing:.12em;color:#5E6575;white-space:nowrap}
 .ss-rn i{font-style:normal;color:#3A404D;margin-right:5px}
@@ -163,7 +163,7 @@ body.studio #screen{display:none}
 .ss-pic{display:block;height:22px;min-width:0}
 /* the open rack: a drawn editor beside the dials */
 .ss-body{flex:1;min-height:0;display:flex;gap:12px;min-width:0}
-.ss-ed{flex:0 0 clamp(220px,36%,420px);min-height:0;border-radius:12px;background:#07090D;box-shadow:inset 0 0 0 1px #151820;cursor:crosshair;touch-action:none;user-select:none}
+.ss-ed{flex:0 1 clamp(130px,34%,420px);min-width:100px;min-height:0;border-radius:12px;background:#07090D;box-shadow:inset 0 0 0 1px #151820;cursor:crosshair;touch-action:none;user-select:none}
 .ss-body .ss-dials{flex:1}
 /* the channel, live */
 .ss-scope{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-left:1px solid #12151B;min-width:0;min-height:0;position:relative}
@@ -171,7 +171,7 @@ body.studio #screen{display:none}
 .ss-sh b{color:var(--hue);font-weight:600}
 #ss-scope{display:block;flex:1;min-height:0;border-radius:10px;background:#07090D}
 .ss-pk{position:absolute;right:16px;top:11px;font:500 10px var(--mono);color:#8A90A0}
-@media (max-width:1500px){#st-strip{grid-template-columns:200px minmax(0,1fr) 160px}}
+@media (max-width:1500px){#st-strip{grid-template-columns:160px minmax(0,1fr) 140px}}
 
 /* ---- step 5: the dice bar (ui/dice.js) ---- */
 .st-dice{position:relative;z-index:30}
@@ -332,22 +332,27 @@ body.studio #screen{display:none}
 .pg-sr.on{background:#0F1A1E;box-shadow:inset 0 0 0 1px #8CF0D2}
 .pg-sr.on b{color:#8CF0D2}
 /* a rack with many params wraps its dials into compact rows rather than crushing them */
-.ss-dials.many{display:grid;grid-template-columns:repeat(auto-fill,minmax(66px,1fr));grid-auto-rows:minmax(0,1fr);gap:2px 4px;align-content:stretch}
+/* many dials fold into TWO ROWS and flow across, so none is ever cut off */
+.ss-dials.many{display:grid;grid-template-rows:repeat(2,minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(40px,1fr);gap:2px 4px}
 .ss-dials.many .ss-d{max-width:none;padding:2px;gap:0;border-radius:9px}
 .ss-dials.many .ss-arc{max-width:34px;max-height:34px}
 .ss-dials.many .ss-v{font-size:11px}
 .ss-dials.many .ss-l{font-size:9px}
 /* ---- the strip's small controls: toggles, button rows, menus, steppers.
    A dial is kept for an amount you sweep; everything else is a word you pick. ---- */
-.ss-pane{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;gap:6px}
-.ss-pane .ss-dials{flex:1}
-.ss-ctl{display:flex;flex-wrap:wrap;gap:4px 6px;align-content:flex-start;flex:0 0 auto;max-height:50%;overflow:hidden}
-.ss-c{display:flex;flex-direction:column;gap:2px;padding:3px 5px 4px;border-radius:9px;min-width:0;user-select:none}
-.ss-c .ss-l{font-size:9px;line-height:1}
+.ss-pane{flex:1;min-width:auto;min-height:0;display:flex;flex-direction:row;gap:8px}
+.ss-pane .ss-dials{flex:1;contain:inline-size}
+/* the controls stack in COLUMNS beside the dials: the strip is short and
+   wide, and a row above the dials starved both. measures() sets how many
+   rows fit. */
+.ss-ctl{display:grid;grid-auto-flow:column;grid-auto-columns:max-content;gap:1px 4px;align-content:start;flex:0 0 auto;min-height:0;overflow:hidden}
+/* label to the LEFT of its control: one row each, three to a column */
+.ss-c{display:flex;flex-direction:row;align-items:center;gap:6px;padding:0 4px;border-radius:7px;min-width:0;user-select:none}
+.ss-c .ss-l{font-size:9px;line-height:1;width:42px;flex:0 0 42px;text-align:right;letter-spacing:.03em;text-overflow:clip}
 .ss-c.foc{background:#11151C}
 .ss-c.foc.live{background:color-mix(in srgb,var(--hue) 10%,#0F1218);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 40%,transparent)}
 .ss-c.foc .ss-l{color:var(--hue)}
-.ss-c button{font:500 11px var(--mono);color:var(--ink2);background:#12151B;border:0;border-radius:6px;height:22px;padding:0 7px;cursor:pointer;white-space:nowrap}
+.ss-c button{font:500 11px var(--mono);color:var(--ink2);background:#12151B;border:0;border-radius:6px;height:20px;padding:0 7px;cursor:pointer;white-space:nowrap}
 .ss-c button:hover{background:#1A1E27;color:var(--ink)}
 .ss-c .ss-v{font-size:11px}
 /* toggle: a pill that lights when it is on the second choice */
@@ -359,7 +364,7 @@ body.studio #screen{display:none}
 .ss-segs button{border-radius:6px;padding:0 6px;background:transparent}
 .ss-segs button.on{background:var(--hue);color:#07080B}
 /* a menu: the value and a caret; the list opens above or below */
-.ss-c.menu .ss-pill{display:flex;align-items:center;gap:6px;max-width:130px}
+.ss-c.menu .ss-pill{display:flex;align-items:center;gap:6px;max-width:100px}
 .ss-c.menu .ss-pill .ss-v{overflow:hidden;text-overflow:ellipsis}
 .ss-c.menu .ss-pill i{font-style:normal;color:var(--faint);font-size:9px}
 .ss-menu{position:fixed;z-index:60;display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:2px;width:max-content;max-width:300px;max-height:320px;overflow:auto;padding:4px;border-radius:10px;background:#0D1015;box-shadow:0 12px 40px #000A,inset 0 0 0 1px #1A1E27}
@@ -370,3 +375,4 @@ body.studio #screen{display:none}
 .ss-stp{display:flex;align-items:center;gap:2px}
 .ss-stp button{width:20px;padding:0;color:var(--faint)}
 .ss-stp .ss-v{min-width:34px;text-align:center;cursor:ns-resize;touch-action:none}
+@media (max-width:1500px){.ss-cells:has(.wide) .ss-cell:not(.wide){flex:0 1 58px;min-width:44px}.ss-cell:not(.wide) .ss-pic{display:none}.ss-cell:not(.wide) .ss-sr{grid-template-columns:minmax(0,1fr)}.ss-cell{padding:12px 8px}}
