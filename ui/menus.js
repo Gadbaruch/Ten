@@ -1,0 +1,230 @@
+"use strict";
+/* =====================================================================
+   TEN · Studio — the three menus (canvas boards 7 and 8, and the set list).
+     PROJECT   drops from the TEN button: the ten set slots, save, new,
+               export / import, undo / redo
+     MASTER    a page over the body: the master chain (S.master), the ten
+               DJ pads (S.dj), every channel's fader, the scenes
+     SETTINGS  a page over the body: the engine's SETTINGS, every section on
+               one sheet. It IS the settings layer — open while S.layer is
+               -1, opened and closed by ⇧esc, so the arrows walk it too.
+   The tabs Play / Master / Settings sit in the top bar. Every write is the
+   engine's own function or its key: loadSlot, saveToSlot, newSet, exportSet,
+   importSet, doUndo/doRedo, a settings row's a(d), meterNudge, and the
+   keys 0, -/=, the home row and ⇧esc.
+   ===================================================================== */
+(function(){
+const ST = window.STUDIO, put = ST.put, HUE = ST.HUE;
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const root = $('st'), top = $('st-top');
+
+/* ---------------- the tabs ---------------- */
+const nav = document.createElement('nav');
+nav.id = 'st-nav'; nav.setAttribute('aria-label', 'Pages');
+nav.innerHTML = '<button type="button" id="st-nav-play">Play</button><button type="button" id="st-nav-master">Master <span class="st-cap">0</span></button><button type="button" id="st-nav-set">Settings <span class="st-cap">⇧esc</span></button>';
+top.insertBefore(nav, $('st-meter'));
+let page = 'play';                         // the face's own view; the engine's state is read, not kept
+const toSettings = on => { if ((S.layer === -1) !== on) ST.global('Escape'); };
+const go = p => {
+  if (p === 'set') { toSettings(true); page = 'play'; }
+  else { toSettings(false); page = p; if (p === 'master' && !S.mSel) ST.tap('Digit0', { key: '0' }); }
+  ST.moved();
+};
+$('st-nav-play').addEventListener('click', () => go('play'));
+$('st-nav-master').addEventListener('click', () => go(page === 'master' ? 'play' : 'master'));
+$('st-nav-set').addEventListener('click', () => go(S.layer === -1 ? 'play' : 'set'));
+/* esc leaves the master page the way it leaves everything — and still does
+   its own work in the engine, which this does not stop */
+addEventListener('keyup', e => { if (e.code === 'Escape' && page === 'master' && !e.shiftKey) { page = 'play'; ST.moved(); } }, true);
+
+/* ---------------- PROJECT ---------------- */
+const proj = $('st-proj');
+const pm = document.createElement('div');
+pm.id = 'st-pm'; pm.className = 'st-menu';
+pm.innerHTML = `<div class="pm-h">Sets <span>ten slots, in this browser</span></div><div id="pm-slots"></div>
+  <div class="pm-row">
+    <button type="button" data-a="save">Save <span class="st-cap">⌘S</span></button>
+    <button type="button" data-a="new">New set</button>
+  </div>
+  <div class="pm-row">
+    <button type="button" data-a="export">Export file</button>
+    <button type="button" data-a="import">Import file</button>
+  </div>
+  <div class="pm-row">
+    <button type="button" data-a="undo">Undo</button>
+    <button type="button" data-a="redo">Redo</button>
+  </div>`;
+document.body.appendChild(pm);
+let pmOpen = false, confirmAt = null;       // a click that loses work asks once: {a, i, t}
+const askedTwice = (a, i) => {
+  const now = performance.now();
+  if (confirmAt && confirmAt.a === a && confirmAt.i === i && now - confirmAt.t < 4000) { confirmAt = null; return true; }
+  confirmAt = { a, i, t: now }; return false;
+};
+const placePm = () => { const b = proj.getBoundingClientRect(); pm.style.left = b.left + 'px'; pm.style.top = (b.bottom + 8) + 'px'; };
+proj.addEventListener('click', e => { e.stopPropagation(); pmOpen = !pmOpen; confirmAt = null; placePm(); ST.moved(); });
+addEventListener('pointerdown', e => { if (pmOpen && !pm.contains(e.target) && !proj.contains(e.target)) { pmOpen = false; ST.moved(); } });
+addEventListener('keydown', e => { if (pmOpen && e.code === 'Escape') { pmOpen = false; ST.moved(); } }, true);
+pm.addEventListener('click', e => {
+  const s = e.target.closest('.pm-slot'), b = e.target.closest('button[data-a]');
+  if (s) {
+    const i = +s.dataset.i, full = !!sessAll()[i];
+    if (e.target.closest('.pm-save')) {     // save HERE: overwriting a set asks once, as the picker does
+      if (full && i !== S.setSlot && !askedTwice('save', i)) { flash('slot ' + ((i + 1) % 10) + ' holds a set — click save again to overwrite'); ST.moved(); return; }
+      saveToSlot(i);
+    } else if (full) { if (i !== S.setSlot) loadSlot(i); }
+    else flash('slot ' + ((i + 1) % 10) + ' is empty — save puts this set there');
+    ST.moved(); return;
+  }
+  if (!b) return;
+  const a = b.dataset.a;
+  if (a === 'save') {
+    if (S.setSlot != null && S.setSlot >= 0) saveToSlot(S.setSlot);
+    else { const free = sessAll().findIndex(x => !x); saveToSlot(free >= 0 && free < 10 ? free : 0); }
+  }
+  if (a === 'new') {
+    if (!askedTwice('new', 0)) { flash('a new set empties the desk — click again (undo brings it back)'); ST.moved(); return; }
+    newSet();
+  }
+  if (a === 'export') exportSet();
+  if (a === 'import') importSet();
+  if (a === 'undo') doUndo();
+  if (a === 'redo') doRedo();
+  ST.moved();
+});
+let slotSig = '';
+ST.texts.push(() => {
+  put(pm, 'st-menu' + (pmOpen ? ' open' : ''), 'class');
+  put(proj, pmOpen ? 'open' : '', 'class');
+  if (!pmOpen) return;
+  const all = sessAll();
+  const sig = JSON.stringify(Array.from({ length: 10 }, (_, i) => all[i] ? all[i].at : '')) + S.setSlot;
+  if (sig === slotSig) return;
+  slotSig = sig;
+  $('pm-slots').innerHTML = Array.from({ length: 10 }, (_, i) => {
+    const s = all[i], on = i === S.setSlot;
+    return `<div class="pm-slot${s ? ' full' : ''}${on ? ' on' : ''}" data-i="${i}"><span class="pm-k">${(i + 1) % 10}</span>
+      <span class="pm-n">${s ? (on ? 'this set' : 'set ' + ((i + 1) % 10)) : 'empty'}</span><span class="pm-at">${s ? esc(s.at) : ''}</span>
+      <button type="button" class="pm-save" title="save this set here">save</button></div>`;
+  }).join('');
+});
+
+/* ---------------- the pages ---------------- */
+const pg = document.createElement('section');
+pg.id = 'st-page';
+pg.innerHTML = `
+<div id="pg-master" class="pg">
+  <div class="pg-t"><b>Master</b><span>Every channel lands here. Click a slot to open it in the strip above.</span></div>
+  <div class="pg-chain" id="pg-chain"></div>
+  <div class="pg-two">
+    <section class="pg-card"><div class="pg-ct"><b>Performance pads</b><span>the home row on the master · hold for a moment of it</span></div><div class="pg-pads" id="pg-pads"></div></section>
+    <section class="pg-card"><div class="pg-ct"><b>Mix</b><span>drag a fader · ⇧ coarse</span></div><div class="pg-mix" id="pg-mix"></div></section>
+  </div>
+</div>
+<div id="pg-set" class="pg">
+  <div class="pg-t"><b>Settings</b><span>The engine's own settings, every section on one sheet. ↑↓ change the lit row, ←→ walk it, esc goes back — or click.</span></div>
+  <div class="pg-sheet" id="pg-sheet"></div>
+</div>`;
+root.appendChild(pg);
+
+/* the master chain: S.master, ten slots, the used ones as cards */
+let chainSig = '';
+$('pg-chain').addEventListener('click', e => {
+  const c = e.target.closest('.pg-slot'); if (!c) return;
+  if (!S.mSel) ST.tap('Digit0', { key: '0' });
+  ST.enter(); mouseFocus('msl', +c.dataset.i);
+});
+/* the pads: the home row's own keys, held while the mouse is */
+const DJC = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon'];
+$('pg-pads').addEventListener('pointerdown', e => {
+  const p = e.target.closest('.pg-pad'); if (!p) return;
+  e.preventDefault();
+  if (!S.mSel) ST.tap('Digit0', { key: '0' });
+  const code = DJC[+p.dataset.i], key = p.dataset.k;
+  ST.keyDown(code, { key, shiftKey: e.shiftKey });
+  const up = () => { ST.keyUp(code, { key }); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
+});
+/* the mix: each channel's fader through meterNudge (its own undo point per
+   drag), the master's through its own key, -/= with the master selected */
+let mixSig = '';
+function buildMix() {
+  const chs = CHANS();
+  $('pg-mix').innerHTML = chs.concat([0]).map(i => `<div class="pg-fd" id="pg-fd${i}" style="--hue:${HUE[i] || '#E8EAF0'}"><div class="pg-ft" id="pg-ft${i}"><i></i></div><span class="pg-fv" id="pg-fv${i}"></span><span class="pg-fk">${i === 0 ? 'M' : i}</span></div>`).join('');
+  for (const i of chs.concat([0])) {
+    const el = $('pg-ft' + i);
+    ST.dial(el, { px: 3,
+      down: e => { if (i !== 0) pushUndo('mix'); if (i === 0 && !S.mSel) ST.tap('Digit0', { key: '0' }); },
+      step: (d, e) => {
+        if (i === 0) ST.tap(d > 0 ? 'Equal' : 'Minus', { key: d > 0 ? '=' : '-' });
+        else meterNudge(i, d * (e.shiftKey ? 10 : 1), 0);
+      } });
+  }
+}
+
+/* the settings sheet: every visible row, all three sections side by side */
+let sheetSig = '';
+const isWord = row => { try { return !isFinite(parseFloat(String(row.v()))); } catch (_) { return true; } };
+const stepRow = (row, d) => { try { row.a(d); saveCfg(); } catch (e) { console.error('setting', row.n, e); } };
+function buildSheet(vis) {
+  ST.forget('pg-sv'); ST.forget('pg-sr');
+  $('pg-sheet').innerHTML = SETSECT.map(g => `<section class="pg-card"><div class="pg-ct"><b>${g}</b></div>` +
+    vis.filter(x => (x.g || SETSECT[0]) === g).map(row => {
+      const i = SETTINGS.indexOf(row);
+      return `<div class="pg-sr ${isWord(row) ? 'word' : 'num'}" id="pg-sr${i}" data-i="${i}"><span>${esc(row.n)}</span><b id="pg-sv${i}"></b></div>`;
+    }).join('') + '</section>').join('');
+  for (const r of $('pg-sheet').querySelectorAll('.pg-sr')) {
+    const row = SETTINGS[+r.dataset.i];
+    if (r.classList.contains('num')) ST.dial(r, { px: 6, step: d => stepRow(row, d) });
+    else r.addEventListener('click', e => stepRow(row, e.shiftKey ? -1 : 1));
+  }
+}
+
+ST.texts.push(() => {
+  const inSet = S.layer === -1, inMaster = !inSet && page === 'master';
+  if (page === 'master' && !S.mSel && !inSet) page = 'play';     // picked a channel: the master page has nothing to say
+  put(pg, inSet ? 'set' : inMaster ? 'master' : '', 'class');
+  put($('st-nav-play'), !inSet && !inMaster ? 'on' : '', 'class');
+  put($('st-nav-master'), inMaster ? 'on' : '', 'class');
+  put($('st-nav-set'), inSet ? 'on' : '', 'class');
+  put(root, inSet || inMaster ? 'paged' : '', 'class');
+
+  if (inMaster) {
+    const ms = S.master || [];
+    const sig = ms.map(sl => (sl && sl.typ) + ':' + (sl && sl.off ? 1 : 0) + ':' + (sl && sl.rt)).join(',') + '|' + (S.mSlot | 0);
+    if (sig !== chainSig) {
+      chainSig = sig;
+      const used = ms.map((sl, i) => ({ sl, i })).filter(x => x.sl && x.sl.typ);
+      $('pg-chain').innerHTML = used.length ? used.map(({ sl, i }, n) => `${n ? '<span class="pg-arrow">→</span>' : ''}<button type="button" class="pg-slot${i === (S.mSlot | 0) ? ' on' : ''}${sl.off ? ' off' : ''}" data-i="${i}">
+          <span class="pg-sk">${(i + 1) % 10}</span><b>${esc(XTYPES[sl.typ] || '?')}</b><span>${sl.rt ? 'send' : 'insert'} · mix ${Math.round((sl.mix ?? 0) * 100)}%</span></button>`).join('') + '<span class="pg-arrow">→</span><span class="pg-out">OUT</span>'
+        : '<div class="sp-none">the master chain is empty</div>';
+    }
+    const pads = (S.dj || []).map((p, i) => [DJKEYS[i], djName(i), !!(djHeld[i] || djLatch[i])]);
+    const box = $('pg-pads');
+    if (box.childElementCount !== pads.length) box.innerHTML = pads.map(([k], i) => `<button type="button" class="pg-pad" id="pg-pad${i}" data-i="${i}" data-k="${esc(k)}"><span>${esc(k)}</span><b id="pg-pn${i}"></b></button>`).join('');
+    pads.forEach(([k, n, on], i) => { put($('pg-pn' + i), n); put($('pg-pad' + i), 'pg-pad' + (on ? ' on' : '') + (n === 'off' ? ' dim' : ''), 'class'); });
+    const ms2 = CHANS().join(',');
+    if (ms2 !== mixSig) { mixSig = ms2; ST.forget('pg-f'); buildMix(); }
+    for (const i of CHANS().concat([0])) {
+      const lv = i === 0 ? (S.mLvl ?? 0.8) : ((S.presets[i] && S.presets[i].mix && S.presets[i].mix.lvl) ?? 0.8);
+      const f = volToF(lv);
+      const ft = $('pg-ft' + i); if (ft) ft.style.setProperty('--v', Math.min(1, f / 100).toFixed(3));
+      put($('pg-fv' + i), f.toFixed(0));
+    }
+  }
+  if (inSet) {
+    const vis = setVis();
+    const sig = vis.map(x => x.n).join('|');
+    if (sig !== sheetSig) { sheetSig = sig; buildSheet(vis); }
+    for (const row of vis) {
+      const i = SETTINGS.indexOf(row); let v = '';
+      try { v = row.v(); } catch (_) {}
+      put($('pg-sv' + i), String(v));
+      put($('pg-sr' + i), 'pg-sr ' + (isWord(row) ? 'word' : 'num') + (i === (S.setSel || 0) ? ' on' : ''), 'class');
+    }
+  }
+});
+
+ST.moved();
+})();

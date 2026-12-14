@@ -39,7 +39,7 @@ host.addEventListener('click', e => {
 for (const i of ORDER) {
   if (i === 0) continue;
   ST.dial(document.getElementById('gf' + i), { px: 4, axes: 'xy',
-    down: e => { if (e.type === 'pointerdown') { footDragged = false; pushUndo('mix'); } },
+    down: e => { if (e.type === 'pointerdown') footDragged = false; pushUndo('mix'); },
     step: (d, e, ax) => (footDragged = true, meterNudge(i, ax === 'y' ? d * (e.shiftKey ? 10 : 1) : 0, ax === 'x' ? d * (e.shiftKey ? 5 : 1) : 0)) });
 }
 

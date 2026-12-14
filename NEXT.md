@@ -38,6 +38,37 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## THE MENUS — PROJECT, MASTER, SETTINGS (2026-12-14)
+`ui/menus.js`. The top bar has Play / Master 0 / Settings ⇧esc tabs.
+- PROJECT drops from the TEN button. It lists the ten set slots: click one to
+  `loadSlot`; hover a slot and click save to `saveToSlot`. Overwriting a full
+  slot asks for a second click within 4 s. Also Save (to this set's slot, else
+  the first free one), New set (two clicks; it calls `newSet`, which backs up
+  and takes an undo point), Export / Import (`exportSet` / `importSet`), and
+  Undo / Redo (`doUndo` / `doRedo`).
+- MASTER (board 7) is a page over the body. It selects the master (taps 0),
+  and the strip above shows the master chain's dials. It shows the chain as
+  cards (click one → `mouseFocus('msl',i)`), the ten DJ pads (pointer
+  holds the home-row key, so a pad lights while held), and a fader per
+  channel plus M (channels via `meterNudge` + undo; M taps -/= on the
+  master). The design's sends panel is NOT built: the engine has no
+  per-channel sends.
+- SETTINGS (board 8) IS the settings layer. It is shown while S.layer === -1,
+  and the tab presses ⇧esc. All three sections are on one sheet. S.setSel is
+  lit, so the arrows walk it as before. Rows step exactly as the side panel's
+  do.
+- The canvas is clipped above the body while a page is up, so lanes don't
+  draw over it.
+- A wheel turn on any fader (grid foot, master page) now makes its own undo
+  point. Before, it had none, and undo took back the step before it.
+Measured on 3032: Settings tab → layer -1, 32 rows, KM.shl false after. Swing
+wheel 10→15. Tab again → layer 1. Master tab → mSel, 3 chain cards, 10 pads,
+10 faders. M wheel 0.80→0.84 and undo says "master volume". Ch 3 wheel
+0.4203→0.4353, undo → 0.4203. Pad a down → djHeld[0], up → released.
+Project menu open with 10 slots.
+Not measured: loading or saving a slot by click, New set, Export, Import,
+Redo, and esc out of the master page from the keyboard.
+
 ## STEP 6 (PANELS) DONE — menus still to come (2026-12-14)
 `ui/panels.js` fills the side placeholders. Every click calls the engine
 function the key reaches:

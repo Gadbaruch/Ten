@@ -188,7 +188,7 @@ function layout() {
 }
 function measure() {
   const r = n => { const b = n.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
-  rects = { beats: r(el.beats), ring: r(ringEl) };
+  rects = { beats: r(el.beats), ring: r(ringEl), body: r($('st-body')) };
   STUDIO.each(STUDIO.measures, r);
 }
 addEventListener('resize', layout);
@@ -222,7 +222,11 @@ function draw() {
     }
     if (rec) { g.fillStyle = '#FF5A50'; g.beginPath(); g.arc(cx, cy, 4, 0, 6.2832); g.fill(); }
   }
+  /* a page (Master, Settings) covers the body: nothing drawn below its top */
+  const paged = root.classList.contains('paged') && rects.body;
+  if (paged) { g.save(); g.beginPath(); g.rect(0, 0, innerWidth, rects.body.y); g.clip(); }
   STUDIO.each(STUDIO.draws, g, pos);
+  if (paged) g.restore();
 }
 
 /* ---- the loop: one rAF, text at most 30 times a second, the canvas every frame ---- */
@@ -237,7 +241,7 @@ function frame(t) {
 requestAnimationFrame(frame);
 
 /* the parts, in order — plain classic scripts, each one hooks into STUDIO */
-['ui/strip.js', 'ui/grid.js', 'ui/keys.js', 'ui/dice.js', 'ui/panels.js'].reduce((p, src) => p.then(() => new Promise(ok => {
+['ui/strip.js', 'ui/grid.js', 'ui/keys.js', 'ui/dice.js', 'ui/panels.js', 'ui/menus.js'].reduce((p, src) => p.then(() => new Promise(ok => {
   const s = document.createElement('script'); s.src = src;
   s.onload = s.onerror = () => { layout(); ok(); };
   document.body.appendChild(s);
