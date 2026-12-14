@@ -1524,7 +1524,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-14.2111';
+const BUILD='2026-12-14.2156';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -23614,7 +23614,10 @@ const modsOf=()=>({shiftKey:MODS.shift,altKey:MODS.alt,ctrlKey:MODS.ctrl,metaKey
    R-control key is doing mic on off but should be doing UP arrow." Right ctrl
    leaves MICKEY entirely for this, which is fine because escape's HOLD has
    been the real mic all along and right ctrl was only ever the fallback. */
-const RIGHTARROW={AltRight:'ArrowLeft',ContextMenu:'ArrowDown',ControlRight:'ArrowUp',
+/* Gad, 2026-12-14: "right options should not be arrow action anymore since
+   now we have arrow keys" — the board sends real arrows, so right alt is
+   just right alt again. */
+const RIGHTARROW={ContextMenu:'ArrowDown',ControlRight:'ArrowUp',
   F13:'ArrowLeft',F14:'ArrowRight',F15:'ArrowUp',F16:'ArrowDown'};
 /* fn IS THE RIGHT ARROW, out of the box. It sends no keycode at all, so the
    sensor is the only way to it — but its matrix slot is a property of the
@@ -23673,10 +23676,10 @@ const LEDSCOPE=['KeyA','KeyU','KeyD','KeyE','KeyF','KeyL','KeyK','Slash','KeyR',
   'Minus','Equal'];
 /* ← is AltRight and ↓ is ContextMenu on this board; ↑ is ControlRight and → is
    the fn slot. Half brightness on the two that go back. */
-const LEDDIM={AltRight:0.5,ContextMenu:0.5};
+const LEDDIM={ContextMenu:0.5};
 const LEDROLE={Tab:'red',Backspace:'red',
   Enter:'white',Space:'white',Escape:'white',
-  AltRight:'teal',ContextMenu:'teal',ControlRight:'teal',Fn:'teal',
+  ContextMenu:'teal',ControlRight:'teal',Fn:'teal',
   Comma:'teal',Period:'teal',Minus:'teal',Equal:'teal',BracketLeft:'teal',
   BracketRight:'teal',Semicolon:'teal',Quote:'teal',
   /* \\ opens the sound scope, where , . pick the ENGINE — the wave key */

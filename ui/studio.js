@@ -54,11 +54,14 @@ root.innerHTML = `
     <span class="sep"></span><span id="st-mode"></span><span id="st-snap"></span></div>
   <span id="st-meter"></span>
 </header>
-<section id="st-strip" class="st-slot">THE CHANNEL STRIP · STEP 4</section>
 <div id="st-body">
-  <aside id="st-left"><div class="st-slot" style="flex:1">PRESETS · STEP 6</div><div class="st-slot">PRST</div></aside>
-  <main id="st-center"><section id="st-grid" aria-label="Channels"></section><div class="st-slot">YOUR KEYBOARD · STEP 3</div></main>
-  <aside id="st-right"><div class="st-slot">CHANNEL</div><div class="st-slot" style="height:200px">CLIPS · STEP 6</div><div class="st-slot" style="height:120px">SCENES · STEP 6</div><div class="st-slot" style="flex:1">VISUALIZER · STEP 6</div></aside>
+  <aside class="st-wing" id="st-tl"><div class="st-slot" data-p="1">SOUND</div></aside>
+  <section id="st-grid" aria-label="Channels"></section>
+  <aside class="st-wing" id="st-tr"><div class="st-slot" data-p="2">CHANNEL</div><div class="st-slot" data-p="5">MASTER</div></aside>
+  <section id="st-strip" class="st-slot">THE CHANNEL STRIP</section>
+  <aside class="st-wing" id="st-bl"><div class="st-slot" data-p="0">PRESETS</div></aside>
+  <div id="st-kb" class="st-slot">YOUR KEYBOARD</div>
+  <aside class="st-wing" id="st-br"><div class="st-slot" data-p="3">CLIPS</div><div class="st-slot" data-p="4">SCENES</div></aside>
 </div>`;
 document.body.appendChild(root);
 

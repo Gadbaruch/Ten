@@ -27,7 +27,7 @@ const ST = window.STUDIO, put = ST.put, HUE = ST.HUE;
 const host = document.getElementById('st-strip');
 host.className = ''; host.textContent = '';
 host.innerHTML = `<div class="ss-top"><span class="ss-key" id="ss-key"></span><b id="ss-title"></b><span class="ss-sub" id="ss-sub"></span>
-  <span class="ss-hand"><span id="ss-hl"></span><b id="ss-hv"></b></span><span class="ss-hint" id="ss-hint"></span></div>
+  <span class="ss-racks" id="ss-racks"></span><span class="ss-hand"><span id="ss-hl"></span><b id="ss-hv"></b></span></div>
   <div class="ss-cells" id="ss-cells"></div>`;
 const cellsEl = document.getElementById('ss-cells');
 const $ = id => document.getElementById(id);
@@ -272,10 +272,13 @@ function removeCard(c) { goCard(c); removeSlotHere(); }
 /* ---- DOM, rebuilt only when the SHAPE changes: which cards, their params,
    their picture. Values are written on change; the arcs and pictures are
    on the canvas, eased toward the value every frame ---- */
-let sig = '', V = null, CARDS = [], lastOn = '', PRSIDE = false;
-function cardHtml(c) {
+let sig = '', V = null, CARDS = [], lastOn = '';
+/* picOnly: VOICE beside PRST in the Sound panel — PRST already carries the
+   voice fields, so there it is the unison picture alone */
+function cardHtml(c, picOnly) {
   c.dials.forEach(d => { d.kind = ctlKind(d); });
   c.ek = c.slot ? edKind(c.rid, c.slot) : null;
+  if (picOnly && c.ek) return `<div class="sc pic-only" id="${ID(c, 'c')}"><div class="sc-h"><span class="sc-t" id="${ID(c, 't')}"></span></div><i class="sc-pic" id="${ID(c, 'p')}"></i></div>`;
   const ctl = c.dials.map((d, k) => d.kind === 'dial' ? '' : ctlHtml(c, d, k)).join('') + c.dials.map((d, k) => d.kind === 'dial' ? ctlHtml(c, d, k) : '').join('');
   const body = c.pads ? `<div class="ss-pads">${c.pads.map(x => `<button data-pad="${x.i}"><b>${x.nn}</b>${x.name && x.name.toUpperCase() !== x.nn.toUpperCase() ? `<span>${esc(x.name)}</span>` : ''}</button>`).join('')}</div>`
     : c.closed ? '<div class="ss-none">↵ return opens it</div>'
@@ -320,21 +323,33 @@ function wireCard(c) {
 function build(v) {
   closeMenu();
   const sl = cellsEl.scrollLeft;
-  /* the side columns are hidden on a narrow screen: then PRST rides at the
-     front of the strip, so it is never out of reach */
+  /* PRST and VOICE live in the left column's Sound panel; the side columns
+     are hidden on a narrow screen, and then both ride in the strip, so
+     neither is ever out of reach */
   const ph = $('sp-prst-b'), side = !!(ph && ph.offsetParent);
-  const pg = v.prst && !side ? `<div class="sg${v.prst.on ? ' on' : ''}"><div class="sg-n">PRST</div>${v.editing ? cardHtml(v.prst) : '<div class="sc wait"><div class="ss-none">—</div></div>'}</div>` : '';
-  cellsEl.innerHTML = pg + v.groups.map((g, gi) => `<div class="sg${g.on ? ' on' : ''}" id="ss-g${gi}"><div class="sg-n">${g.k ? '<i>' + g.k + '</i>' : ''}${g.name}</div>`
-    + g.cards.map(cardHtml).join('')
+  const vg = v.groups.find(g => g.key === 'vox');
+  const shown = v.groups.map((g, gi) => ({ g, gi })).filter(x => !(side && x.g === vg));
+  const pg = v.prst && !side ? `<div class="sg${v.prst.on ? ' on' : ''}" id="ss-gp">${v.editing ? cardHtml(v.prst) : '<div class="sc wait"><div class="ss-none">—</div></div>'}</div>` : '';
+  cellsEl.innerHTML = pg + shown.map(({ g, gi }) => `<div class="sg${g.on ? ' on' : ''}" id="ss-g${gi}">`
+    + g.cards.map(c => cardHtml(c)).join('')
     + (g.wait ? '<div class="sc wait"><div class="ss-none">pick a pad first</div></div>' : '')
-    + (g.add ? `<button class="sg-add" data-g="${gi}" title="add a ${esc(g.name.toLowerCase())} slot">+</button>` : '')
+    + (!g.cards.length && g.add ? `<button class="sc sg-add" data-g="${gi}">+ ${esc(g.name.toLowerCase())}</button>` : '')
     + (!g.cards.length && !g.add && !g.wait ? '<div class="sc wait"><div class="ss-none">—</div></div>' : '')
     + `</div>`).join('');
-  if (ph) ph.innerHTML = !side ? '' : v.prst ? (v.editing ? cardHtml(v.prst) : '<div class="ss-none">↵ return opens this channel</div>') : '';
-  PRSIDE = side;
+  /* the bar above: every rack by name, a click goes there, its + adds a slot */
+  $('ss-racks').innerHTML = (pg ? `<span class="ss-rk" data-j="p"><i>1</i>PRST</span>` : '')
+    + shown.map(({ g, gi }) => `<span class="ss-rk" data-j="${gi}" id="ss-rk${gi}">${g.k ? '<i>' + g.k + '</i>' : ''}${esc(g.name)}${g.add ? `<button class="ss-rk-add" data-g="${gi}" title="add a ${esc(g.name.toLowerCase())} slot">+</button>` : ''}</span>`).join('');
+  if (ph) ph.innerHTML = !side ? '' : v.prst ? (v.editing ? cardHtml(v.prst) + (vg && vg.cards[0] ? cardHtml(vg.cards[0], true) : '') : '<div class="ss-none">↵ return opens this channel</div>') : '';
   CARDS = allCards(v);
+  CARDS.forEach(c => { c.side = side && (c.prst || c.rid === 'vox'); });
   CARDS.forEach(wireCard);
-  v.groups.forEach((g, gi) => { const b = cellsEl.querySelector(`.sg-add[data-g="${gi}"]`); if (b) b.addEventListener('click', e => { e.stopPropagation(); addTo(V.groups[gi]); }); });
+  document.querySelectorAll('.ss-rk-add,.sg-add').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); addTo(V.groups[+b.dataset.g]); }));
+  $('ss-racks').querySelectorAll('.ss-rk').forEach(r => r.addEventListener('click', () => {
+    const j = r.dataset.j, el = j === 'p' ? $('ss-gp') : $('ss-g' + j);
+    if (el) cellsEl.scrollTo({ left: el.offsetLeft - 12, behavior: 'smooth' });
+    const g = j === 'p' ? null : V.groups[+j], c = j === 'p' ? V.prst : g && g.cards[0];
+    if (c && !c.pads) goCard(fresh(c)); else if (g && g.mi >= 0) { ST.enter(); mouseFocus('mod', g.mi); }
+  }));
   cellsEl.scrollLeft = sl;
   ST.moved();
 }
@@ -406,11 +421,10 @@ ST.texts.push(() => {
   const fd = onC && onC.dials[onC.foc];
   put($('ss-hl'), !v.editing ? 'not open' : fd ? (v.live ? 'in your hands · ' : 'next · ') + fd.lbl : '');
   put($('ss-hv'), !v.editing ? '↵ return' : fd ? fd.txt : '');
-  put($('ss-hint'), v.live ? 'drag a dial or a picture · + adds a slot · × takes it out · ⇧wheel scrolls' : '↵ return opens it · or click any card');
   put(host, (v.live ? 'live' : '') + (v.editing ? '' : ' closed'), 'class');
-  v.groups.forEach((g, gi) => put($('ss-g' + gi), 'sg' + (g.on ? ' on' : ''), 'class'));
+  v.groups.forEach((g, gi) => { put($('ss-g' + gi), 'sg' + (g.on ? ' on' : ''), 'class'); put($('ss-rk' + gi), 'ss-rk' + (g.on ? ' on' : ''), 'class'); });
   for (const c of CARDS) {
-    put($(ID(c, 'c')), 'sc' + (c.wide ? ' wide' : '') + (c.on ? ' on' : '') + (c.off ? ' off' : '') + (c.prst ? ' prst' : ''), 'class');
+    put($(ID(c, 'c')), 'sc' + (c.side && c.rid === 'vox' && c.ek ? ' pic-only' : '') + (c.wide ? ' wide' : '') + (c.on ? ' on' : '') + (c.off ? ' off' : '') + (c.prst ? ' prst' : ''), 'class');
     put($(ID(c, 't')), c.title || '');
     c.dials.forEach((d, i) => {
       const vEl = $(ID(c, 'v' + i)); if (vEl) put(vEl, d.txt);
@@ -549,7 +563,7 @@ ST.draws.push(g => {
   if (!V) return;
   const hue = V.hue;
   for (const c of CARDS) {
-    const box = c.prst && PRSIDE ? PCLIP : CLIP; if (!box) continue;
+    const box = c.side ? PCLIP : CLIP; if (!box) continue;
     clipTo(g, box);
     (c.cells || []).forEach((cell, i) => {
       const B = c.R && c.R[i], d = c.dials[i];

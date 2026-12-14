@@ -43,7 +43,7 @@ const printed = code => (layout && layout.get(code)) || FALLBACK[code]
   || (code.startsWith('Key') ? code.slice(3).toLowerCase() : code.startsWith('Digit') ? code.slice(5) : '');
 
 /* ---- the DOM: built once ---- */
-const slot = document.querySelector('#st-center > .st-slot');
+const slot = document.getElementById('st-kb');
 const host = document.createElement('section');
 host.id = 'st-keys'; host.setAttribute('aria-label', 'Your keyboard');
 host.innerHTML = `<div class="sk-head"><span class="st-lbl">Your keyboard</span><span id="sk-info"></span></div>

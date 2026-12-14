@@ -15,7 +15,7 @@
 const ST = window.STUDIO, put = ST.put, HUE = ST.HUE;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const slots = document.querySelectorAll('#st-left>.st-slot, #st-right>.st-slot');
+const slots = [...document.querySelectorAll('.st-wing>.st-slot[data-p]')].sort((a, b) => a.dataset.p - b.dataset.p);
 const panel = (n, id, title, extra) => {
   const s = slots[n]; s.className = 'st-panel'; s.removeAttribute('style'); s.id = id; s.textContent = '';
   s.innerHTML = `<div class="sp-h"><b>${title}</b><span class="sp-sub" id="${id}-sub"></span>${extra || ''}</div><div class="sp-b" id="${id}-b"></div>`;

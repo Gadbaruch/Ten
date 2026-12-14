@@ -7325,7 +7325,7 @@ async function probeStrip() {
     const rids = [...new Set(cards().map(c => c.rid))];
     const list = [];
     for (const rid of rids) list.push(rid);
-    const at = rid => cards().filter(c => c.rid === rid && !c.pads).map(c => ({ key: c.key, mi: c.mi, si: c.si, name: (MODULES[c.mi] || {}).name + (c.si >= 0 ? '/' + c.si : '') }));
+    const at = rid => cards().filter(c => c.rid === rid && !c.pads && !document.querySelector('#ss-' + c.key + '-c.pic-only')).map(c => ({ key: c.key, mi: c.mi, si: c.si, name: (MODULES[c.mi] || {}).name + (c.si >= 0 ? '/' + c.si : '') }));
     const seen = {};
     for (const rid of list) for (let q = 0; q < 16; q++) {
       if (ONLY && rid !== ONLY) break;
@@ -7435,7 +7435,7 @@ async function probeUi() {
         mouseFocus('ch', CH); ST.enter(); sync();
         const v = ST.stripView(), g = v.groups.find(x => x.key === 'osc') || v.groups.find(x => x.add);
         const gi = v.groups.indexOf(g), n0 = g.cards.length, ops0 = JSON.stringify(modHolder(S.presets[CH], g.key)[g.key]);
-        click(document.querySelector('.sg-add[data-g="' + gi + '"]')); sync();
+        click(document.querySelector('.ss-rk-add[data-g="' + gi + '"]')); sync();
         const g1 = ST.stripView().groups[gi];
         row('strip: + on ' + g.key + ' opens a slot and lands on it', g1.cards.length === n0 + 1 && g1.cards[g1.cards.length - 1].on, n0 + ' → ' + g1.cards.length + ' cards, on ' + (g1.cards.find(c => c.on) || {}).title);
         unstash(CH, st2); sync();

@@ -134,8 +134,11 @@ D.env = (g, B, a, d, s, r, crv, hue, fill) => {
   const seg = (p0, p1) => { const cx = p0.x + (p1.x - p0.x) * (0.5 - k * 0.45), cy = p1.y + (p0.y - p1.y) * (0.5 - k * 0.45); g.quadraticCurveTo(cx, k >= 0 ? cy : p0.y + (p1.y - p0.y) * 0.5, p1.x, p1.y); };
   g.beginPath(); g.moveTo(P.O.x, P.O.y);
   g.lineTo(P.A.x, P.A.y); seg(P.A, P.D); g.lineTo(P.H.x, P.H.y); seg(P.H, P.R);
-  if (fill) { g.save(); g.lineTo(P.O.x, P.O.y); g.fillStyle = hue + '16'; g.fill(); g.restore(); }
+  /* stroke the shape BEFORE closing it for the fill: the closing segment
+     along the floor drew a line under every envelope (Gad: "no need for the
+     bottom line on the envs") */
   g.strokeStyle = hue; g.lineWidth = 2; g.stroke();
+  if (fill) { g.save(); g.lineTo(P.O.x, P.O.y); g.fillStyle = hue + '16'; g.fill(); g.restore(); }
   return P;
 };
 

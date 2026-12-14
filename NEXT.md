@@ -38,6 +38,54 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## LAYOUT: grid on top, strip under it, rack bar (2026-12-14, second pass)
+
+Gad, on the card strip: the vertical rack names and the + columns "take up
+valuable space, while the long horizontal part above the strip is mostly
+empty"; Sound above Presets; "no need for the bottom line on the envs"; move
+the strip under the channels with Sound (maybe voice) left of the grid and a
+visualizer or clips right of it; "right options should not be arrow action
+anymore since now we have arrow keys".
+
+- **#st-body is one grid now**, areas `tl grid tr / strip strip strip / bl kb br`:
+  Sound top-left, the channel grid, Channel scope + Master top-right; the strip
+  full width; Presets bottom-left, keyboard, Clips + Scenes bottom-right. The
+  page overlay (#st-page) covers the whole body, strip included — before, the
+  strip stayed visible over the master/settings pages. At ≤1280 the wings hide
+  and the body is grid / strip / keyboard.
+- **The strip's bar holds the racks**: `2 OSC + · 3 FILT + · …`. A name
+  scrolls to that rack and focuses it; its + adds a slot. The vertical labels
+  and the + columns are gone; an EMPTY slot rack still shows one "+ play" card
+  in the row, because otherwise it would have nothing in the row at all.
+- **Sound panel = PRST + the VOICE picture only.** PRST's instFields already
+  carry voices/fm eng/uni/sprd/glide/wide/slop, so a full VOICE card there
+  showed every field twice. At ≤1280 VOICE stays a full card in the strip.
+- **Env pictures**: the fill's closing segment along the floor was being
+  stroked — stroke first, then close for the fill.
+- **Right alt is not ← any more** (RIGHTARROW, LEDROLE, LEDDIM). Menu → ↓ and
+  right ctrl → ↑ are untouched — Gad said "right options"; ask if he meant
+  those too.
+- Trap: `cards.map(cardHtml)` passed the array INDEX as cardHtml's new
+  picOnly flag, so every second card rendered with no controls. Wrap it.
+
+Evidence (3032): strip types=1 at 1920 — ch 1 536 ok / 0 wrong, ch 9 655 / 4
+(the known couplings); Kit 599 and Procedural 148 with only the VOICE
+picture rows, since skipped; at 1280 ch 1 543 / 0; master slot 0 78 / 0; ui
+29 / 0.
+
+### QA — layout pass
+1. **Rack bar**: click `FX` in the strip's bar → the strip scrolls to FX and
+   FX lights. Click its `+` → a new FX card at the end. NOT MEASURED by hand
+   (the + is measured on OSC).
+2. **Empty PLAY rack**: shows a dashed "+ play" card; click it → a play slot.
+3. **Sound panel**: top-left, PRST controls and the voice picture; drag the
+   picture → unison width/spread move. Not measured.
+4. **Env pictures**: no line along the bottom.
+5. **Right alt**: does nothing on its own now; ← must come from the board's
+   real arrow. Menu and right ctrl still ↓ / ↑.
+6. **Master / Settings pages** now cover the strip too. Check that is OK.
+7. **Clips** bottom-right shows all nine rows.
+
 ## THE STRIP AS CARDS — nothing folds, + and × on every rack (2026-12-14)
 
 Gad: "i dont like that things collapse and expand, and move so much, and we
