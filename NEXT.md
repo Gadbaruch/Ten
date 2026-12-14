@@ -1,3 +1,43 @@
+# WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — 2026-12-14 (branch web-daw)
+
+Gad, 2026-12-13: revive TEN as a keyboard-first, live-performance web DAW for
+ANY keyboard, with no MonsGeek board to ship. Big screen, beautiful, highest
+frame rate the browser gives, visualizers worth screen-capturing, the mouse as
+a potentiometer. Serum / Vital / Endel as references.
+
+**The design lives on a canvas:** https://claude.ai/artifact/8MNtWjxGrXwk1PLurkrtBd
+Boards that matter now, by number:
+- **10 · Desk** — THE STUDIO MODE. Strip across the top, presets and settings
+  left, grid and the big drawn keyboard centre, clips/scenes/visualizer right,
+  dice bar right above the keyboard, recording in the transport bar and on the
+  lane being recorded. Master chain and DJ pads appear only on channel 0
+  (the strip becomes the master chain, the home row becomes the pads).
+- **11 · Simple** — the kid mode: nine tiles, a sound-card row, one red REC,
+  only the useful keys lit, Surprise me.
+- **12 · Two modes** — Simple and Studio, a switch between them; `return`/`esc`
+  zoom into one thing inside a mode. A mode FOLDS, it never hides.
+- 7 Master and 8 Settings are the full-size menus of Studio.
+Boards 1–6 and 9 are the exploration that got there.
+
+**DECIDED (Gad):** two modes only, Simple and Studio. Build Studio FIRST, then
+Simple as a fold of it — Simple is a filter over Studio's state, so building it
+first would mean building its views twice.
+
+**Build order, each one shippable on its own:**
+0. Any-keyboard key layout; HID/MonsGeek behind a flag, not deleted. Latch on
+   left ⌘ cannot survive on a Mac browser — needs a new home.
+1. New renderer skeleton next to the old `<pre>`, toggled (`?ui=studio`): DOM for
+   text that changes rarely, ONE canvas for everything that moves, drawn every
+   rAF. Transport bar first.
+2. Channel grid + meters on the canvas.
+3. The drawn keyboard, from the live map (KBSEQ, scale, kbHeld).
+4. The strip, generated from MODULES/SP() — every param, focused one lit.
+5. Dice bar wired to `roll(mode,scope)`, `rollSlot`, `genSong`, AUTORND.
+   "Describe it" (AI) is NEW — nothing in TEN does it yet.
+6. Presets left, clips/scenes/visualizer right; Project/Master/Settings menus.
+7. Mouse: drag and wheel on dials, hover aims the keys.
+Then Simple.
+
 # THE PRESSURE DIAL WAS PROMOTING A PLAIN PRESS TO A COARSE ONE — 2026-08-30 (on main)
 
 Gad, on the FUN60 and comparing it against the Mac keyboard: *"on a operator,
