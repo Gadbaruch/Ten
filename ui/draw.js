@@ -169,4 +169,99 @@ D.comp = (g, B, thr, ratio, knee, hue, inDb, gr) => {
   if (inDb != null && inDb > lo) { g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(X(Math.min(0, inDb)), Y(out(Math.min(0, inDb))), 4, 0, TAU); g.fill(); }
   return { x: X(thr), y: Y(out(thr)) };
 };
+
+/* ---- a delay: the dry hit, then each repeat at its time, each one fdbk
+   quieter; ping-pong alternates them above and below the line ---- */
+D.echo = (g, B, sec, fb, pong, mix, color, hue) => {
+  const win = Math.max(1.2, sec * 5.5), X = t => B.x + 6 + t / win * (B.w - 12), mid = pong ? B.y + B.h / 2 : B.y + B.h - 4, hh = pong ? B.h / 2 - 6 : B.h - 10;
+  g.strokeStyle = '#1A1E27'; g.lineWidth = 1; g.beginPath(); g.moveTo(B.x, mid + 0.5); g.lineTo(B.x + B.w, mid + 0.5); g.stroke();
+  g.lineCap = 'round';
+  g.strokeStyle = '#8A90A0'; g.lineWidth = 3; g.beginPath(); g.moveTo(X(0), mid); g.lineTo(X(0), mid - hh); g.stroke();
+  let a = clamp(mix ?? 0.5, 0.05, 1), first = null;
+  for (let n = 1; n < 40; n++) {
+    const t = n * sec; if (t > win) break;
+    const dir = pong && n % 2 === 0 ? -1 : 1, h = hh * a;
+    /* colour in the loop: dark repeats warm toward amber, bright toward white */
+    g.strokeStyle = color < -0.05 ? `rgba(255,181,71,${0.35 + a * 0.65})` : color > 0.05 ? `rgba(232,234,240,${0.35 + a * 0.65})` : hue;
+    g.globalAlpha = 0.35 + 0.65 * a; g.lineWidth = 3;
+    g.beginPath(); g.moveTo(X(t), mid); g.lineTo(X(t), mid - dir * h); g.stroke();
+    if (!first) first = { x: X(t), y: mid - dir * h };
+    a *= fb; if (a < 0.02) break;
+  }
+  g.globalAlpha = 1; g.lineCap = 'butt';
+  return first || { x: X(sec), y: mid - hh * 0.5 };
+};
+/* ---- a reverb: the pre-delay gap, then a dense tail that fades over its
+   size; damping darkens it as it goes ---- */
+D.tail = (g, B, sec, damp, pre, hue) => {
+  const win = Math.max(1, sec * 1.25 + pre), X = t => B.x + 4 + t / win * (B.w - 8), bot = B.y + B.h - 4, hh = B.h - 10;
+  seed = 5;
+  for (let i = 0; i < 180; i++) {
+    const t = pre + i / 180 * sec, e = Math.exp(-3 * (t - pre) / Math.max(0.05, sec));
+    const h = hh * e * (0.5 + 0.5 * Math.abs(rnd()));
+    const dark = clamp(damp * (t - pre) / Math.max(0.05, sec) * 1.6, 0, 1);
+    g.strokeStyle = `hsla(${165 + dark * 30},${70 - dark * 50}%,${62 - dark * 30}%,${0.25 + e * 0.6})`;
+    g.lineWidth = 1.2; g.beginPath(); g.moveTo(X(t), bot); g.lineTo(X(t), bot - h); g.stroke();
+  }
+  g.strokeStyle = '#8A90A0'; g.lineWidth = 3; g.beginPath(); g.moveTo(X(0), bot); g.lineTo(X(0), bot - hh); g.stroke();
+  return { pre: { x: X(pre), y: bot - hh * 0.5 }, end: { x: X(pre + sec), y: B.y + 4 + hh * clamp(damp, 0, 1) } };
+};
+/* ---- a waveshaper: input across, output up, the engine's own curve ---- */
+D.shaper = (g, B, curve, hue, inPk) => {
+  const cx = B.x + B.w / 2, cy = B.y + B.h / 2, r = Math.min(B.w, B.h) / 2 - 6;
+  g.strokeStyle = '#1A1E27'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx - r, cy + r); g.lineTo(cx + r, cy - r); g.moveTo(cx - r, cy); g.lineTo(cx + r, cy); g.moveTo(cx, cy - r); g.lineTo(cx, cy + r); g.stroke();
+  if (!curve) return { x: cx, y: cy };
+  g.beginPath();
+  for (let i = 0; i < curve.length; i += 8) { const x = cx - r + i / (curve.length - 1) * 2 * r, y = cy - curve[i] * r; i ? g.lineTo(x, y) : g.moveTo(x, y); }
+  g.strokeStyle = hue; g.lineWidth = 2; g.stroke();
+  if (inPk != null) { const i = Math.round(clamp((Math.min(1, inPk) + 1) / 2, 0, 1) * (curve.length - 1)); g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(cx - r + i / (curve.length - 1) * 2 * r, cy - curve[i] * r, 4, 0, TAU); g.fill(); }
+  const k = Math.round(curve.length * 0.85);
+  return { x: cx - r + k / (curve.length - 1) * 2 * r, y: cy - curve[k] * r };
+};
+/* ---- a modulated effect: the sweep of its LFO, depth as height; tremolo
+   draws the wave it chops ---- */
+D.sweep = (g, B, hz, depth, hue, t, trem) => {
+  const mid = B.y + B.h / 2, a = (B.h / 2 - 6) * clamp(depth, 0.03, 1), cyc = clamp(hz, 0.05, 20) * 1.5;
+  if (trem) {                                       // a tone, its loudness riding the LFO
+    g.beginPath();
+    for (let i = 0; i <= 240; i++) { const u = i / 240, env = 1 - clamp(depth, 0, 1) * (0.5 + 0.5 * Math.sin(TAU * u * Math.min(cyc, 6))), y = mid - Math.sin(TAU * u * 40) * (B.h / 2 - 6) * env; i ? g.lineTo(B.x + u * B.w, y) : g.moveTo(B.x + u * B.w, y); }
+    g.strokeStyle = hue + '99'; g.lineWidth = 1; g.stroke();
+    return { x: B.x + B.w * 0.5, y: mid - (B.h / 2 - 6) * (1 - clamp(depth, 0, 1)) };
+  }
+  g.beginPath();
+  for (let i = 0; i <= 120; i++) { const u = i / 120, y = mid - Math.sin(TAU * u * Math.min(cyc, 8)) * a; i ? g.lineTo(B.x + u * B.w, y) : g.moveTo(B.x + u * B.w, y); }
+  g.strokeStyle = hue; g.lineWidth = 2; g.stroke();
+  if (t != null) { const u = ((t * clamp(hz, 0.05, 20)) % 1 + 1) % 1; g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(B.x + 8, mid - Math.sin(TAU * u) * a, 4, 0, TAU); g.fill(); }
+  return { x: B.x + B.w * 0.5, y: mid - a };
+};
+/* ---- a level history with a line across it: the gate's threshold, or the
+   ducker's gain ---- */
+D.history = (g, B, hist, at, hue, line, below) => {
+  const n = hist.length, bw = B.w / n;
+  for (let i = 0; i < n; i++) {
+    const k = (at + i) % n, v = clamp(hist[k], 0, 1), h = v * (B.h - 6);
+    g.fillStyle = line != null && v < line ? (below || '#3A404D') : hue;
+    g.fillRect(B.x + i * bw, B.y + B.h - 3 - h, Math.max(1, bw - 1), h);
+  }
+  if (line != null) { const y = B.y + B.h - 3 - clamp(line, 0, 1) * (B.h - 6); g.strokeStyle = '#E8EAF0'; g.lineWidth = 1.5; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(B.x, y); g.lineTo(B.x + B.w, y); g.stroke(); g.setLineDash([]); return { x: B.x + B.w - 12, y }; }
+  return null;
+};
+/* ---- unison: each voice a line, fanned by detune up and down, spread by
+   stereo width across ---- */
+D.unison = (g, B, n, cents, wide, hue) => {
+  n = Math.max(1, Math.round(n || 1));
+  const cx = B.x + B.w / 2, cy = B.y + B.h / 2, maxC = 50, hw = (B.w / 2 - 10) * clamp(wide, 0, 1), hh = (B.h / 2 - 8) * clamp(cents / maxC, 0, 1);
+  g.strokeStyle = '#1A1E27'; g.lineWidth = 1; g.beginPath(); g.moveTo(B.x, cy); g.lineTo(B.x + B.w, cy); g.moveTo(cx, B.y); g.lineTo(cx, B.y + B.h); g.stroke();
+  for (let i = 0; i < n; i++) {
+    const u = n === 1 ? 0 : i / (n - 1) * 2 - 1, x = cx + u * hw, y = cy - u * hh;
+    g.fillStyle = hue; g.globalAlpha = n === 1 ? 1 : 0.55 + 0.45 * (1 - Math.abs(u));
+    g.beginPath(); g.arc(x, y, 7, 0, TAU); g.fill();
+  }
+  g.globalAlpha = 1;
+  /* one voice has nothing to spread: say how to get more rather than leave a
+     handle that seems to do nothing */
+  g.fillStyle = '#8A90A0'; g.font = '500 10px ui-monospace,monospace';
+  g.fillText(n === 1 ? '1 voice · wheel adds more' : n + ' voices', B.x + 8, B.y + 14);
+  return { x: cx + hw, y: cy - hh };
+};
 })();

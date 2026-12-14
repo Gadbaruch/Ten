@@ -38,6 +38,34 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## MORE EDITORS — delay, reverb, saturation, mod FX, gate, duck, voice (2026-12-14)
+Each is drawn from the slot's own values and dragged through mouseFocus +
+mouseBump, as before. A handle with `yinv` turns its param the other way,
+for when a picture's down is the param's up (reverb damp, duck amount).
+- DELAY  each repeat at its time (0.02+p1·1.3 s), fdbk quieter; pong
+         alternates above and below; colour tints the repeats. Handle = first
+         repeat: x time, y fdbk.
+- REVERB the pre-delay gap, then a tail over its real length (vrbSec on
+         convolve, 0.2+p1·4.3 s otherwise), darkening with damp. Handles: pre
+         (x) and the tail's end (x size, y damp).
+- SAT/DRV the engine's own `distCurve(type, drive)`, with the channel's live
+         peak riding it. y drive.
+- CHORUS/FLANGER/PHASER/TREM  the LFO sweep, depth as height, a dot at the
+         rate. Tremolo draws the tone it chops. x rate, y depth (fdbk on fla).
+- GATE   a rolling level history with the threshold line (p1·0.25 amplitude).
+         y thresh. Gate is hidden from the picker, so it only appears in old
+         sets.
+- DUCK   the followed channel's level history, and over it the gain this one
+         is given (1 − amt·level). x rel, y amt.
+- VOICE  one dot per unison voice, fanned by spread (cents) and width. x wide,
+         y sprd, the wheel adds voices.
+Closed FX cells also draw delay, reverb and saturation small.
+Measured on 3032: delay time 0.27→0.37, fdbk 0.35→0.60. Phaser 0.37→0.43 /
+0.60→0.66. Reverb size 0.57→0.50, damp 0→0.06. Sat drive 0.49→0.57. Duck amt
+0.56→0.61, rel 0.30→0.26. Voice wide 0.60→0.67, sprd 12→22, wheel uni 1→4.
+Not measured: the gate (unreachable without an old set), flanger, trem, the
+reverb's pre handle, and sync-mode delay times (drawn with the free formula).
+
 ## THE STRIP DRAWS WHAT EACH SLOT DOES, AND YOU CAN DRAG IT (2026-12-14)
 Gad: "rack pictures but also UI needs more than same dials everywhere, envs
 lfos filters comps all need better musical ui, and also live audio

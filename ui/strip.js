@@ -94,6 +94,7 @@ function view() {
   if (!M || !out.editing) return out;
   out.rid = M.id;
   if (M.slot) { out.si = S.curSlot; out.slot = safe(() => modHolder(pre, M.id)[M.id][S.curSlot], null); }
+  else if (M.flat) out.slot = pre[M.id] || null;
   if (M.prs) {
     const F = safe(() => instFields(), []) || [];
     out.dials = F.map(fd => {
@@ -121,9 +122,13 @@ const edKind = (rid, sl) => {
   if (rid === 'osc') return sl.amt > 0.001 ? 'osc' : null;
   if (rid === 'flt') return sl.typ ? 'flt' : null;
   if (rid === 'mod') return sl.src === 1 ? 'env' : sl.src === 2 ? 'lfo' : null;
-  if (rid === 'fx') { const t = XTYPES[sl.typ]; return t === 'comp' || t === 'limit' ? 'comp' : null; }   // duck is a sidechain, not a curve
+  if (rid === 'fx') return fxKind(XTYPES[sl.typ]);
+  if (rid === 'vox') return 'uni';
   return null;
 };
+const fxKind = t => ({ comp: 'comp', limit: 'comp', dly: 'dly', verb: 'verb', sat: 'sat', drv: 'sat', phase: 'swp', fla: 'swp', pha: 'swp', trm: 'swp', gate: 'gate', duck: 'duck' })[t] || null;
+/* a dial's number, read off its own text ("520ms", "4.8Hz", "ch3") */
+const dialNum = (lbl, d) => { const x = V && V.dials.find(q => q.lbl === lbl); const n = x && parseFloat(String(x.txt).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : d; };
 const FTW = sl => (typeof FTYPE_W !== 'undefined' && FTYPE_W[sl.typ]) || 'bandpass';
 const tm = sl => (sl.tmul ?? 100) / 100;
 const bus = pi => pi === 0 ? engine.mAn : engine.buses[pi] && engine.buses[pi].an;
@@ -198,7 +203,7 @@ function editor(el) {
     grab.ax += e.clientX - grab.x; grab.ay += grab.y - e.clientY; grab.x = e.clientX; grab.y = e.clientY;
     if (h.follow) h.follow(e);
     else if (h.x_) { const px = h.xpx || 4; while (Math.abs(grab.ax) >= px) { const d = grab.ax > 0 ? 1 : -1; grab.ax -= d * px; turn(h.x_, d, e); } }
-    if (h.y_) { const px = h.ypx || 4; while (Math.abs(grab.ay) >= px) { const d = grab.ay > 0 ? 1 : -1; grab.ay -= d * px; turn(h.y_, d, e); } }
+    if (h.y_) { const px = h.ypx || 4; while (Math.abs(grab.ay) >= px) { const d = grab.ay > 0 ? 1 : -1; grab.ay -= d * px; turn(h.y_, h.yinv ? -d : d, e); } }
   });
   const end = e => { if (!grab) return; grab = null; try { el.releasePointerCapture(e.pointerId); } catch (_) {} };
   el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
@@ -265,6 +270,9 @@ function slotPic(g, B, id, sl, hue, pi, si) {
   else if (id === 'flt' && sl.typ) Dw.curve(g, B, Dw.response(FTW(sl), sl.frq || 1000, sl.q ?? 1, sl.gn || 0, Math.round(sl.pol || 0) === 1), hue, true);
   else if (id === 'mod' && sl.src === 1) Dw.env(g, B, (sl.a ?? 0.01) * tm(sl), (sl.d ?? 0.2) * tm(sl), sl.s ?? 0.6, (sl.r ?? 0.3) * tm(sl), sl.crv, hue, true);
   else if (id === 'mod' && sl.src === 2) Dw.lfo(g, B, LFOW[sl.wav | 0], sl.skw, sl.ph, hue);
+  else if (id === 'fx' && fxKind(XTYPES[sl.typ]) === 'dly') Dw.echo(g, B, 0.02 + (sl.p1 ?? 0.3) * 1.3, sl.p2 ?? 0.4, false, sl.mix ?? 0.5, 0, hue);
+  else if (id === 'fx' && XTYPES[sl.typ] === 'verb') Dw.tail(g, B, Math.round(sl.rv || 0) === 0 ? vrbSec(sl.p1 ?? 0.5) : 0.2 + (sl.p1 ?? 0.5) * 4.3, sl.p2 ?? 0.5, 0, hue);
+  else if (id === 'fx' && fxKind(XTYPES[sl.typ]) === 'sat') Dw.shaper(g, B, safe(() => distCurve(XTYPES[sl.typ] === 'sat' ? Math.round(sl.p3 || 0) + 1 : 1, sl.p1 ?? 0.3), null), hue);
   else if (id === 'fx' || id === 'ply') {           // an amount: how much of it is in the sound
     const m = Math.max(0, Math.min(1, sl.mix ?? 1));
     g.fillStyle = '#1A1E27'; g.fillRect(B.x, B.y + B.h / 2 - 1.5, B.w, 3);
@@ -321,6 +329,39 @@ function drawEditor(g, B, v) {
       g.fillStyle = '#FFB547'; g.font = '500 10px ui-monospace,monospace'; g.textAlign = 'right';
       g.fillText('GR ' + gr.toFixed(1), bx - 4, B.y + 14); g.textAlign = 'left';
     }
+  } else if (EK === 'dly') {
+    const sec = 0.02 + (sl.p1 ?? 0.3) * 1.3, pong = Math.round(sl.p3 || 0) >= 2;
+    const p = Dw.echo(g, B, sec, sl.p2 ?? 0.4, pong, sl.mix ?? 0.5, sl.p5 || 0, hue);
+    H('t', p.x, p.y, 'time', 'fdbk', 4, 6);
+  } else if (EK === 'verb') {
+    const sec = Math.round(sl.rv || 0) === 0 ? vrbSec(sl.p1 ?? 0.5) : 0.2 + (sl.p1 ?? 0.5) * 4.3;
+    const p = Dw.tail(g, B, sec, sl.p2 ?? 0.5, (sl.p5 || 0) * 0.2, hue);
+    H('p', p.pre.x, p.pre.y, 'pre', null, 4); H('e', p.end.x, p.end.y, 'size', 'damp', 4, 3); HANDLES[1].yinv = true;
+  } else if (EK === 'sat') {
+    const isSat = XTYPES[sl.typ] === 'sat', curve = safe(() => distCurve(isSat ? Math.round(sl.p3 || 0) + 1 : 1, sl.p1 ?? 0.3), null);
+    const p = Dw.shaper(g, B, curve, hue, an ? peakAmp(an) : null);
+    H('s', p.x, p.y, null, 'drive', 0, 3);
+  } else if (EK === 'swp') {
+    const t = XTYPES[sl.typ], hz = dialNum('rate', 1), dep = t === 'fla' ? (sl.p2 ?? 0.5) : (sl.p2 ?? 0.5);
+    const p = Dw.sweep(g, B, hz, dep, hue, AC.currentTime, t === 'trm');
+    H('w', p.x, p.y, 'rate', t === 'fla' ? 'fdbk' : 'depth', 5, 3);
+  } else if (EK === 'gate') {
+    const h = ring(an ? peakAmp(an) / 0.5 : 0);
+    const p = Dw.history(g, B, h.buf, h.at, hue, (sl.p1 ?? 0.3) * 0.25 / 0.5, '#2A2F3A');
+    if (p) H('g', p.x, p.y, null, 'thresh', 0, 3);
+  } else if (EK === 'duck') {
+    const fch = Math.round(dialNum('follow', 1)), fan = bus(fch), amt = sl.p2 ?? 0.5;
+    const lv = fan ? Math.min(1, peakAmp(fan) * 2) : 0, h = ring(lv);
+    Dw.history(g, B, h.buf, h.at, '#3A404D');
+    /* the gain this channel is given: one minus the follower times the amount */
+    g.strokeStyle = hue; g.lineWidth = 2; g.beginPath();
+    for (let i = 0; i < h.buf.length; i++) { const v = h.buf[(h.at + i) % h.buf.length], gn = 1 - amt * v, x = B.x + i / (h.buf.length - 1) * B.w, y = B.y + 4 + (1 - gn) * (B.h - 8); i ? g.lineTo(x, y) : g.moveTo(x, y); }
+    g.stroke();
+    g.fillStyle = '#8A90A0'; g.font = '500 10px ui-monospace,monospace'; g.fillText('follows ch ' + fch, B.x + 8, B.y + 14);
+    H('k', B.x + B.w - 14, B.y + 4 + amt * (B.h - 8), 'rel', 'amt', 5, 3); HANDLES[0].yinv = true;
+  } else if (EK === 'uni') {
+    const p = Dw.unison(g, B, sl.uni, sl.sprd || 0, sl.wide ?? 0.5, hue);
+    H('u', p.x, p.y, 'wide', 'sprd', 4, 4, 'uni');
   } else if (EK === 'osc') {
     Dw.trace(g, B, an, '#8A90A066', 3);             // the channel, live, behind its op
     Dw.wave(g, B, WAVES[sl.wav | 0], sl.amt, hue, 2);
@@ -329,6 +370,15 @@ function drawEditor(g, B, v) {
   for (const h of HANDLES) dot(h);
   g.restore();
 }
+const ampBuf = new WeakMap();
+function peakAmp(an) {
+  let t = ampBuf.get(an); if (!t) { t = new Float32Array(an.fftSize); ampBuf.set(an, t); }
+  an.getFloatTimeDomainData(t); let p = 0; for (let i = 0; i < t.length; i++) p = Math.max(p, Math.abs(t[i]));
+  return p;
+}
+/* a rolling level history for the gate and the ducker, one sample a frame */
+const RING = { buf: new Float32Array(120), at: 0 };
+function ring(v) { RING.buf[RING.at] = Math.min(1, v); RING.at = (RING.at + 1) % RING.buf.length; return RING; }
 const pkBuf = new WeakMap();
 function peakDb(an) {
   let t = pkBuf.get(an); if (!t) { t = new Float32Array(an.fftSize); pkBuf.set(an, t); }
