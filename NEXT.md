@@ -98,6 +98,27 @@ snapshots, factory sounds only, spectators) is a few focused days. Recorded
 audio transfer, seeding, automation over the wire and join-mid-loop add a few
 weeks.
 
+## STEP 5 DONE — the dice bar (2026-12-14)
+
+- `ui/dice.js`, a row between the grid and the keyboard. Throws: Vary `/`,
+  New `R⇧/` (RIGHT shift — `rs()`; left shift is global and silent), Wild
+  `⇧⌥/`. Aims: Beat (layer 0), Notes ⌃n, Sound `\`, Feel ⌃v, Slot ⌃/ in a
+  rack, Song / in settings — the lit chip is what the KEY would aim at now
+  (rollKey's own rule), and a held scope fills its chip.
+- Mouse: a chip picks the aim for CLICKED throws only (click again to follow
+  the key); a throw calls roll()/rollSlot()/genSong() — the functions the keys
+  call, with their own undo points. CLAUDE.md now says this is the one kind of
+  write the face makes.
+- Last throw shows at the right (from the engine's flash), auto-roll latch
+  shows as "⟳ every loop · ch N" with the bar glowing, the die spins 600ms.
+- Measured on 3032, ch 4, layer 1: `/` → aim Notes, lane went [] → [[1.5,60]],
+  "~ notes · ch 4"; click Sound + New → osc changed, "☆ new sound · ch 4".
+- "Describe it" (AI) is NOT here — nothing in TEN does it yet; it needs a
+  decision about a model and a key before it can be a button.
+- NOT MEASURED: Slot and Song throws from the mouse, auto-roll display.
+- Gad, mid-step: "we will need a lot of work on the strip but lets get full
+  picture first" — strip polish waits until step 7.
+
 ## STEP 4 DONE — the channel strip (2026-12-14)
 
 - `ui/strip.js`, full width above the grid. Row 1: the channel (digit, name,

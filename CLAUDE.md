@@ -6,6 +6,9 @@ scripts loaded by a few lines at the end of index.html when the URL has
 `?ui=studio`. Still no build step, no framework, no dependencies, and a
 double-clicked index.html still works. `ui/` READS the engine's globals and
 never writes them; the keyboard handler in index.html owns every gesture.
+The mouse either dispatches the key (play, channel digits) or calls the SAME
+engine function the key calls (roll, rollSlot, genSong — each takes its own
+undo point). It never assigns engine state itself.
 Syntax-check `ui/*.js` with `node --check` too.
 Live at gadbaruch.github.io/Ten/ · dev servers below — **3033 is Gad's, 3032 is
 Claude's**, both serving this same directory (launch.json `ten-gad`,
