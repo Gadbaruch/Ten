@@ -38,6 +38,66 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## PARKED — MULTIPLAYER (Gad, 2026-12-14: "for later", not on the build order)
+
+Each player plays one channel, others listen. Design talked through, NOTHING
+built, and no code was read for it — the first job is to check the
+assumptions marked ⚠.
+
+**DECIDED (Gad): other players hear ONLY looped material, never live
+performance.** Internet round trips are 30–150ms and jitter, so real-time
+jamming is physics-limited. Interval sync instead (the NINJAM/Endlesss
+model): each player plays against their own local clock, and what they play in
+loop N reaches everyone else at the downbeat of loop N+1. Nothing within the
+loop feels late; others just hear you one loop behind.
+
+**Send events, not audio.** At each loop boundary the owner sends their
+channel's state (pattern/notes + params). Every client — players and
+listen-only spectators — runs the engine and renders it locally. That's a few KB
+per loop and full quality for listeners.
+⚠ Assumes one channel can be cleanly sliced out of `serialize()`. Check first.
+
+**Network:** Pages is static, so it needs a small relay — a WebSocket room on a
+Cloudflare Worker/Durable Object or PartyKit, ~100 lines. The relay keeps a
+lock table and forwards messages; it is the referee when two claims race
+(first to arrive wins).
+
+**OWNERSHIP = LOCKS, single writer, no merging (Gad's rule):**
+- Locks exist for exactly two kinds of thing: **CHANNELS and GLOBALS**
+  (tempo, loop length, quantize…). NOT strip slots, params, scopes or anything
+  inside a channel — those belong to whoever owns the channel.
+- Empty channel → claim it freely. Occupied → request it; the owner must
+  confirm.
+- Globals: whoever is on one can't be kicked off it without agreeing.
+- Changes to globals land at the next loop boundary for everyone.
+
+**Open questions, to decide before building:**
+- What a globals lock is held BY. The cursor moves constantly, so "selected =
+  locked" would grab things in passing. Proposed: the lock lasts as long as the
+  scope is open (letter held, or riding on ⌥) and is released when it closes.
+  A channel lock is an explicit claim, held until released or the owner leaves;
+  cursoring over someone else's channel only means you can't edit it.
+- Unanswered requests: disconnect → locks freed at once (this one is required).
+  No answer in ~10s → refused, ask again. Idle N minutes → taking it without
+  asking? Gad's call.
+- The confirm prompt is the one part that wants a screen. For screenless play:
+  an LED blink + one key to accept, ignore = no?
+
+**What stays hard regardless of locks:**
+- Engine: remote channels must be written ONLY by the network layer, never by
+  the key handler. This is the bulk of the work.
+- Determinism: dice/probability/humanize/free LFOs must be seeded per loop, or
+  each listener hears a different song.
+- Recorded audio (mic takes, imported samples) must be uploaded to every client
+  once — a separate, heavier path. Factory sounds are already everywhere.
+- Param sweeps reach others a loop late: either timestamped changes replayed
+  against the next loop, or a snapshot per loop that loses the motion.
+
+**Size, a guess:** minimal jam (room code, one channel each, per-loop
+snapshots, factory sounds only, spectators) is a few focused days. Recorded
+audio transfer, seeding, automation over the wire and join-mid-loop add a few
+weeks.
+
 ## STEP 2 DONE — the channel grid (2026-12-14)
 
 - `ui/grid.js`: ten columns in digit-row order (1…9, master on 0). Each lane
