@@ -38,6 +38,38 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## PLAY RACK EDITORS (2026-12-14)
+`STUDIO.draw.play(g,B,type,slot,hue,x)` draws what each play type does to the
+notes, mostly over one bar of sixteen steps, with a playhead while the
+transport runs. `PLYH` in strip.js is the table of each type's handle:
+x param, y param, px per step, wheel param, and x/y inversion.
+- chord  the voicing lit on a keyboard (engine `chordShape`), R on the
+         lowest; x inv, y sprd, wheel chord.
+- arp    the steps at its division (ARPDIVB) over octaves, in its mode;
+         x div, y oct, wheel mode. `rand` and `chord` are drawn; `order`
+         is drawn as up, because it depends on what you played.
+- grv    each 16th pushed by the groove's own `f` × amt; y amt, wheel src.
+- euc    sixteen dots in a ring, hits lit; x hits, wheel hits.
+- chc/vel/rndp/hmnz  per-step drop, loudness, pitch or timing scatter; y
+         amount. The randomness is a fixed seed, a picture of the kind of
+         thing it does, not the notes it will pick.
+- flam   grace hits before the beat; drag left for more gap, up for level,
+         wheel hits.
+- rtc    the burst, fading and bouncing; x divs, y fade (up = less fade),
+         wheel bounce.
+- len    as played vs as it will sound; x length, wheel add.
+- cyc    gate width; x gate.  spry  the cloud; x dens, y sprd, wheel chaos.
+- prep, rev and rpit have nothing to draw and keep plain dials.
+Measured on 3032 (ch 6 PLAY slot 1): chord inv 0→2 and sprd 0→2 (voicing
+7,16,36); euc hits 4→8, wheel 8→10; arp div 2→4, oct 1→3; rtc divs →16 and
+fade 0→−50; flam gap 25→30ms, level 0.60→0.65.
+Not measured: the grv, len, cyc and spry drags, the playhead while playing,
+and closed-cell pictures by eye.
+TEST TRAP: a hidden Claude browser pane runs ~4 frames a second, and the
+strip rebuilds on its ~30Hz text hook, so a class read 120–500ms after a
+change can show the PREVIOUS state. Wait 1.5s, or take a screenshot, which
+forces a frame.
+
 ## MORE EDITORS — delay, reverb, saturation, mod FX, gate, duck, voice (2026-12-14)
 Each is drawn from the slot's own values and dragged through mouseFocus +
 mouseBump, as before. A handle with `yinv` turns its param the other way,

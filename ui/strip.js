@@ -124,8 +124,16 @@ const edKind = (rid, sl) => {
   if (rid === 'mod') return sl.src === 1 ? 'env' : sl.src === 2 ? 'lfo' : null;
   if (rid === 'fx') return fxKind(XTYPES[sl.typ]);
   if (rid === 'vox') return 'uni';
+  if (rid === 'ply') return PLYK.has(PTYPES[sl.typ]) ? 'ply' : null;
   return null;
 };
+const PLYK = new Set(['chord', 'arp', 'grv', 'euc', 'chc', 'vel', 'rndp', 'hmnz', 'flam', 'rtc', 'len', 'cyc', 'spry']);
+/* each play type's handle: x / y params, px per step, and what the wheel turns */
+const PLYH = { chord: ['inv', 'sprd', 18, 18, 'chord'], arp: ['div', 'oct', 14, 14, 'mode'], grv: [null, 'amt', 0, 3, 'src'],
+  euc: ['hits', null, 10, 0, 'hits'], chc: [null, 'chance', 0, 3], vel: [null, 'amt', 0, 3], rndp: [null, 'amt', 0, 3], hmnz: [null, 'range', 0, 2],
+  flam: ['gap', 'level', 3, 3, 'hits', true], rtc: ['divs', 'fade', 12, 4, 'bnce', false, true], len: ['length', null, 4, 0, 'add'], cyc: ['gate', null, 4, 0],
+  spry: ['dens', 'sprd', 4, 5, 'chaos'] };
+const plyX = () => ({ chordShape, GROOVES, ARPDIVB, grvTyp: S.grv ? S.grv.typ : 0, t: T.playing ? ((posNow() % 4) + 4) % 4 / 4 : null });
 const fxKind = t => ({ comp: 'comp', limit: 'comp', dly: 'dly', verb: 'verb', sat: 'sat', drv: 'sat', phase: 'swp', fla: 'swp', pha: 'swp', trm: 'swp', gate: 'gate', duck: 'duck' })[t] || null;
 /* a dial's number, read off its own text ("520ms", "4.8Hz", "ch3") */
 const dialNum = (lbl, d) => { const x = V && V.dials.find(q => q.lbl === lbl); const n = x && parseFloat(String(x.txt).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : d; };
@@ -202,7 +210,7 @@ function editor(el) {
     const h = grab.h;
     grab.ax += e.clientX - grab.x; grab.ay += grab.y - e.clientY; grab.x = e.clientX; grab.y = e.clientY;
     if (h.follow) h.follow(e);
-    else if (h.x_) { const px = h.xpx || 4; while (Math.abs(grab.ax) >= px) { const d = grab.ax > 0 ? 1 : -1; grab.ax -= d * px; turn(h.x_, d, e); } }
+    else if (h.x_) { const px = h.xpx || 4; while (Math.abs(grab.ax) >= px) { const d = grab.ax > 0 ? 1 : -1; grab.ax -= d * px; turn(h.x_, h.xinv ? -d : d, e); } }
     if (h.y_) { const px = h.ypx || 4; while (Math.abs(grab.ay) >= px) { const d = grab.ay > 0 ? 1 : -1; grab.ay -= d * px; turn(h.y_, h.yinv ? -d : d, e); } }
   });
   const end = e => { if (!grab) return; grab = null; try { el.releasePointerCapture(e.pointerId); } catch (_) {} };
@@ -273,6 +281,7 @@ function slotPic(g, B, id, sl, hue, pi, si) {
   else if (id === 'fx' && fxKind(XTYPES[sl.typ]) === 'dly') Dw.echo(g, B, 0.02 + (sl.p1 ?? 0.3) * 1.3, sl.p2 ?? 0.4, false, sl.mix ?? 0.5, 0, hue);
   else if (id === 'fx' && XTYPES[sl.typ] === 'verb') Dw.tail(g, B, Math.round(sl.rv || 0) === 0 ? vrbSec(sl.p1 ?? 0.5) : 0.2 + (sl.p1 ?? 0.5) * 4.3, sl.p2 ?? 0.5, 0, hue);
   else if (id === 'fx' && fxKind(XTYPES[sl.typ]) === 'sat') Dw.shaper(g, B, safe(() => distCurve(XTYPES[sl.typ] === 'sat' ? Math.round(sl.p3 || 0) + 1 : 1, sl.p1 ?? 0.3), null), hue);
+  else if (id === 'ply' && PLYK.has(PTYPES[sl.typ])) Dw.play(g, B, PTYPES[sl.typ], sl, hue, plyX());
   else if (id === 'fx' || id === 'ply') {           // an amount: how much of it is in the sound
     const m = Math.max(0, Math.min(1, sl.mix ?? 1));
     g.fillStyle = '#1A1E27'; g.fillRect(B.x, B.y + B.h / 2 - 1.5, B.w, 3);
@@ -362,6 +371,9 @@ function drawEditor(g, B, v) {
   } else if (EK === 'uni') {
     const p = Dw.unison(g, B, sl.uni, sl.sprd || 0, sl.wide ?? 0.5, hue);
     H('u', p.x, p.y, 'wide', 'sprd', 4, 4, 'uni');
+  } else if (EK === 'ply') {
+    const pt = PTYPES[sl.typ], p = Dw.play(g, B, pt, sl, hue, plyX()), hd = PLYH[pt];
+    if (p && hd) { H('y', p.x, p.y, hd[0], hd[1], hd[2], hd[3], hd[4]); HANDLES[0].xinv = !!hd[5]; HANDLES[0].yinv = !!hd[6]; }
   } else if (EK === 'osc') {
     Dw.trace(g, B, an, '#8A90A066', 3);             // the channel, live, behind its op
     Dw.wave(g, B, WAVES[sl.wav | 0], sl.amt, hue, 2);

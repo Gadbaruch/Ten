@@ -264,4 +264,109 @@ D.unison = (g, B, n, cents, wide, hue) => {
   g.fillText(n === 1 ? '1 voice · wheel adds more' : n + ' voices', B.x + 8, B.y + 14);
   return { x: cx + hw, y: cy - hh };
 };
+
+/* ---- the PLAY rack: what each one does to the notes, over one bar of
+   sixteen steps. Returns the handle point. `x` is {chordShape, GROOVES,
+   ARPDIVB, grvTyp, t (bar phase 0..1)} — the engine's own tables, passed in. ---- */
+D.play = (g, B, typ, sl, hue, x) => {
+  const N = 16, X = k => B.x + 8 + k / N * (B.w - 16), mid = B.y + B.h / 2, top = B.y + 6, bot = B.y + B.h - 6, H = bot - top;
+  const dim = '#2A2F3A';
+  const grid = () => { g.fillStyle = '#12151B'; for (let k = 0; k <= N; k++) g.fillRect(Math.round(X(k)), top, 1, H); g.fillStyle = '#1A1E27'; for (let k = 0; k <= N; k += 4) g.fillRect(Math.round(X(k)), top, 1, H); };
+  const hit = (xx, yy, r, c, a) => { g.globalAlpha = a ?? 1; g.fillStyle = c || hue; g.beginPath(); g.arc(xx, yy, r, 0, TAU); g.fill(); g.globalAlpha = 1; };
+  const bar = (x0, x1, yy, c, a) => { g.globalAlpha = a ?? 1; g.fillStyle = c || hue; g.fillRect(x0, yy - 3, Math.max(2, x1 - x0), 6); g.globalAlpha = 1; };
+  const play = () => { if (x.t != null) { g.fillStyle = '#FFFFFF22'; g.fillRect(X(x.t * N), top, 1.5, H); } };
+  seed = 3;
+  switch (typ) {
+    case 'chord': {                                   // the voicing on a keyboard, from C
+      const iv = x.chordShape(sl), lo = Math.min(0, ...iv) - 1, hi = Math.max(24, ...iv) + 1, n = hi - lo + 1, kw = (B.w - 16) / n;
+      for (let m = lo; m <= hi; m++) {
+        const blk = [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12), on = iv.includes(m), kx = B.x + 8 + (m - lo) * kw;
+        g.fillStyle = on ? hue : blk ? '#0C0E13' : '#1A1E27';
+        g.fillRect(kx + 0.5, blk ? top : top, kw - 1, blk ? H * 0.62 : H);
+        if (on && m === Math.min(...iv)) { g.fillStyle = '#07080B'; g.font = '600 9px ui-monospace,monospace'; g.fillText('R', kx + kw / 2 - 3, bot - 4); }
+      }
+      if (sl.p2) { g.strokeStyle = '#8A90A0'; g.lineWidth = 1.5; g.beginPath(); const a = sl.p2 > 0; g.moveTo(B.x + B.w - 14, a ? bot - 4 : top + 4); g.lineTo(B.x + B.w - 14, a ? top + 4 : bot - 4); g.stroke(); }
+      return { x: B.x + B.w / 2, y: mid };
+    }
+    case 'arp': {                                     // the steps it walks, at its division, over one bar
+      grid(); play();
+      const div = x.ARPDIVB[Math.round(sl.p1 || 0)] || 0.25, steps = Math.min(64, Math.round(4 / div)), oct = Math.round(sl.p3 || 0), mode = Math.round(sl.p2 || 0);
+      let seq = [];
+      for (let o = 0; o <= Math.abs(oct); o++) for (const iv of [0, 4, 7]) seq.push(iv + 12 * o * Math.sign(oct || 1));
+      seq.sort((a, b) => a - b);
+      if (mode === 1) seq.reverse();
+      if (mode === 2 && seq.length > 2) seq = seq.concat(seq.slice(1, -1).reverse());
+      const lo = Math.min(...seq), hi = Math.max(...seq) || 1;
+      for (let k = 0; k < steps; k++) {
+        const v = mode === 3 ? seq[Math.floor((rnd() + 1) / 2 * seq.length) % seq.length] : mode === 4 ? null : seq[k % seq.length];
+        const xx = B.x + 8 + k / steps * (B.w - 16), w = (B.w - 16) / steps;
+        if (v == null) { for (const s2 of [0, 4, 7]) bar(xx, xx + w - 2, bot - (s2 - lo) / Math.max(1, hi - lo) * H, hue, 0.8); }
+        else bar(xx, xx + w - 2, bot - (v - lo) / Math.max(1, hi - lo) * H, hue);
+      }
+      return { x: B.x + B.w / 2, y: mid };
+    }
+    case 'grv': {                                     // where each 16th lands, pushed by the groove
+      grid(); play();
+      const G = x.GROOVES[(Math.round(sl.p1 || 0) || (x.grvTyp + 1)) - 1] || x.GROOVES[0], amt = (sl.p2 ?? 100) / 100;
+      let my = 0;
+      for (let k = 0; k < N; k++) { const off = G.f(k) * amt * 0.5; hit(X(k) + off * (X(1) - X(0)), mid, 4); my = Math.max(my, Math.abs(off)); }
+      return { x: B.x + B.w - 14, y: bot - Math.min(1, amt / 1.5) * H };
+    }
+    case 'euc': {                                     // sixteen steps, the hits spread as evenly as they go
+      const hits = Math.round(sl.p1 || 4), cx = B.x + B.w / 2, cy = mid, r = Math.min(B.w, B.h) / 2 - 10;
+      for (let k = 0; k < N; k++) {
+        const on = Math.floor((k + 1) * hits / N) !== Math.floor(k * hits / N), a = -Math.PI / 2 + k / N * TAU;
+        hit(cx + Math.cos(a) * r, cy + Math.sin(a) * r, on ? 5 : 2.5, on ? hue : dim);
+      }
+      g.fillStyle = '#C3C8D4'; g.font = '600 14px ui-monospace,monospace'; g.textAlign = 'center'; g.fillText(hits + '/16', cx, cy + 5); g.textAlign = 'left';
+      return { x: cx + r, y: cy };
+    }
+    case 'chc': case 'vel': case 'rndp': case 'hmnz': {
+      grid(); play();
+      const amt = (typ === 'hmnz' ? (sl.p1 || 0) / 80 : (sl.p1 ?? 50) / 100);
+      for (let k = 0; k < N; k++) {
+        const r1 = rnd(), r2 = rnd();
+        if (typ === 'chc') hit(X(k + 0.5), mid, 4.5, (r1 + 1) / 2 < amt ? hue : dim);
+        else if (typ === 'vel') { const v = 1 - amt * (r1 + 1) / 2; g.fillStyle = hue; g.globalAlpha = 0.5 + v * 0.5; g.fillRect(X(k) + 3, bot - v * H, X(1) - X(0) - 6, v * H); g.globalAlpha = 1; }
+        else if (typ === 'rndp') hit(X(k + 0.5), mid - r1 * amt * H / 2, 4);
+        else { const j = r1 * amt * 0.5 * (X(1) - X(0)); g.fillStyle = dim; g.fillRect(X(k), mid - 6, 1, 12); hit(X(k) + j, mid, 4); }
+      }
+      return { x: B.x + B.w - 14, y: bot - Math.min(1, amt) * H };
+    }
+    case 'flam': {                                    // grace hits before the beat, quieter
+      const gap = sl.p1 ?? 30, hits = Math.round(sl.p2 ?? 1), lv = sl.p3 ?? 0.5, win = 160, xx = ms => B.x + B.w * 0.75 + ms / win * (B.w * 0.7);
+      g.strokeStyle = '#1A1E27'; g.beginPath(); g.moveTo(B.x, bot); g.lineTo(B.x + B.w, bot); g.stroke();
+      g.fillStyle = hue; g.fillRect(xx(0) - 2, top, 4, H);
+      for (let k = 1; k <= hits; k++) { g.globalAlpha = 0.4 + 0.6 * lv; g.fillRect(xx(-gap * k) - 1.5, bot - H * lv, 3, H * lv); }
+      g.globalAlpha = 1;
+      return { x: xx(-gap), y: bot - H * lv };
+    }
+    case 'rtc': {                                     // one note split into a burst, fading, bouncing
+      const n = Math.max(1, Math.round(sl.p1 || 0)), fade = (sl.p2 ?? 20) / 100, b = (sl.p3 || 0) / 100;
+      let pos = []; for (let k = 0; k < n; k++) { let u = k / n; if (b) u = b > 0 ? 1 - Math.pow(1 - u, 1 + b * 2) : Math.pow(u, 1 - b * 2); pos.push(u); }
+      pos.forEach((u, k) => { const v = n < 2 ? 1 : Math.max(0.1, 1 - fade * k / (n - 1)), xx = B.x + 8 + u * (B.w - 16); g.fillStyle = hue; g.globalAlpha = 0.4 + 0.6 * v; g.fillRect(xx, bot - v * H, Math.max(2, (B.w - 16) / Math.max(n, 2) - 3), v * H); });
+      g.globalAlpha = 1;
+      return { x: B.x + B.w / 2, y: bot - (1 - fade / 2) * H };
+    }
+    case 'len': {                                     // as played, then as it will sound
+      const L = sl.p1 ?? 1, add = sl.p2 || 0, base = 0.25, w = (B.w - 16) / 2;
+      bar(B.x + 8, B.x + 8 + w * base, top + H * 0.3, '#3A404D');
+      const out = Math.max(sl.p3 ?? 0.02, base * L + add * 0.5);
+      bar(B.x + 8, B.x + 8 + Math.min(B.w - 16, w * out), top + H * 0.7, hue);
+      return { x: B.x + 8 + Math.min(B.w - 16, w * out), y: top + H * 0.7 };
+    }
+    case 'cyc': {
+      grid(); const gt = (sl.p1 ?? 85) / 100;
+      for (let k = 0; k < N; k += 2) bar(X(k), X(k) + (X(2) - X(0)) * gt - 2, mid, hue);
+      return { x: X(0) + (X(2) - X(0)) * gt, y: mid };
+    }
+    case 'spry': {                                    // a cloud around the held note
+      const dens = sl.p1 ?? 6, sp = sl.p2 ?? 7, ch = (sl.p3 ?? 50) / 100, n = Math.min(80, Math.round(dens * 2));
+      g.fillStyle = '#3A404D'; g.fillRect(B.x + 8, mid - 1, B.w - 16, 2);
+      for (let k = 0; k < n; k++) { const u = (k + (rnd() * ch * 0.5)) / n, v = rnd() * sp / 24; hit(B.x + 8 + u * (B.w - 16), mid - v * H / 2, 3, hue, 0.4 + 0.6 * Math.abs(rnd())); }
+      return { x: B.x + B.w - 14, y: mid - sp / 24 * H / 2 };
+    }
+  }
+  return null;
+};
 })();
