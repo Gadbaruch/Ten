@@ -15,7 +15,10 @@
              rate the display runs (120 on ProMotion).
    ===================================================================== */
 (function(){
-const STUDIO = window.STUDIO = { fps: 0, frames: 0 };
+const STUDIO = window.STUDIO = { fps: 0, frames: 0,
+  /* the parts (ui/grid.js, …) hook in here: text at ≤30 Hz, measure when
+     something may have moved, draw every frame */
+  texts: [], measures: [], draws: [] };
 document.body.classList.add('studio');
 
 const css = document.createElement('link');
@@ -48,7 +51,7 @@ root.innerHTML = `
 <section id="st-strip" class="st-slot">THE CHANNEL STRIP · STEP 4</section>
 <div id="st-body">
   <aside id="st-left"><div class="st-slot" style="flex:1">PRESETS · STEP 6</div><div class="st-slot" style="height:150px">SETTINGS · STEP 6</div></aside>
-  <main id="st-center"><div class="st-slot">CHANNEL GRID · STEP 2</div><div class="st-slot">YOUR KEYBOARD · STEP 3</div></main>
+  <main id="st-center"><section id="st-grid" aria-label="Channels"></section><div class="st-slot">YOUR KEYBOARD · STEP 3</div></main>
   <aside id="st-right"><div class="st-slot" style="height:200px">CLIPS · STEP 6</div><div class="st-slot" style="height:120px">SCENES · STEP 6</div><div class="st-slot" style="flex:1">VISUALIZER · STEP 6</div></aside>
 </div>`;
 document.body.appendChild(root);
@@ -75,6 +78,7 @@ el.play.addEventListener('click', () => {
 /* write a DOM string only when it changed: the whole point of the split */
 const last = new Map();
 let moved = true;                 // a string changed size: the canvas must re-read where things are
+STUDIO.put = put; STUDIO.moved = () => { moved = true; };
 function put(node, s, prop) {
   const k = node.id + (prop || '');
   if (last.get(k) === s) return;
@@ -104,6 +108,7 @@ function text() {
   put(el.flash, on ? 'on' : '', 'class');
   const dsp = dspOn ? dspLoad : cpuLoad;
   put(el.meter, STUDIO.fps + ' fps · ' + Math.min(99, Math.round(dsp)) + '% ' + (dspOn ? 'dsp' : 'cpu'));
+  for (const f of STUDIO.texts) f();
 }
 
 /* ---- the canvas: sized to the device, positions read from the DOM ---- */
@@ -119,6 +124,7 @@ function layout() {
 function measure() {
   const r = n => { const b = n.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
   rects = { beats: r(el.beats), ring: r(ringEl) };
+  for (const f of STUDIO.measures) f(r);
 }
 addEventListener('resize', layout);
 requestAnimationFrame(layout);
@@ -151,6 +157,7 @@ function draw() {
     }
     if (rec) { g.fillStyle = '#FF5A50'; g.beginPath(); g.arc(cx, cy, 4, 0, 6.2832); g.fill(); }
   }
+  for (const f of STUDIO.draws) f(g, pos);
 }
 
 /* ---- the loop: one rAF, text at most 30 times a second, the canvas every frame ---- */
@@ -163,4 +170,11 @@ function frame(t) {
   catch (e) { console.error('studio frame', e); }
 }
 requestAnimationFrame(frame);
+
+/* the parts, in order — plain classic scripts, each one hooks into STUDIO */
+['ui/grid.js'].reduce((p, src) => p.then(() => new Promise(ok => {
+  const s = document.createElement('script'); s.src = src;
+  s.onload = s.onerror = () => { layout(); ok(); };
+  document.body.appendChild(s);
+})), Promise.resolve());
 })();

@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TEN — keyboard groovebox</title>
+<script>
+/* with ?ui=studio the old face must never paint, not even for the frame before
+   ui/studio.js arrives — the class goes on before the body exists */
+if(/[?&]ui=studio\b/.test(location.search))document.documentElement.className+=' studio-boot';
+</script>
+<style>.studio-boot #screen{display:none}.studio-boot,.studio-boot body{background:#07080B}</style>
 <style>
   :root{
     /* GREYSCALE. Hue was carrying meaning that brightness can carry on its

@@ -38,6 +38,25 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## STEP 2 DONE — the channel grid (2026-12-14)
+
+- `ui/grid.js`: ten columns in digit-row order (1…9, master on 0). Each lane
+  draws at ITS OWN length (`len/grid` steps), so lanes of different lengths end
+  level. Steps lit by velocity, the playhead step white with a glow, the
+  recording lane's playhead red. Over ~24 steps the cells turn into a time strip.
+- Foot of each column: level (peak follower that decays by TIME — chLevel()
+  decays per call and would run 4× fast at 120fps) and the volume line with a
+  pan tick. The master column is a tall mix meter instead of steps.
+- Clicking a column dispatches its Digit key through the real handler
+  (measured: curPreset 4 → 6, the lit column follows).
+- Grid classes are `sg-*`: the old page already owns `.gc`, `.gl`, `.solo`.
+- studio.js grew hooks — `STUDIO.texts / measures / draws` — and loads its
+  parts in order; each later step is one more file in that list.
+- **The old face no longer flashes on load:** a tiny script in <head> tags
+  <html> `studio-boot` before the body exists, and CSS hides #screen.
+- NOT MEASURED: the record look (red ring and red playhead on the lane), and
+  solo/mute dimming — both read straight from lane state, untested.
+
 ## STEP 1 DONE — the Studio shell and a live transport bar (2026-12-14)
 
 `http://localhost:3033/?ui=studio`. Without the flag nothing changed.
