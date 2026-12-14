@@ -1,6 +1,12 @@
 # TEN — how to work on this
 
-One file: `index.html`. No build step, no framework, no dependencies.
+`index.html` is the engine and the old face. **On branch `web-daw` the new face
+lives in `ui/`** (Gad, 2026-12-14: "split into ui/ files") — plain classic
+scripts loaded by a few lines at the end of index.html when the URL has
+`?ui=studio`. Still no build step, no framework, no dependencies, and a
+double-clicked index.html still works. `ui/` READS the engine's globals and
+never writes them; the keyboard handler in index.html owns every gesture.
+Syntax-check `ui/*.js` with `node --check` too.
 Live at gadbaruch.github.io/Ten/ · dev servers below — **3033 is Gad's, 3032 is
 Claude's**, both serving this same directory (launch.json `ten-gad`,
 `ten-main`).

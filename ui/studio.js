@@ -1,0 +1,166 @@
+"use strict";
+/* =====================================================================
+   TEN · Studio — the new face, step 1: the shell and the transport bar.
+   Loaded only with ?ui=studio (see the loader at the end of index.html), so
+   the old <pre> stays one URL away for comparison.
+
+   It READS the engine's globals (T, S, CFG, LATCH, posNow, flashMsg…) — they
+   are top-level bindings of the main script and every classic script on the
+   page shares them. It never writes them: the keyboard handler in index.html
+   still owns every gesture, and this file only draws.
+
+   Two layers, deliberately:
+     DOM     text that changes rarely. Written ONLY when its string changes.
+     canvas  everything that moves, redrawn every animation frame, at whatever
+             rate the display runs (120 on ProMotion).
+   ===================================================================== */
+(function(){
+const STUDIO = window.STUDIO = { fps: 0, frames: 0 };
+document.body.classList.add('studio');
+
+const css = document.createElement('link');
+css.rel = 'stylesheet'; css.href = 'ui/studio.css';
+css.onload = () => layout();
+document.head.appendChild(css);
+const font = document.createElement('link');
+font.rel = 'stylesheet';
+font.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap';
+document.head.appendChild(font);
+
+const root = document.createElement('div');
+root.id = 'st';
+root.innerHTML = `
+<header id="st-top">
+  <button id="st-proj" type="button" aria-label="Projects menu"><b>TEN</b><i></i><span id="st-set">set</span>
+    <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="#8A90A0" stroke-width="1.5"/></svg></button>
+  <div style="display:flex;align-items:center;gap:10px">
+    <button id="st-play" type="button" aria-label="Play or stop"></button>
+    <div id="st-beats"></div>
+    <span id="st-pos"></span>
+  </div>
+  <div id="st-bpm"><span id="st-bpmv"></span><span>BPM</span></div>
+  <span class="st-k" id="st-key"></span>
+  <div id="st-flash"></div>
+  <div id="st-rec"><div class="ring"></div><span class="w">REC</span><span id="st-recwhat"></span>
+    <span class="sep"></span><span id="st-mode"></span><span id="st-snap"></span></div>
+  <span id="st-meter"></span>
+</header>
+<section id="st-strip" class="st-slot">THE CHANNEL STRIP · STEP 4</section>
+<div id="st-body">
+  <aside id="st-left"><div class="st-slot" style="flex:1">PRESETS · STEP 6</div><div class="st-slot" style="height:150px">SETTINGS · STEP 6</div></aside>
+  <main id="st-center"><div class="st-slot">CHANNEL GRID · STEP 2</div><div class="st-slot">YOUR KEYBOARD · STEP 3</div></main>
+  <aside id="st-right"><div class="st-slot" style="height:200px">CLIPS · STEP 6</div><div class="st-slot" style="height:120px">SCENES · STEP 6</div><div class="st-slot" style="flex:1">VISUALIZER · STEP 6</div></aside>
+</div>`;
+document.body.appendChild(root);
+
+const cv = document.createElement('canvas');
+cv.id = 'st-fx';
+document.body.appendChild(cv);
+const g = cv.getContext('2d');
+
+const $ = id => document.getElementById(id);
+const el = { set: $('st-set'), play: $('st-play'), pos: $('st-pos'), bpm: $('st-bpmv'), key: $('st-key'),
+  flash: $('st-flash'), rec: $('st-rec'), recwhat: $('st-recwhat'), mode: $('st-mode'), snap: $('st-snap'),
+  meter: $('st-meter'), beats: $('st-beats') };
+const ringEl = el.rec.querySelector('.ring');
+
+/* the play glyph is two shapes, swapped by class — never rebuilt per frame */
+el.play.innerHTML = '<svg width="11" height="13" viewBox="0 0 12 14" aria-hidden="true"><path class="pl" d="M1 1l10 6-10 6z" fill="#07080B"/></svg>';
+el.play.addEventListener('click', () => {
+  /* the same act as space: the keyboard owns it, the button only asks */
+  document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true }));
+  document.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', key: ' ', bubbles: true }));
+});
+
+/* write a DOM string only when it changed: the whole point of the split */
+const last = new Map();
+let moved = true;                 // a string changed size: the canvas must re-read where things are
+function put(node, s, prop) {
+  const k = node.id + (prop || '');
+  if (last.get(k) === s) return;
+  last.set(k, s); moved = true;
+  if (prop === 'class') node.className = s; else node.textContent = s;
+}
+
+const SCN = { maj: 'major', min: 'minor', dor: 'dorian', mix: 'mixolydian', pmaj: 'major pent', pmin: 'minor pent', hmin: 'harmonic minor', chr: 'chromatic' };
+const LETTER = i => String.fromCharCode(97 + (i | 0));
+
+function text() {
+  const pos = posNow(), bar = Math.floor(pos / 4) + 1, beat = Math.floor(((pos % 4) + 4) % 4) + 1;
+  put(el.set, S.setSlot != null ? 'Set ' + S.setSlot : 'unsaved set');
+  put(el.play, T.playing ? 'on' : '', 'class');
+  put(el.pos, T.playing ? String(bar).padStart(3, '0') + '.' + beat : 'stopped');
+  put(el.bpm, (Math.round(T.bpm * 10) / 10).toFixed(1));
+  const sc = SCALES[CFG.scale | 0], scn = sc ? (SCN[sc[0]] || sc[0]) : '';
+  put(el.key, CFG.scaleOn ? KEYN[CFG.key | 0] + ' ' + scn : 'no scale');
+  const pat = S.patterns && S.patterns[S.editPat], rec = !!(pat && pat.state === 'rec');
+  put(el.rec, rec ? 'on' : '', 'class');
+  const ch = S.curPreset;
+  put(el.recwhat, rec ? 'ch ' + ch + ' · clip ' + LETTER(S.clipAt[ch]) + (LATCH.on ? ' · latched' : '') : 'tab to record');
+  put(el.mode, ['Replace', 'Layer', 'Duck'][CFG.overdub | 0] + ' ⇧O');
+  put(el.snap, (CFG.qOn ? 'Snap on' : 'Snap off') + ' ⇧Q');
+  const on = performance.now() < flashUntil;
+  put(el.flash, on ? flashMsg : (last.get('st-flash') || ''));
+  put(el.flash, on ? 'on' : '', 'class');
+  const dsp = dspOn ? dspLoad : cpuLoad;
+  put(el.meter, STUDIO.fps + ' fps · ' + Math.min(99, Math.round(dsp)) + '% ' + (dspOn ? 'dsp' : 'cpu'));
+}
+
+/* ---- the canvas: sized to the device, positions read from the DOM ---- */
+let dpr = 1, rects = {};
+/* where the drawn things sit is read from the DOM, and only when something
+   could have moved: a resize, the fonts or the stylesheet arriving, or a text
+   that changed length (put() raises the flag). Never every frame. */
+function layout() {
+  dpr = Math.min(window.devicePixelRatio || 1, 3);
+  cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
+  measure();
+}
+function measure() {
+  const r = n => { const b = n.getBoundingClientRect(); return { x: b.left, y: b.top, w: b.width, h: b.height }; };
+  rects = { beats: r(el.beats), ring: r(ringEl) };
+}
+addEventListener('resize', layout);
+requestAnimationFrame(layout);
+document.fonts && document.fonts.ready.then(layout);
+
+function draw() {
+  g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  g.clearRect(0, 0, innerWidth, innerHeight);
+  const pos = posNow(), inBar = ((pos % 4) + 4) % 4;
+  /* four beat lights: the one you are in is lit and fades through the beat */
+  const B = rects.beats;
+  if (B) for (let i = 0; i < 4; i++) {
+    const cx = B.x + 4 + i * 13, cy = B.y + B.h / 2;
+    let a = 0.12;
+    if (T.playing) { const d = inBar - i; a = d >= 0 && d < 1 ? 1 - 0.6 * d : d >= 1 ? 0.28 : 0.12; }
+    g.fillStyle = `rgba(140,240,210,${a})`;
+    g.beginPath(); g.arc(cx, cy, 4, 0, 6.2832); g.fill();
+  }
+  /* the record ring: the bar it is in, sweeping, red while recording */
+  const R = rects.ring;
+  if (R) {
+    const pat = S.patterns && S.patterns[S.editPat], rec = !!(pat && pat.state === 'rec');
+    const cx = R.x + R.w / 2, cy = R.y + R.h / 2;
+    g.lineWidth = 4;
+    g.strokeStyle = rec ? '#3A1416' : '#1A1E27';
+    g.beginPath(); g.arc(cx, cy, 11, 0, 6.2832); g.stroke();
+    if (T.playing) {
+      g.strokeStyle = rec ? '#FF5A50' : '#3A404D';
+      g.beginPath(); g.arc(cx, cy, 11, -1.5708, -1.5708 + 6.2832 * (inBar / 4)); g.stroke();
+    }
+    if (rec) { g.fillStyle = '#FF5A50'; g.beginPath(); g.arc(cx, cy, 4, 0, 6.2832); g.fill(); }
+  }
+}
+
+/* ---- the loop: one rAF, text at most 30 times a second, the canvas every frame ---- */
+let lastT = 0, lastText = 0, acc = 0, n = 0;
+function frame(t) {
+  requestAnimationFrame(frame);
+  if (lastT) { acc += t - lastT; n++; if (acc >= 500) { STUDIO.fps = Math.round(1000 * n / acc); acc = 0; n = 0; } }
+  lastT = t; STUDIO.frames++;
+  try { if (t - lastText > 33) { lastText = t; text(); if (moved) { moved = false; measure(); } } draw(); }
+  catch (e) { console.error('studio frame', e); }
+}
+requestAnimationFrame(frame);
+})();

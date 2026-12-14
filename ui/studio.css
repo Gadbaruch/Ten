@@ -1,0 +1,55 @@
+/* TEN · Studio — the look. Design: board 10 "Desk" on the canvas
+   https://claude.ai/artifact/8MNtWjxGrXwk1PLurkrtBd
+   Text lives in the DOM and changes rarely; everything that MOVES is drawn on
+   the one canvas (#st-fx), every frame. Keep it that way: a DOM node that
+   changes every frame is the thing that costs the frame rate. */
+:root{
+  --void:#07080B; --surf:#0B0D11; --raised:#181B22; --hair:#151820; --hair2:#2A2F3A;
+  --ink:#E8EAF0; --ink2:#C3C8D4; --mute:#8A90A0; --faint:#5E6575;
+  --sig:#8CF0D2; --rec:#FF5A50; --rec2:#FF8A80; --dice:#A88BFF;
+  --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  --sans:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;
+}
+body.studio{margin:0;background:var(--void);color:var(--ink);font-family:var(--sans);overflow:hidden}
+body.studio #screen{display:none}
+#st{position:fixed;inset:0;display:grid;grid-template-rows:60px clamp(140px,20vh,216px) minmax(0,1fr);background:var(--void)}
+#st-fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2}
+.st-mono{font-family:var(--mono)}
+.st-cap{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:5px;background:var(--raised);border:1px solid var(--hair2);border-bottom-width:2px;font:500 10px var(--mono);color:#D7DBE5}
+.st-lbl{font-size:11px;letter-spacing:.14em;color:var(--faint);text-transform:uppercase}
+
+/* the transport bar */
+#st-top{display:flex;align-items:center;gap:22px;padding:0 32px;border-bottom:1px solid #141821;min-width:0;white-space:nowrap}
+#st-top>*{flex:none}
+#st-top>#st-flash{flex:1}
+#st-proj{display:flex;align-items:center;gap:12px;background:none;border:0;padding:6px 10px 6px 0;color:var(--ink);font-family:var(--sans);cursor:pointer}
+#st-proj b{font:700 18px var(--sans);letter-spacing:.32em}
+#st-proj i{width:1px;height:18px;background:var(--hair2)}
+#st-play{width:34px;height:34px;border-radius:17px;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:#1A1E27}
+#st-play.on{background:var(--sig)}
+#st-beats{width:50px;height:10px}            /* drawn on the canvas */
+#st-pos{font:500 13px var(--mono);color:var(--mute);min-width:52px}
+#st-bpm{display:flex;align-items:baseline;gap:6px}
+#st-bpm span:first-child{font:500 24px var(--mono)}
+#st-bpm span:last-child,.st-k{font-size:12px;color:var(--mute)}
+.st-k b{color:var(--ink);font-weight:500}
+#st-flash{flex:1;min-width:0;text-align:center;font-size:13px;color:var(--sig);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .25s}
+#st-flash.on{opacity:1}
+#st-rec{display:flex;align-items:center;gap:12px;padding:6px 14px 6px 8px;border-radius:22px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--hair);font-size:12px;color:var(--mute);white-space:nowrap}
+#st-rec.on{background:#1C0C0E;box-shadow:inset 0 0 0 1px #FF5A5055;color:var(--ink2)}
+#st-rec .ring{width:28px;height:28px}        /* drawn on the canvas */
+#st-rec .w{font-weight:700;letter-spacing:.08em}
+#st-rec.on .w{color:var(--rec2)}
+#st-rec .sep{width:1px;height:18px;background:#2A1E22}
+#st-meter{font:500 11px var(--mono);color:var(--faint);white-space:nowrap}
+
+/* the regions still to come — each says which step of NEXT.md fills it */
+.st-slot{border-radius:16px;background:var(--surf);border:1px dashed #1C2029;display:flex;align-items:center;justify-content:center;color:#3A404D;font-size:12px;letter-spacing:.1em;min-width:0;min-height:0}
+#st-strip{margin:18px 32px 0}
+#st-body{display:grid;grid-template-columns:330px minmax(0,1fr) 330px;gap:24px;padding:18px 32px 22px;min-height:0}
+#st-left,#st-right{display:flex;flex-direction:column;gap:16px;min-height:0}
+#st-center{display:grid;grid-template-rows:minmax(0,1fr) min(400px,44vh);gap:16px;min-height:0;min-width:0}
+
+/* a smaller screen keeps the instrument and folds the wings away */
+@media (max-width:1280px){#st-body{grid-template-columns:minmax(0,1fr)}#st-left,#st-right{display:none}}
+@media (max-width:1100px){#st-key,#st-meter,#st-pos{display:none}#st-top{gap:14px;padding:0 18px}#st-strip{margin:14px 18px 0}#st-body{padding:14px 18px}}

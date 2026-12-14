@@ -38,6 +38,24 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## STEP 1 DONE — the Studio shell and a live transport bar (2026-12-14)
+
+`http://localhost:3033/?ui=studio`. Without the flag nothing changed.
+- `ui/studio.js` + `ui/studio.css`; loader at the end of index.html. Under
+  Studio the old `render()` is skipped (the <pre> is hidden, rebuilding it 30×
+  a second would be for nobody); every key still goes through the same handler.
+- Two layers: DOM text written only when its string changes, ONE canvas
+  (`#st-fx`) drawn every rAF. Canvas positions are re-read from the DOM only
+  when a string changed or the window resized — never per frame.
+- The bar reads T, S, CFG, LATCH, posNow, flashMsg, dsp/cpu load. Play button
+  dispatches Space through the real handler (measured: T.playing true → false).
+- **NOT MEASURED: the frame rate.** The fps readout on the right of the bar is
+  live; the Claude Browser pane was hidden, so its 2–13 fps is throttling, not
+  the page. Read the number in a visible Chrome.
+- Regions still to fill are dashed boxes labelled with their step number.
+- 1100–1280px wide folds the side wings away; under 1100 the key, position and
+  meter hide from the bar.
+
 # THE PRESSURE DIAL WAS PROMOTING A PLAIN PRESS TO A COARSE ONE — 2026-08-30 (on main)
 
 Gad, on the FUN60 and comparing it against the Mac keyboard: *"on a operator,

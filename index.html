@@ -30578,8 +30578,18 @@ setInterval(()=>{
   eraseSweep();
   if(T.playing)finalizeCaptures(false);
   if(!T.playing&&t-lastR>250)dirty=true;   // keep the cpu meter live while idle
-  if((T.playing||dirty)&&t-lastR>33){lastR=t;dirty=false;render();}
+  /* the Studio face (ui/studio.js) draws its own frame; the <pre> it hides
+     would be rebuilt 30 times a second for nobody */
+  if(!window.STUDIO&&(T.playing||dirty)&&t-lastR>33){lastR=t;dirty=false;render();}
 })(0);
+</script>
+<script>
+/* THE STUDIO FACE, one URL away: ?ui=studio. The new UI lives in ui/ as plain
+   classic scripts — no build, no modules — so a double-clicked index.html
+   still works. It reads this page's globals and never writes them. */
+if(new URLSearchParams(location.search).get('ui')==='studio'){
+  const s=document.createElement('script'); s.src='ui/studio.js'; document.body.appendChild(s);
+}
 </script>
 </body>
 </html>
