@@ -387,3 +387,29 @@ body.studio #screen{display:none}
 .sc.sg-add{min-width:84px;justify-content:center;align-items:center;border:1px dashed #232833;background:transparent;box-shadow:none;color:#4A505E;font:500 11px var(--mono)}
 .sc.sg-add:hover{border-color:var(--hue);color:var(--hue)}
 #sp-prst .sc.pic-only .sc-pic{height:40px}
+/* ---- one param at a time: pills on top, a big picture, one amount ---- */
+.sc.one{width:232px;min-width:232px;gap:6px}
+.sc.one.wide{width:260px;min-width:260px}
+.sc-hd{flex:none;display:flex;flex-wrap:wrap;gap:3px 4px;cursor:default}
+.sc-hd .ss-c{flex-direction:row;align-items:center;gap:4px;height:auto;padding:0 2px}
+.sc-hd .ss-c .ss-l{font-size:8px;letter-spacing:.08em}
+.sc-hd .ss-c button{height:18px;font-size:10px;padding:0 6px}
+.sc-hd .ss-c.menu .ss-pill{max-width:96px}
+.sc.one .sc-pic{flex:1;height:auto;min-height:40px;min-width:0}
+.sc-q{flex:none;display:grid;grid-template-columns:22px minmax(0,1fr) 22px;align-items:center;gap:4px;height:46px}
+.sc.nopic .sc-q{flex:1;height:auto;min-height:46px}
+.sc-qb{height:100%;min-width:0;display:flex;justify-content:center}
+.sc-qb .ss-d{width:100%;grid-template-columns:auto auto;grid-template-rows:auto auto;grid-template-areas:"a v" "a l";justify-content:center;column-gap:10px;justify-items:start}
+.sc-qb .ss-d .ss-arc{grid-area:a;width:34px;height:34px}
+.sc-qb .ss-d .ss-v{grid-area:v;font-size:15px;align-self:end}
+.sc-qb .ss-d .ss-l{grid-area:l;font-size:10px;align-self:start}
+.sc.nopic .sc-qb .ss-d{grid-template-columns:auto;grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"a" "v" "l";justify-items:center;row-gap:2px}
+.sc.nopic .sc-qb .ss-d .ss-arc{width:60px;height:60px}
+.sc.nopic .sc-qb .ss-d .ss-v{font-size:16px;align-self:center}
+.sc-qb .ss-c{align-items:center;width:100%}
+.sc-nav{height:100%;border:0;border-radius:7px;background:#12151B;color:#6A7080;font:500 16px/1 var(--mono);cursor:pointer;padding:0}
+.sc-nav:hover{background:#1A1E27;color:var(--hue)}
+.sc-dots{flex:none;display:flex;justify-content:center;gap:4px;height:6px;cursor:pointer}
+.sc-dots i{width:5px;height:5px;border-radius:50%;background:#232833}
+.sc-dots i.on{background:#8A90A0}
+.sc-dots i.on.live{background:var(--hue)}

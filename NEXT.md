@@ -38,6 +38,41 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## ONE PARAM AT A TIME on every rack card (2026-12-14, third pass)
+
+Gad: "make the visual bigger and put only one param at a time with LR nav
+between the params … type dest and route might be better to be on top of the
+slot card and not one of the core params".
+
+- A rack card (not PRST, not the pads) is now: a HEAD of pills for every
+  choice — anything drawn as a toggle, button row or menu, plus `route`,
+  `dest`, `src`, `type` (`HEADLBL`) — then a BIG picture, then ONE amount with
+  ‹ › either side and a dot per amount underneath. All cards are 232px wide
+  (the audio take card 260).
+- ‹ › and a dot click move the ENGINE's cursor (`focusP`), so the arrows and
+  the mouse are always on the same param. The lit card follows the engine's
+  cursor; every other card keeps the param it last showed (`SHOW`, by card
+  key).
+- A card with no picture (vel→filt, the procedural model, the audio take)
+  draws the shown amount as a 60px dial where the picture would be.
+- PRST (Sound panel, or the strip's front at ≤1280) keeps every control on
+  show: it is the one place where seeing everything at once is the point.
+- The PRST chip in the bar now lights; a rebuild re-arms scroll-into-view.
+
+Evidence (3032), strip types=1 — the probe now reaches every amount by
+clicking ›, so a param › cannot reach reads NOT REACHED: ch 1 536/0 (1920)
+and 543/0 (1280), Kit 599/0, Procedural 148/0, Audio 4 known couplings,
+master slot 0 78/0, ui 29/0. The audio OK count varies run to run (233–655)
+with the state the previous runs leave; the WRONG list does not.
+
+### QA — one param at a time
+1. Arrow through a rack's params with the keyboard → the lit card's one
+   amount follows, its dot lights in the channel colour. Not measured by hand.
+2. Click › on a card that is NOT lit → it lights and shows the next amount.
+3. Menus/pills on top (wave, dest, route, type) still open and step.
+4. A card without a picture (VEL→FILT) shows a big dial; drag it.
+5. Is anything you reach for often now hidden behind ›? That is the cost.
+
 ## LAYOUT: grid on top, strip under it, rack bar (2026-12-14, second pass)
 
 Gad, on the card strip: the vertical rack names and the + columns "take up

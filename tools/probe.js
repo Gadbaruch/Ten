@@ -7183,6 +7183,11 @@ async function probeStrip() {
     for (let k = 0; k < v.dials.length; k++) {
       sync(); v = V();
       const d = v.dials[k]; if (!d) break;
+      /* a ONE-PARAM card shows one amount at a time: walk › to it — which
+         also checks the walk itself reaches every param */
+      if (!D(k)) { const nx = document.querySelector('#ss-' + CK + '-c .sc-nav[data-n="1"]');
+        for (let n = 0; nx && !D(k) && n < v.dials.length + 1; n++) { click(nx); sync(); }
+        v = V(); if (!D(k)) { bad(where + ' ' + d.lbl, 'nav', 'NOT REACHED', '› never showed it'); continue; } }
       const el = D(k); const name = where + ' ' + d.lbl;
       window.__stripAt = name + ' · ' + JSON.stringify(S.mSel ? S.master[S.mSlot | 0] : null); await sleep(0);
       if (performance.now() > DEAD) throw new Error('out of time at ' + name);
