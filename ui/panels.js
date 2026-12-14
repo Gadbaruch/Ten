@@ -63,16 +63,23 @@ const sH = sB.parentNode.querySelector('.sp-h');
 sH.insertAdjacentHTML('beforeend', '<span class="sp-tabs">' + SETSECT.map(g => `<button type="button" class="sp-tab" data-g="${g}" id="sp-tab-${g}">${g}</button>`).join('') + '</span>');
 sH.addEventListener('click', e => { const t = e.target.closest('.sp-tab'); if (t) { sect = t.dataset.g; ST.moved(); } });
 const isWord = row => { try { return !isFinite(parseFloat(String(row.v()))); } catch (_) { return true; } };
+/* a row whose a() takes no direction is an ACTION (check for an update, free
+   stuck voices, copy the patch, measure the mic) — a button you press once.
+   'build' and 'stuck' SHOW numbers, so they were drawn as dials and every
+   notch of a drag ran the action again. */
+const isAct = row => typeof row.a === 'function' && row.a.length === 0;
+const kindOf = row => isAct(row) ? 'act' : isWord(row) ? 'word' : 'num';
 const stepRow = (row, d) => { try { row.a(d); saveCfg(); } catch (e) { console.error('setting', row.n, e); } };
 function buildSettings(rows) {
   ST.forget('sp-sv');
   sB.innerHTML = rows.map(row => {
     const i = SETTINGS.indexOf(row);
-    return `<div class="sp-row sp-set ${isWord(row) ? 'word' : 'num'}" data-i="${i}"><span class="sp-name">${esc(row.n)}</span><span class="sp-v" id="sp-sv${i}"></span></div>`;
+    return `<div class="sp-row sp-set ${kindOf(row)}" data-i="${i}"><span class="sp-name">${esc(row.n)}</span><span class="sp-v" id="sp-sv${i}"></span></div>`;
   }).join('');
   for (const r of sB.querySelectorAll('.sp-set')) {
     const row = SETTINGS[+r.dataset.i];
-    if (r.classList.contains('num')) ST.dial(r, { px: 6, step: d => stepRow(row, d) });
+    if (r.classList.contains('act')) r.addEventListener('click', () => stepRow(row, 1));
+    else if (r.classList.contains('num')) ST.dial(r, { px: 6, step: d => stepRow(row, d) });
     else r.addEventListener('click', e => stepRow(row, e.shiftKey ? -1 : 1));
   }
 }

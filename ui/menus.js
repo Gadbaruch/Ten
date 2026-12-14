@@ -155,9 +155,11 @@ function buildMix() {
   for (const i of chs.concat([0])) {
     const el = $('pg-ft' + i);
     ST.dial(el, { px: 3,
-      down: e => { if (i !== 0) pushUndo('mix'); if (i === 0 && !S.mSel) ST.tap('Digit0', { key: '0' }); },
+      down: e => { if (i !== 0) pushUndo('mix'); },
+      /* the master through masterNudge, the same step -/= takes — not by
+         pressing =, which belongs to the open slot once the strip is in one */
       step: (d, e) => {
-        if (i === 0) ST.tap(d > 0 ? 'Equal' : 'Minus', { key: d > 0 ? '=' : '-' });
+        if (i === 0) masterNudge(d * (e.shiftKey ? 10 : 1));
         else meterNudge(i, d * (e.shiftKey ? 10 : 1), 0);
       } });
   }
@@ -166,17 +168,24 @@ function buildMix() {
 /* the settings sheet: every visible row, all three sections side by side */
 let sheetSig = '';
 const isWord = row => { try { return !isFinite(parseFloat(String(row.v()))); } catch (_) { return true; } };
+/* a row whose a() takes no direction is an ACTION (check for an update, free
+   stuck voices, copy the patch, measure the mic) — a button you press once.
+   'build' and 'stuck' SHOW numbers, so they were drawn as dials and every
+   notch of a drag ran the action again. */
+const isAct = row => typeof row.a === 'function' && row.a.length === 0;
+const kindOf = row => isAct(row) ? 'act' : isWord(row) ? 'word' : 'num';
 const stepRow = (row, d) => { try { row.a(d); saveCfg(); } catch (e) { console.error('setting', row.n, e); } };
 function buildSheet(vis) {
   ST.forget('pg-sv'); ST.forget('pg-sr');
   $('pg-sheet').innerHTML = SETSECT.map(g => `<section class="pg-card"><div class="pg-ct"><b>${g}</b></div>` +
     vis.filter(x => (x.g || SETSECT[0]) === g).map(row => {
       const i = SETTINGS.indexOf(row);
-      return `<div class="pg-sr ${isWord(row) ? 'word' : 'num'}" id="pg-sr${i}" data-i="${i}"><span>${esc(row.n)}</span><b id="pg-sv${i}"></b></div>`;
+      return `<div class="pg-sr ${kindOf(row)}" id="pg-sr${i}" data-i="${i}"><span>${esc(row.n)}</span><b id="pg-sv${i}"></b></div>`;
     }).join('') + '</section>').join('');
   for (const r of $('pg-sheet').querySelectorAll('.pg-sr')) {
     const row = SETTINGS[+r.dataset.i];
-    if (r.classList.contains('num')) ST.dial(r, { px: 6, step: d => stepRow(row, d) });
+    if (r.classList.contains('act')) r.addEventListener('click', () => stepRow(row, 1));
+    else if (r.classList.contains('num')) ST.dial(r, { px: 6, step: d => stepRow(row, d) });
     else r.addEventListener('click', e => stepRow(row, e.shiftKey ? -1 : 1));
   }
 }
@@ -221,7 +230,7 @@ ST.texts.push(() => {
       const i = SETTINGS.indexOf(row); let v = '';
       try { v = row.v(); } catch (_) {}
       put($('pg-sv' + i), String(v));
-      put($('pg-sr' + i), 'pg-sr ' + (isWord(row) ? 'word' : 'num') + (i === (S.setSel || 0) ? ' on' : ''), 'class');
+      put($('pg-sr' + i), 'pg-sr ' + kindOf(row) + (i === (S.setSel || 0) ? ' on' : ''), 'class');
     }
   }
 });

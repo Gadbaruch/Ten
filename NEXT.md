@@ -38,6 +38,86 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## THE SWEEP — every control clicked, the engine asked (2026-12-14)
+
+Gad: "im discovering many many bugs … buttons not doing what they supposed to".
+Agreed order: make it WORK, then keep iterating on design. So, a machine that
+finds broken buttons without him:
+
+    tools/probe.sh --long strip ch=6 types=1     one channel, every rack, every type
+    tools/probe.sh --long strip ch=2 nopad=1     a kit as it first opens
+    tools/probe.sh --long strip master=1 types=1 the master's slots (slot=N for one)
+    tools/probe.sh --long ui ch=6                top bar, tabs, panels, menus, master
+                                                 page, grid, dice, keyboard picture
+
+`strip` clicks every control the strip draws (wheel and a real pointer drag
+on dials, ± on steppers, every button of a row, every option of a menu and
+its wheel) and checks: the labelled param moved, NO OTHER param moved, the
+cursor (channel/rack/slot) did not, and the control can put it back.
+`types=1` walks every type a type menu offers and sweeps each. Prints only
+what is wrong. `--long` runs it in the page and polls — a timed-out eval
+restarts the browse daemon and loses the tab (the master walk is ~2 min).
+
+**Run both before calling a strip/panel change done.** Last run: ch 1 Synth,
+2 Kit, 3 Procedural, 9 Audio, master, ui — 0 wrong.
+
+### What it found, and the fix for each
+
+- **MOD dest picked three short** (voice1·pitch → 49 of 52) and could not get
+  back to the top: `seek()` gave up after 48 arrow steps; dest has 60+. Cap is
+  the list's own length now.
+- **Master delay type stuck on dub** — an ENGINE crash: master slots are
+  stored without p4..p8, dub reads p5, `900+undefined*1500` is NaN, the
+  AudioParam throws and rebuildMaster dies half-built. The keyboard hit it
+  too. `fxUnit` fills a missing p from `mkFx()` now. Not a save-format change.
+- **Glide could not step back to 0** — engine: ×1.25 up and ÷1.25 down
+  lands on 0.0020000000000000005, which is not ≤ 0.002. Epsilon added.
+- **The Master page's master fader moved nothing** once a master slot was
+  open (which is how you reach the page's chain): it pressed `=`, and `=`
+  belongs to the open slot then. Both now call `masterNudge()`, one engine
+  function. It also no longer selects the master as a side effect.
+- **Settings ACTION rows were dials** — `build` (check for update) and
+  `stuck` (free stuck voices) show numbers, so every notch of a drag ran the
+  action again. A row whose `a()` takes no direction is a button now
+  (`.act`), in the panel and on the settings page.
+- **`kinfo` was a −/+ that did nothing** — read-only fields (ainfo/kinfo/
+  ginfo) are plain text now.
+- **Kit: every per-pad rack dead until a note was played** (S.prepFocus
+  null). The rack shows the 12 pads; a click plays the first note key (the
+  keyboard's own way to pick) then steps PRST's `pad` field to the one
+  clicked — a key's pitch depends on octave and scale, so computing it in
+  the face picked G for E.
+- **Procedural: OSC showed the synth's operators, all dead.** The arrows
+  there go to `codeAction` (8 `code` params, `CODEF`, by curParam). The
+  strip shows those now, no chips.
+- **Audio: same** — OSC is `AUDPAGE` through `audAction`. The strip shows
+  the tape's numbers then the cloud's, read the way the old face reads them
+  (its GDEF2 defaults copied as `GDEF`). Sixteen dials: they fold into three
+  rows at 1280, where the arcs are too small to draw — numbers only, still
+  drag/wheel. Design pass material.
+
+### Not bugs, and left alone (raise with Gad if they bite)
+
+- **STALE values on a type change.** A PLAY/FX slot's p1..p5 are shared by
+  every type, so picking `len` after `chord` shows length 25 on a 0.05..4
+  param; the first step clamps it and there is no way back to 25. Engine
+  behaviour, on the keyboard too. The probe reports these as STALE, not wrong.
+- **Six master FX types are hidden from the menu** (drv, crush, gate, grs8,
+  bld, plate): a slot already on one can leave it but not come back.
+- **Audio `glide`: up from snap resumes the remembered time (80ms)**, and it
+  is eight steps down to snap again.
+- Couplings that are the engine's on purpose: wave none ↔ level, the route
+  stepper ↔ dest/amt, type/engine/preset ↔ everything, tape sync/speed ↔ pitch.
+
+### Traps
+- The PRST `engine` stepper RESHAPES the channel. A probe that does not step
+  it back sweeps a different engine for every rack after — the first runs of
+  ch 9 "passed" because they were sweeping a Synth.
+- `STUDIO.texts` is not the top bar: its text is written by studio.js's own
+  `text()`. Read the engine (CFG.overdub), not the label.
+- On macOS `mktemp /tmp/x-XXXXXX.js` does not substitute — two of them are
+  the same file.
+
 ## THE STRIP FITS AT 1280 (2026-12-14)
 At 1280×800 the open rack was 394px while six closed racks kept 77px each;
 the editor took a fixed 153, three of OSC's four controls were clipped, and

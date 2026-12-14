@@ -1524,7 +1524,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-08-30.1652';
+const BUILD='2026-12-14.2021';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -3472,7 +3472,9 @@ function adjust(spec,v,dir,m=1){
     const lo=spec.min!==undefined?spec.min:0.001, hi=spec.max!==undefined?spec.max:8;
     const base=Math.max(v,Math.max(lo,0.002));
     let nv=base*Math.pow(1.25,dir*m);
-    if(dir<0&&nv<=Math.max(lo,0.002))nv=lo;
+    /* ×1.25 up and ÷1.25 down do not land back on the floor in floating point
+       (0.0020000000000000005), and the step that should reach zero missed it */
+    if(dir<0&&nv<=Math.max(lo,0.002)*1.0001)nv=lo;
     return clamp(nv,lo,hi);
   }
   /* `mul` says the coarse step MULTIPLIES. Whole numbers were the wrong idea
@@ -9519,6 +9521,12 @@ class Engine{
   }
   /* one FX unit; shared by channel racks, send slots and master inserts */
   fxUnit(fx,cur,keep,owner,sendMode,liveMap,slotI){
+    /* A MASTER SLOT IS STORED WITHOUT p4..p8 (it predates them), and the dub
+       delay reads p5: 900+undefined*1500 is NaN, the AudioParam throws, and
+       rebuildMaster dies half-built — so ↑ on a master delay's type stopped at
+       dub and never reached tape/res/wob/roll. Fill what is missing from the
+       one default every slot is born from. */
+    {const D=mkFx(); for(const k in D) if(k!=='typ'&&typeof fx[k]!=='number') fx[k]=D[k];}
     const ac=AC, t=XTYPES[fx.typ];
     if(t==='send')return cur;                      // routing handled by the caller
     const out=keep(ac.createGain());
@@ -24591,13 +24599,7 @@ const onKeyDown=e=>{
        was writing the mix level of a preset nothing plays through, which is
        why turning the whole thing down was the one move the instrument could
        not make. Same fader curve as a channel, all the way to silence. */
-    if(S.mSel&&S.layer<2){
-      pushUndo('master volume');
-      S.mLvl=+fToVol(clamp(volToF(S.mLvl??0.8)+d*st,0,100)).toFixed(4);
-      engine.setMaster();
-      chSay('MASTER vol '+volToF(S.mLvl).toFixed(0),1);
-      dirty=true; dirtySave=true; return;
-    }
+    if(S.mSel&&S.layer<2){ masterNudge(d*st); return; }
     const tg=chTargets();
     pushUndo('volume');
     tg.forEach(i=>{const pc=S.presets[i];
@@ -28095,6 +28097,18 @@ function meterNudge(i,dv,dh){
   try{engine.refresh(i);}catch(_){}
   flash('ch '+i+'  vol '+volToF(pc.mix.lvl).toFixed(0)+' · pan '+
         (pc.mix.pan===0?'C':(pc.mix.pan<0?'L':'R')+Math.abs(Math.round(pc.mix.pan*100))));
+  dirty=true; dirtySave=true;
+}
+/* THE MASTER'S VOLUME, one step in fader units — what -/= does on the master
+   with the strip closed, and what the Master page's fader does ALWAYS. The
+   fader used to press = itself, and with a master slot open in the strip
+   (which is how you get to the page's chain) = belongs to that slot's param,
+   so the fader moved nothing it showed. */
+function masterNudge(df){
+  pushUndo('master volume');
+  S.mLvl=+fToVol(clamp(volToF(S.mLvl??0.8)+df,0,100)).toFixed(4);
+  engine.setMaster();
+  chSay('MASTER vol '+volToF(S.mLvl).toFixed(0),1);
   dirty=true; dirtySave=true;
 }
 function mouseArrow(code,o){

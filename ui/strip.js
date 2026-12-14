@@ -34,6 +34,8 @@ const $ = id => document.getElementById(id);
 
 /* ---- reading the engine ---- */
 const safe = (f, d) => { try { return f(); } catch (_) { return d; } };
+/* the cloud's defaults for a key a take was saved without — the old face's GDEF2 */
+const GDEF = { pos: 0, spray: 0.05, size: 0.12, dens: 20, semis: 0, jit: 0, shape: 0.5, rev: 0.1, width: 0.5, scan: 1, gain: 0.8, fade: 0.06, flow: 0.5, dif: 0, live: 0, frz: 0, fb: 0, pmode: 0 };
 const RACKS = () => MODULES.map((M, mi) => ({ M, mi })).filter(x => x.M.id);
 
 /* the list of dials in focus, each {lbl, txt, n (0..1 or null), bi} */
@@ -78,7 +80,7 @@ function view() {
   const cm = S.curMod;
   for (const { M, mi } of RACKS()) {
     const r = { name: M.name, id: M.id, on: mi === cm && out.editing, key: M.k, mi, slots: [], objs: [], sum: M.prs ? (pre.name || '') : '' };
-    if (M.slot) {
+    if (M.slot && !(M.id === 'osc' && safe(() => isCodeCh(pi) || isAudioCh(pi) || isGranCh(pi), false))) {   // procedural and audio have no operators to chip
       const rk = safe(() => modHolder(pre, M.id)[M.id], []) || [];
       r.objs = rk;
       /* the slots in USE, plus the one you are on if it is empty — ten chips
@@ -93,6 +95,38 @@ function view() {
   const M = MODULES[cm];
   if (!M || !out.editing) return out;
   out.rid = M.id;
+  /* a KIT edits one pad at a time, and until a note has been played no pad is
+     picked: every per-pad rack's arrows do nothing (the engine says "play a
+     pad"). Show the pads to pick from instead of a rack of dead controls. */
+  if (safe(() => isKit(pre), false) && S.prepFocus == null && M.id !== 'fx' && !M.prs) {
+    out.needPad = true;
+    out.pads = Array.from({ length: 12 }, (_, i) => ({ i, nn: NN[i], name: safe(() => (pre.kit && pre.kit[i] && pre.kit[i].name) || '', '') }));
+    return out;
+  }
+  /* a PROCEDURAL channel's OSC rack is its model's eight code params — the
+     arrows there go to codeAction(), indexed by curParam — not the synth's
+     operators, which it does not play. The strip drew the operators, and
+     every control on it was dead. */
+  if (M.id === 'osc' && safe(() => isCodeCh(pi), false)) {
+    const cp = pre.cp || [1, 1, 1, 0.5, 0, 0, 0.5, 0.3];
+    out.dials = (safe(() => CODEF(), []) || []).map((sp, i) => { const v = cp[i] ?? 0; return { sp, raw: v, lbl: sp.lbl, txt: safe(() => fmtVal(sp, v), '—'), n: norm(sp, v), bi: false }; });
+    out.foc = S.curParam | 0; out.kind = 'cp'; out.code = true;
+    return out;
+  }
+  /* an AUDIO channel's OSC rack is the audio page — the tape's numbers, then
+     the cloud's — through audAction(), indexed by curParam, read the way the
+     old face reads them (the cloud's defaults are its GDEF2). Same trap as the
+     procedural one: the strip drew operators nothing plays. */
+  if (M.id === 'osc' && safe(() => isAudioCh(pi) || isGranCh(pi), false)) {
+    const gr = pre.gr || {}, au = pre.au || {};
+    out.dials = (safe(() => AUDPAGE(), []) || []).map(sp => {
+      const st = sp.st === 'gr' ? gr : au;
+      const v = safe(() => sp.get ? sp.get(st) : st[sp.key] ?? (sp.st === 'gr' ? GDEF[sp.key] : AUDDEF[sp.key] ?? 0), 0);
+      return { sp, raw: v, lbl: sp.lbl, txt: safe(() => fmtVal(sp, v), '—'), n: norm(sp, v), bi: sp.min < 0 };
+    });
+    out.foc = S.curParam | 0; out.kind = 'cp'; out.code = true;
+    return out;
+  }
   if (M.slot) { out.si = S.curSlot; out.slot = safe(() => modHolder(pre, M.id)[M.id][S.curSlot], null); }
   else if (M.flat) out.slot = pre[M.id] || null;
   if (M.prs) {
@@ -158,7 +192,7 @@ const rows = (r, i) => r.slots.map((s, j) => `<div class="ss-sr" data-i="${s.i}"
 const optsOf = sp => (sp.opts || []).map((o, k) => ({ o: String(o), k })).filter(x => !(sp.skip && sp.skip.has && sp.skip.has(x.k)));
 function ctlKind(d) {
   const sp = d.sp;
-  if (!sp) return 'step';                                     // a word field with no spec: ±1
+  if (!sp) return INFO.has(d.lbl) ? 'info' : 'step';          // a word field with no spec: ±1, unless it only tells you something
   if (sp.type === 'enum') {
     const os = optsOf(sp);
     if (os.length <= 2) return 'tog';
@@ -168,12 +202,39 @@ function ctlKind(d) {
   if (sp.type === 'lin' && (sp.step || 0) >= 1 && isFinite(sp.min) && isFinite(sp.max) && (sp.max - sp.min) / sp.step <= 32) return 'step';
   return 'dial';
 }
+/* fields the engine shows but never moves (its adjust returns on them) */
+const INFO = new Set(['ainfo', 'kinfo', 'ginfo']);
+/* PICK A KIT PAD. The keyboard picks one by playing it, so the first pick
+   plays a note — any note key: which pad a key lands on depends on the
+   octave and the scale, and working that out here would be a second copy of
+   the keyboard. Then PRST's own `pad` field steps to the pad you clicked,
+   the way ↑↓ on it does, and the rack you were in comes back. */
+function pickPad(pc) {
+  const cm = S.curMod, si = S.curSlot;
+  if (S.prepFocus == null) {
+    const full = safe(() => kbFull(), false), c = (full ? KBSEQ : Object.keys(NOTEKEYS_PIANO))[0];
+    if (c) ST.tap(c);
+    if (S.prepFocus == null) { flash('play a pad on the keyboard to pick it'); return; }
+  }
+  const pm = MODULES.findIndex(M => M.prs);
+  if (pm >= 0 && pcOf(S.prepFocus) !== pc) {
+    mouseFocus('mod', pm);
+    const fi = (safe(() => instFields(), []) || []).findIndex(f => f.k === 'pad');
+    if (fi >= 0) {
+      mouseFocus('cp', fi);
+      const up = ((pc - pcOf(S.prepFocus)) + 12) % 12 <= 6;
+      for (let n = 0; n < 12 && pcOf(S.prepFocus) !== pc; n++) mouseBump(up ? 1 : -1, false, false);
+    }
+    mouseFocus('mod', cm); if (MODULES[cm] && MODULES[cm].slot) mouseFocus('sl', si);
+  }
+}
 const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 function ctlHtml(d, k) {
   const K = d.kind;
   const lab = `<span class="ss-l" id="ss-l${k}"></span>`;
   if (K === 'dial') return `<div class="ss-d" id="ss-d${k}"><div class="ss-arc"></div><span class="ss-v" id="ss-v${k}"></span>${lab}</div>`;
   if (K === 'seg') return `<div class="ss-c seg" id="ss-d${k}">${lab}<div class="ss-segs">${optsOf(d.sp).map(x => `<button data-o="${x.k}" id="ss-o${k}_${x.k}">${esc(x.o)}</button>`).join('')}</div></div>`;
+  if (K === 'info') return `<div class="ss-c info" id="ss-d${k}"><span class="ss-v" id="ss-v${k}"></span></div>`;
   if (K === 'step') return `<div class="ss-c step" id="ss-d${k}">${lab}<div class="ss-stp"><button data-b="-1">−</button><span class="ss-v" id="ss-v${k}"></span><button data-b="1">+</button></div></div>`;
   return `<div class="ss-c ${K}" id="ss-d${k}">${lab}<button class="ss-pill"><span class="ss-v" id="ss-v${k}"></span>${K === 'menu' ? '<i>▾</i>' : ''}</button></div>`;
 }
@@ -181,7 +242,10 @@ function ctlHtml(d, k) {
    skipped options, wraps and the undo point are the engine's own */
 function seek(i, target) {
   ST.enter(); mouseFocus(V.kind, i);
-  for (let n = 0; n < 48; n++) {
+  /* as many steps as the list is long — a cap of 48 left MOD's dest (60+
+     destinations) three short of voice1·pitch, and unable to get back to 0 */
+  const lim = (((V.dials[i] || {}).sp || {}).opts || []).length + 8;
+  for (let n = 0; n < lim; n++) {
     const d = view().dials[i]; if (!d) return;
     const cur = Math.round(d.raw); if (cur === target) break;
     mouseBump(target > cur ? 1 : -1, false, false);
@@ -212,7 +276,8 @@ function build(v) {
   const nD = v.dials.filter(d => d.kind === 'dial').length;
   const ctlHtmlAll = v.dials.map((d, k) => d.kind === 'dial' ? '' : ctlHtml(d, k)).join('');
   const dialHtml = v.dials.map((d, k) => d.kind === 'dial' ? ctlHtml(d, k) : '').join('');
-  const paneHtml = !v.dials.length ? '<div class="ss-none">nothing to dial here</div>'
+  const paneHtml = v.needPad ? `<div class="ss-pads"><span class="ss-none">a kit edits one pad — play one, or pick it here</span>${v.pads.map(x => `<button data-pad="${x.i}"><b>${x.nn}</b>${x.name && x.name.toUpperCase() !== x.nn.toUpperCase() ? `<span>${esc(x.name)}</span>` : ''}</button>`).join('')}</div>`
+    : !v.dials.length ? '<div class="ss-none">nothing to dial here</div>'
     : `<div class="ss-pane">${ctlHtmlAll ? `<div class="ss-ctl">${ctlHtmlAll}</div>` : ''}${dialHtml ? `<div class="ss-dials${nD > 7 ? ' many' : ''}">${dialHtml}</div>` : ''}</div>`;
   cellsEl.innerHTML = v.racks.map((r, i) => `<div class="ss-cell${r.on ? ' wide' : ''}" id="ss-r${i}">`
       + `<div class="ss-ch"><span class="ss-rn">${r.key ? '<i>' + r.key + '</i>' : ''}${r.name}</span>${r.on ? '<span class="ss-row">' + chips(r, i) + '</span>' : ''}</div>`
@@ -247,6 +312,9 @@ function build(v) {
     }
   });
   if (EK) editor($('ss-ed'));
+  /* a pad is picked the way the keyboard picks it: by playing it */
+  const pp = cellsEl.querySelector('.ss-pads');
+  if (pp) pp.addEventListener('click', e => { const b = e.target.closest('[data-pad]'); if (!b) return; e.stopPropagation(); pickPad(+b.dataset.pad); });
   /* racks and slots are selections: a click goes there */
   v.racks.forEach((r, i) => {
     $('ss-r' + i).addEventListener('click', e => {
@@ -306,11 +374,13 @@ function editor(el) {
   }, { passive: false });
 }
 let hoverH = null;
+/* for tools/probe.js `strip`: what the strip believes, read the same way it draws */
+ST.stripView = () => view();
 
 ST.texts.push(() => {
   const v = view(); V = v;
   const ek = v.editing ? edKind(v.rid, v.slot) : null;
-  const s = (S.mSel ? 'M' : v.pi + ':' + v.editing + ':' + S.curMod) + '|' + ek + '|' + v.racks.map(r => r.name + (r.on ? '*' : '') + r.slots.map(x => x.i).join('.')).join(',') + '|' + v.dials.map(d => d.lbl).join(',');
+  const s = (S.mSel ? 'M' : v.pi + ':' + v.editing + ':' + S.curMod + (v.needPad ? ':pad' : '')) + '|' + ek + '|' + v.racks.map(r => r.name + (r.on ? '*' : '') + r.slots.map(x => x.i).join('.')).join(',') + '|' + v.dials.map(d => d.lbl).join(',');
   if (s !== sig) { sig = s; ST.forget('ss-'); build(v); }
   put($('ss-key'), S.mSel ? '0' : String(v.pi));
   host.style.setProperty('--hue', v.hue);
@@ -356,9 +426,16 @@ ST.measures.push(r => {
   const dl = document.querySelector('.ss-pane .ss-dials');
   if (dl) { const n = dl.children.length, cell = dl.closest('.ss-cell'),
       room = cell.clientWidth - 24 - (document.querySelector('.ss-ed') ? Math.min(420, Math.max(130, cell.clientWidth * 0.34)) + 12 : 0) - (ctl ? ctl.offsetWidth + 8 : 0),
-      many = n > 7 || (n > 2 && room / n < 56); if (dl.classList.contains('many') !== many) dl.classList.toggle('many', many);
+      many = n > 7 || (n > 2 && room / n < 56);
+    /* a third row when two would still run off the end — the audio page is
+       sixteen dials beside its controls, and at 1280 the last column fell
+       out of the rack and its arcs were painted over FILT */
+    const rowsN = !many ? 1 : (n > 8 && Math.ceil(n / 2) * 44 > room) ? 3 : 2;
+    if (dl.classList.contains('many') !== many) dl.classList.toggle('many', many);
+    if (dl.classList.contains('r3') !== (rowsN === 3)) dl.classList.toggle('r3', rowsN === 3);
+    if (dl.style.getPropertyValue('--rows') !== String(rowsN)) dl.style.setProperty('--rows', rowsN);
     /* the dials hold their width so the PICTURE gives way first, not them */
-    const mw = (many ? Math.ceil(n / 2) : n) * 44 + 'px'; if (dl.style.minWidth !== mw) dl.style.minWidth = mw; }
+    const mw = Math.ceil(n / rowsN) * 44 + 'px'; if (dl.style.minWidth !== mw) dl.style.minWidth = mw; }
   if (ctl) { const h = ctl.parentElement.clientHeight, first = ctl.firstElementChild, rh = first ? first.offsetHeight + 1 : 40; const gr = 'repeat(' + Math.max(1, Math.floor((h + 1) / rh)) + ',max-content)'; if (ctl.style.gridTemplateRows !== gr) ctl.style.gridTemplateRows = gr; }
   SC = r($('ss-scope'));
 });

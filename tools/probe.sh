@@ -30,11 +30,12 @@ B=""
 HFLAG=""
 case "$("$B" url 2>&1)" in *"headed mismatch"*) HFLAG="--headed" ;; esac
 
-PROBE=""; AB=""; RAW=0; ARGS=()
+PROBE=""; AB=""; RAW=0; LONG=0; ARGS=()
 while [ $# -gt 0 ]; do
   case "$1" in
     --ab)   AB="${2:-}"; shift 2 ;;
     --json) RAW=1; shift ;;
+    --long) LONG=1; shift ;;
     -h|--help) PROBE="help"; shift ;;
     *) if [ -z "$PROBE" ] && [[ "$1" != *=* ]]; then PROBE="$1"; else ARGS+=("$1"); fi; shift ;;
   esac
@@ -59,6 +60,23 @@ run_here() {                      # compose args + library, eval in the fronted 
   { printf 'const __PROBE__ = %s;\n' "$SPEC"; cat "$LIB"; } > "$f"
   # a daemon started with --headed refuses a plain call ("headed mismatch"):
   # follow it rather than fail — the window is the same either way
+  if [ "$LONG" = 1 ]; then
+    # PAST THE 30s EVAL LIMIT: start it, return at once, then poll for the
+    # answer. A timed-out eval restarts the browse daemon and loses the tab —
+    # a strip sweep over every master type takes longer than that.
+    local g; g=$(mktemp /tmp/ten-probe-long-XXXXXX)
+    { printf 'window.__probeOut = "";\nconst __PROBE__ = %s;\n' "$SPEC"; echo 'window.__probeRun = (async () => {'; cat "$LIB"; echo '})().then(r => { window.__probeOut = JSON.stringify(r); }, e => { window.__probeOut = JSON.stringify({ err: String(e && e.stack || e) }); }); 1'; } > "$g"
+    "$B" $HFLAG eval "$g" >/dev/null 2>&1 || true
+    rm -f "$g"; out=""
+    for _ in $(seq 1 600); do
+      out=$("$B" $HFLAG js 'window.__probeOut || ""' 2>&1 | tail -1) || true
+      case "$out" in "{"*) break ;; *"timed out"*|*rror*) out="{\"err\":\"page stopped answering\"}"; break ;; esac
+      sleep 0.5
+    done
+    out=$(printf '%s' "$out" | python3 -c 'import sys,json; s=sys.stdin.read().strip(); print(json.loads(s) if s.startswith("\"") else s)' 2>/dev/null || printf '%s' "$out")
+    case "$out" in "{"*) printf '%s\n' "$out" ;; *) printf '{"err":"long run gave nothing"}\n' ;; esac
+    rm -f "$f"; return
+  fi
   out=$("$B" $HFLAG eval "$f" 2>&1) || true
   case "$out" in "{"*) printf '%s\n' "$out" ;; *) printf '{"err":"eval failed: %s"}\n' "$(printf '%s' "$out" | head -c 200 | tr -d '"\n')" ;; esac
   rm -f "$f"

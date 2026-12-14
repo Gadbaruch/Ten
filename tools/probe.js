@@ -7125,7 +7125,370 @@ async function probeDialStep() {
   return { cols: ['mac', 'd0', 'd50', 'd100', 'flat', 'note'], rows };
 }
 
-const PROBES = { level: probeLevel, spectrum: probeSpectrum, cursor: probeCursor,
+
+/* STRIP — click every control the studio strip shows, on every rack of one
+   channel, and check the ENGINE: the param the control is labelled with moved,
+   no other param moved, the cursor (channel, rack, slot) did not, and the
+   control can put the value back. One row per control that is wrong; the
+   summary counts the rest. `types=1` also walks every type a type-menu offers
+   and sweeps each one's controls. Destructive — 3032 only; the channel is
+   stashed and restored. */
+async function probeStrip() {
+  const ST = window.STUDIO;
+  if (!ST || !ST.stripView) return { cols: [], rows: [], err: 'no studio strip (load ?ui=studio)' };
+  const TYPES = num(P.types, 0) !== 0, ONLY = str(P.rack, '');
+  const sync = () => ST.each(ST.texts);
+  const V = () => ST.stripView();
+  const $ = id => document.getElementById(id);
+  const click = el => el && el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
+  const wheel = (el, dy) => el && el.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, bubbles: true, cancelable: true }));
+  const raws = () => V().dials.map(d => d.sp ? +d.raw : String(d.txt));
+  const ctx = () => [S.editSnd, S.curMod, S.curSlot, S.layer, !!S.mSel].join('/');
+  const rows = [], tally = { ok: 0, bad: 0, edge: 0 };
+  const st = stash(CH), pf0 = S.prepFocus;
+  if (num(P.nopad, 0)) S.prepFocus = null;          // a kit as it first opens: no pad picked
+  const bad = (k, kind, res, note) => { rows.push({ k, kind, res, note }); tally.bad++; };
+  const same = (a, b) => a === b || (typeof a === 'number' && typeof b === 'number' && Math.abs(a - b) <= 1e-3 * Math.max(1, Math.abs(a), Math.abs(b)));
+  /* did ONE control do the one thing it says? */
+  const labs = () => V().dials.map(d => d.lbl).join(',');
+  let L0 = '';
+  const judge = (name, kind, k, b0, c0, expect) => {
+    sync();
+    const b1 = raws(), c1 = ctx(), v = V(), lbl = v.dials[k] && v.dials[k].lbl;
+    const others = b1.map((x, j) => j !== k && !same(x, b0[j]) ? (v.dials[j] ? v.dials[j].lbl : j) : null).filter(x => x != null);
+    if (c1 !== c0) return bad(name, kind, 'MOVED CURSOR', c0 + ' → ' + c1), false;
+    if (b1.length !== b0.length || labs() !== L0) return 'reshaped';
+    /* couplings the ENGINE makes on purpose: choosing wave none silences the
+       op (and turning it up picks a wave), the route stepper shows another
+       route's dest/amt, a type or preset loads a patch */
+    const lb = v.dials[k] && v.dials[k].lbl, COUP = { wave: ['level'], level: ['wave'], route: ['dest', 'amt'], type: ['*'], prst: ['*'], kit: ['*'], model: ['*'], engine: ['*'], sync: ['pitch', 'speed'], speed: ['pitch'], pitch: ['speed'], glide: ['*'] };
+    const ok = COUP[lb] || [];
+    if (others.length && !ok.includes('*')) { const real = others.filter(o => !ok.includes(o)); if (real.length) return bad(name, kind, 'WRONG PARAM', 'also moved ' + real.join(',')), false; }
+    if (false) return bad(name, kind, 'WRONG PARAM', 'also moved ' + others.join(',')), false;
+    if (expect === 'change' && b1[k] === b0[k]) return 'dead';      // exact: a fader-curve mix moves 0 → 0.0001
+    if (typeof expect === 'number' && !same(Math.round(b1[k]), expect)) return bad(name, kind, 'MISSED', 'wanted ' + expect + ' got ' + b1[k]), false;
+    if (/NaN|undefined|null/.test(String(v.dials[k] && v.dials[k].txt))) return bad(name, kind, 'BAD TEXT', String(v.dials[k].txt)), false;
+    if (v.foc !== k && kind !== 'menu-open') return bad(name, kind, 'FOCUS', 'focus on ' + v.foc + ' not ' + k + ' (' + lbl + ')'), false;
+    return true;
+  };
+  async function pane(where, depth) {
+    sync();
+    let v = V();
+    for (let k = 0; k < v.dials.length; k++) {
+      sync(); v = V();
+      const d = v.dials[k]; if (!d) break;
+      const el = $('ss-d' + k); const name = where + ' ' + d.lbl;
+      window.__stripAt = name + ' · ' + JSON.stringify(S.mSel ? S.master[S.mSlot | 0] : null); await sleep(0);
+      if (performance.now() > DEAD) throw new Error('out of time at ' + name);
+      if (!el) { bad(name, '?', 'NO CONTROL', 'ss-d' + k + ' missing'); continue; }
+      const kind = (el.className.match(/\b(dial|step|seg|tog|menu|info)\b/) || [, el.classList.contains('ss-d') ? 'dial' : '?'])[1];
+      if (kind === 'info') { tally.ok++; continue; }
+      const b0 = raws(), c0 = ctx(), was = b0[k]; L0 = labs();
+      /* a value outside its own range is left over from another type (the
+         slot's p1..p5 are shared): the first step clamps it, and no way back
+         exists. Reported once, as STALE, not as a broken control. */
+      if (d.sp && d.sp.type === 'enum' && (was !== Math.round(was) || Math.round(was) < 0 || Math.round(was) >= (d.sp.opts || []).length)) { rows.push({ k: name, kind, res: 'STALE', note: was + ' outside its ' + (d.sp.opts || []).length + ' options' }); tally.edge++; continue; }
+      if (d.sp && d.sp.type !== 'enum' && isFinite(d.sp.min) && isFinite(d.sp.max) && (was < d.sp.min - 1e-9 || was > d.sp.max + 1e-9)) { rows.push({ k: name, kind, res: 'STALE', note: was + ' outside ' + d.sp.min + '..' + d.sp.max }); tally.edge++; continue; }
+      /* the two moves a control has, and the way back */
+      let fwd, back;
+      if (kind === 'dial') { const sg = d.n != null && d.n > 0.5 ? -1 : 1; fwd = () => wheel(el, -60 * sg); back = () => wheel(el, 60 * sg); }   // toward the side with room
+      else if (kind === 'step') { fwd = () => click(el.querySelector('[data-b="1"]')); back = () => click(el.querySelector('[data-b="-1"]')); }
+      else if (kind === 'tog') { fwd = () => click(el); back = () => click(el); }
+      if (fwd) {
+        fwd(); let r = judge(name, kind, k, b0, c0, 'change');
+        if (r === 'dead') { L0 = labs();        // at the top: the other way must move it
+          back(); r = judge(name, kind, k, b0, c0, 'change');
+          if (r === 'dead') { if (d.sp && d.sp.type !== 'enum' && d.sp.min === d.sp.max) { tally.edge++; continue; } bad(name, kind, 'DEAD', 'neither way moved ' + d.lbl + ' (' + d.txt + ')'); continue; }
+          if (r === true) { fwd(); sync(); if (!same(raws()[k], was)) bad(name, kind, 'NO WAY BACK', was + ' → ' + raws()[k]); else tally.ok++; }
+          continue;
+        }
+        if (r === 'reshaped') { tally.ok++; back(); sync(); continue; }   // put the engine/type back, or every later rack is swept on the wrong thing
+        if (r !== true) continue;
+        back(); sync();
+        if (raws().length === b0.length && !same(raws()[k], was)) { bad(name, kind, 'NO WAY BACK', was + ' → ' + raws()[k]); continue; }
+        /* and the hand's way: press, drag up 24px, let go — then down again */
+        if (kind === 'dial' && labs() === L0) {
+          const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
+          const pe = (t, yy) => el.dispatchEvent(new PointerEvent(t, { bubbles: true, cancelable: true, pointerId: 7, button: 0, buttons: t === 'pointerup' ? 0 : 1, clientX: x, clientY: yy, isPrimary: true }));
+          const b1 = raws(), c1 = ctx();
+          const sg = d.n != null && d.n > 0.5 ? -1 : 1;   // drag toward the side with room, so the top does not eat the notches
+          pe('pointerdown', y); for (let n = 1; n <= 4; n++) pe('pointermove', y - sg * n * 6); pe('pointerup', y - sg * 24);
+          let rr = judge(name + ' drag', kind, k, b1, c1, 'change');
+          if (rr === 'dead') { pe('pointerdown', y); for (let n = 1; n <= 4; n++) pe('pointermove', y + n * 6); pe('pointerup', y + 24); rr = judge(name + ' drag', kind, k, b1, c1, 'change'); if (rr === 'dead') { bad(name + ' drag', kind, 'DEAD', 'a drag moved nothing'); continue; } pe('pointerdown', y); for (let n = 1; n <= 4; n++) pe('pointermove', y - n * 6); pe('pointerup', y - 24); }
+          else { pe('pointerdown', y); for (let n = 1; n <= 4; n++) pe('pointermove', y + sg * n * 6); pe('pointerup', y + sg * 24); }
+          sync(); if (!same(raws()[k], was)) { bad(name + ' drag', kind, 'NO WAY BACK', was + ' → ' + raws()[k]); continue; }
+        }
+        tally.ok++;
+        continue;
+      }
+      if (kind === 'seg') {
+        const bs = [...el.querySelectorAll('[data-o]')]; let ok = true;
+        for (const b of bs) {
+          const c00 = ctx(), b00 = raws(); L0 = labs();
+          click(b); const r = judge(name + '=' + b.textContent, kind, k, b00, c00, +b.dataset.o);
+          if (r === 'reshaped') continue; if (r !== true) { ok = false; break; }
+          sync(); const lit = [...$('ss-d' + k).querySelectorAll('[data-o]')].filter(x => x.classList.contains('on')).map(x => x.dataset.o);
+          if (lit.length !== 1 || +lit[0] !== +b.dataset.o) { bad(name + '=' + b.textContent, kind, 'NOT LIT', 'lit ' + lit.join(',')); ok = false; break; }
+        }
+        const back0 = $('ss-d' + k) && $('ss-d' + k).querySelector('[data-o="' + Math.round(was) + '"]'); click(back0); sync();
+        if (!same(Math.round(raws()[k]), Math.round(was))) bad(name, kind, 'NO WAY BACK', was + ' → ' + raws()[k]); else if (ok) tally.ok++;
+        continue;
+      }
+      if (kind === 'menu') {
+        const pill = el.querySelector('.ss-pill'); click(pill);
+        const m = $('ss-menu');
+        const want = (d.sp.opts || []).filter((o, j) => !(d.sp.skip && d.sp.skip.has && d.sp.skip.has(j))).length;
+        if (!m) { bad(name, kind, 'NO MENU', 'pill opened nothing'); continue; }
+        const opts = [...m.querySelectorAll('[data-o]')].map(b => +b.dataset.o);
+        if (opts.length !== want) bad(name, kind, 'MENU COUNT', opts.length + ' shown, ' + want + ' options');
+        const isType = /^(type|typ|wave|wav|src|kind|fx)$/.test(d.lbl) && TYPES && depth === 0;
+        const picks = isType ? opts : opts.filter(o => o !== Math.round(was)).slice(0, 1).concat(opts.length > 2 ? [opts[opts.length - 1]].filter(o => o !== Math.round(was)) : []);
+        let ok = true;
+        click(pill);                               // close it; each pick reopens it
+        for (const o of picks) {
+          const c00 = ctx(), b00 = raws(); L0 = labs();
+          const el2 = $('ss-d' + k); const p2 = el2 && el2.querySelector('.ss-pill'); click(p2);
+          const btn = $('ss-menu') && $('ss-menu').querySelector('[data-o="' + o + '"]');
+          if (!btn) { bad(name + '=' + o, kind, 'NO OPTION', ''); ok = false; break; }
+          const lab = btn.textContent; click(btn);
+          if ($('ss-menu')) { bad(name + '=' + lab, kind, 'MENU STAYED', ''); ok = false; }
+          sync();
+          if (Math.round(V().dials[k] ? V().dials[k].raw : NaN) !== o) { bad(name + '=' + lab, kind, 'MISSED', 'wanted ' + o + ' got ' + (V().dials[k] && V().dials[k].raw)); ok = false; continue; }
+          if (ctx() !== c00) { bad(name + '=' + lab, kind, 'MOVED CURSOR', c00 + ' → ' + ctx()); ok = false; }
+          if (isType) await pane(where + ' ' + lab, 1);
+          else { const r = judge(name + '=' + lab, kind, k, b00, c00, o); if (r !== true && r !== 'reshaped') ok = false; }
+        }
+        /* back to where it was, through the menu */
+        const el3 = $('ss-d' + k); const p3 = el3 && el3.querySelector('.ss-pill'); click(p3);
+        const bk = $('ss-menu') && $('ss-menu').querySelector('[data-o="' + Math.round(was) + '"]'); click(bk); sync();
+        if ($('ss-menu')) click($('ss-d' + k).querySelector('.ss-pill'));
+        if (!same(Math.round(V().dials[k] ? V().dials[k].raw : NaN), Math.round(was))) bad(name, kind, 'NO WAY BACK', was + ' → ' + (V().dials[k] && V().dials[k].raw));
+        /* the wheel walks it a notch without opening it */
+        else if (!isType) { const b00 = raws(), c00 = ctx(); L0 = labs(); wheel($('ss-d' + k), -40); const r = judge(name + ' wheel', kind, k, b00, c00, 'change');
+          if (r === 'dead') { wheel($('ss-d' + k), 40); wheel($('ss-d' + k), 40); const r2 = judge(name + ' wheel', kind, k, b00, c00, 'change'); if (r2 === 'dead') bad(name + ' wheel', kind, 'DEAD', 'wheel moved nothing'); else wheel($('ss-d' + k), -40); }
+          else wheel($('ss-d' + k), 40);
+          sync(); if (!same(Math.round(raws()[k]), Math.round(was))) bad(name + ' wheel', kind, 'NO WAY BACK', was + ' → ' + raws()[k]); }
+        if (ok) tally.ok++;
+        continue;
+      }
+      bad(name, kind, 'UNKNOWN KIND', el.className);
+    }
+  }
+  const MST = num(P.master, 0) !== 0, DEAD = performance.now() + num(P.budget, 22000);
+  if (MST) {
+    const ms = JSON.parse(JSON.stringify(S.master || []));
+    try {
+      ST.enter(); mouseFocus('mst0', 0); sync();
+      if (!S.mSel) return { cols: [], rows: [], err: 'could not open the master' };
+      const rk = V().racks[0], slots = rk.slots.map(x => x.i);
+      for (let j = 0; j < slots.length; j++) {
+        if (P.slot !== undefined && slots[j] !== num(P.slot, -1)) continue;
+        click($('ss-s0_' + j)); sync();
+        if ((S.mSlot | 0) !== slots[j]) { bad('MASTER slot ' + slots[j], 'chip', 'NOT SELECTED', 'mSlot ' + S.mSlot); continue; }
+        await pane('MASTER/' + slots[j], 0);
+      }
+    } finally {
+      S.master.length = 0; ms.forEach(x => S.master.push(x));
+      try { engine.rebuildMaster && engine.rebuildMaster(); } catch (_) {}
+      S.mSel = false; sync();
+    }
+    notes.push('ok ' + tally.ok + ' · wrong ' + tally.bad + ' · fixed-range ' + tally.edge + ' · master' + (TYPES ? ' · every type' : ''));
+    return { cols: ['kind', 'res', 'note'], rows };
+  }
+  try {
+    mouseFocus('ch', CH); sync();
+    for (let n = 0; n < 3 && S.layer >= 2; n++) { ST.tap('Escape'); sync(); }
+    /* from the grid, with the strip closed: a click on a rack must open the
+       channel AT that rack, not on PRST */
+    if (S.layer < 2) {
+      const rs = V().racks, ri = rs.findIndex(r => r.id === 'flt');
+      if (ri >= 0) { click($('ss-r' + ri).querySelector('.ss-rn')); sync();
+        if (S.layer < 2 || S.editSnd !== CH || S.curMod !== rs[ri].mi) bad('closed → FILT', 'rack', 'NOT OPENED', 'layer ' + S.layer + ' editSnd ' + S.editSnd + ' curMod ' + S.curMod + ' want ' + rs[ri].mi); else tally.ok++; }
+    } else notes.push('could not leave the sound layer to test the closed strip');
+    ST.enter(); sync();
+    if (S.editSnd !== CH || S.layer < 2) return { cols: [], rows: [], err: 'could not open ch ' + CH + ' (editSnd ' + S.editSnd + ', layer ' + S.layer + ')' };
+    const racks = V().racks;
+    for (let i = 0; i < racks.length; i++) {
+      const r0 = V().racks[i]; if (!r0 || (ONLY && r0.id !== ONLY)) continue;
+      click($('ss-r' + i).querySelector('.ss-rn')); sync();
+      click($('ss-r' + i).querySelector('.ss-rn')); sync();
+      if (V().needPad) {                           // a kit, no pad yet: the pads stand in for the rack
+        const pb = document.querySelector('.ss-pads [data-pad="4"]');
+        if (!pb) bad(r0.name, 'pads', 'NO PADS', 'kit with no pad, and no pad buttons');
+        else { click(pb); sync(); if (S.prepFocus == null || pcOf(S.prepFocus) !== 4) bad(r0.name + ' pad E', 'pads', 'NOT PICKED', 'prepFocus ' + S.prepFocus); else tally.ok++; }
+        click($('ss-r' + i).querySelector('.ss-rn')); sync();
+      }
+      const rk = V().racks[i];
+      if (!rk.on) { bad(r0.name, 'rack', 'NOT OPENED', 'click on the rack name did not open it (curMod ' + S.curMod + ')'); continue; }
+      if (!MODULES[rk.mi].slot) { await pane(rk.name, 0); continue; }
+      if (!rk.slots.length) { await pane(rk.name, 0); continue; }
+      const slots = rk.slots.map(x => x.i);
+      for (let j = 0; j < slots.length; j++) {
+        const chip = $('ss-s' + i + '_' + j); click(chip); sync();
+        if (S.curSlot !== slots[j]) { bad(rk.name + ' slot ' + slots[j], 'chip', 'NOT SELECTED', 'curSlot ' + S.curSlot); continue; }
+        await pane(rk.name + '/' + slots[j], 0);
+      }
+    }
+  } finally {
+    unstash(CH, st); S.prepFocus = pf0; sync();
+  }
+  notes.push('ok ' + tally.ok + ' · wrong ' + tally.bad + ' · fixed-range ' + tally.edge + ' · ch ' + CH + (TYPES ? ' · every type' : ''));
+  return { cols: ['kind', 'res', 'note'], rows };
+}
+
+/* UI — every other clickable part of the studio face: the top bar, the page
+   tabs, the side panels, the project menu, the master page, the grid, the
+   dice. Each row is one gesture and what the ENGINE says it did. Destructive:
+   3032 only. Channel CH's preset and the transport are put back after. */
+async function probeUi() {
+  const ST = window.STUDIO;
+  if (!ST || !ST.stripView) return { cols: [], rows: [], err: 'no studio (load ?ui=studio)' };
+  const sync = () => ST.each(ST.texts);
+  const $ = id => document.getElementById(id);
+  const click = (el, o) => el && el.dispatchEvent(new MouseEvent('click', Object.assign({ bubbles: true, cancelable: true }, o || {})));
+  const wheel = (el, dy) => el && el.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, bubbles: true, cancelable: true }));
+  const pdown = el => { if (!el) return; const r = el.getBoundingClientRect(); el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, pointerId: 9, button: 0, buttons: 1, clientX: r.x + r.width / 2, clientY: r.y + r.height / 2 })); };
+  const pup = () => dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 9, button: 0 }));
+  const rows = []; let okN = 0;
+  const row = (k, ok, note) => { if (ok) okN++; else rows.push({ k, res: 'WRONG', note }); };
+  const missing = (k, el) => { if (!el) { rows.push({ k, res: 'NO ELEMENT', note: '' }); return true; } return false; };
+  const st = stash(CH), cfg0 = JSON.stringify(CFG), bpm0 = T.bpm;
+  try {
+    /* get to a known place: the grid, on CH, not the master */
+    for (let n = 0; n < 3 && S.layer !== 1; n++) { ST.tap('Escape'); sync(); }
+    if (S.mSel) { ST.tap('Digit0', { key: '0' }); sync(); }
+    mouseFocus('ch', CH); sync();
+
+    /* ---- top bar ---- */
+    { const e = $('st-play'); if (!missing('play', e)) { const a = !!T.playing; click(e); const b = !!T.playing; click(e); const c = !!T.playing; row('play click starts, again stops', b !== a && c === a, a + '→' + b + '→' + c); } }
+    { const e = $('st-snap'); if (!missing('snap', e)) { const a = !!CFG.qOn; click(e); sync(); const b = !!CFG.qOn; click(e); row('snap click flips quantize', a !== b && !!CFG.qOn === a, a + '→' + b + '→' + !!CFG.qOn); } }
+    { const e = $('st-mode'); if (!missing('mode', e)) { const a = CFG.overdub | 0; click(e); const b = CFG.overdub | 0; click(e); row('mode click flips overdub/replace', a !== b && (CFG.overdub | 0) === a, a + ' → ' + b + ' → ' + (CFG.overdub | 0)); } }
+    { const e = $('st-bpm'); if (!missing('bpm', e)) { const a = T.bpm; wheel(e, -30); const b = T.bpm; wheel(e, 30); row('bpm wheel +1, back', b === a + 1 && T.bpm === a, a + '→' + b + '→' + T.bpm); } }
+
+    /* ---- the page tabs ---- */
+    { const m = $('st-nav-master'), pl = $('st-nav-play'), se = $('st-nav-set');
+      if (!missing('tabs', m && pl && se)) {
+        click(m); sync(); const a = S.mSel, ca = $('st-page').className;
+        click(pl); sync(); const b = $('st-page').className;
+        row('Master tab opens the master page', a && /master/.test(ca), 'mSel ' + a + ' page "' + ca + '"');
+        row('Play tab closes it', !/master/.test(b), 'page "' + b + '"');
+        if (S.mSel) { ST.tap('Digit0', { key: '0' }); sync(); }
+        click(se); sync(); const c = S.layer; click(se); sync(); const d = S.layer;
+        row('Settings tab opens settings, again closes', c === -1 && d !== -1, 'layer ' + c + ' then ' + d);
+        if (S.layer === -1) { ST.global('Escape'); sync(); }
+      } }
+
+    /* ---- project menu ---- */
+    { const pj = $('st-proj'), pm = $('st-pm');
+      if (!missing('project', pj && pm)) {
+        click(pj); sync(); const a = pm.classList.contains('open');
+        document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); sync(); const b = pm.classList.contains('open');
+        row('TEN opens the project menu, a click outside closes it', a && !b, 'open ' + a + ' then ' + b);
+        click(pj); sync();
+        const nU = UNDO.stack.length; pushUndo('probe-ui'); const lv0 = S.presets[CH].mix ? S.presets[CH].mix.lvl : null;
+        if (S.presets[CH].mix) S.presets[CH].mix.lvl = 0.123;
+        click(pm.querySelector('[data-a="undo"]')); sync();
+        const back = S.presets[CH].mix ? S.presets[CH].mix.lvl : null;
+        row('menu Undo undoes', back === lv0 && UNDO.stack.length === nU, 'lvl ' + lv0 + ' → 0.123 → ' + back + ', stack ' + nU + '→' + UNDO.stack.length);
+        click(pm.querySelector('[data-a="redo"]')); sync();
+        row('menu Redo redoes', S.presets[CH].mix ? S.presets[CH].mix.lvl === 0.123 : true, 'lvl ' + (S.presets[CH].mix && S.presets[CH].mix.lvl));
+        click(pm.querySelector('[data-a="undo"]')); sync();
+        if (pm.classList.contains('open')) click(pj); sync();
+      } }
+
+    /* ---- grid ---- */
+    { const other = CHANS().find(i => i !== CH && i !== 0), gc = $('gc' + other);
+      if (other != null && !missing('grid card', gc)) {
+        click(gc.querySelector('.sg-gn') || gc); sync(); const a = S.curPreset;
+        click($('gc' + CH).querySelector('.sg-gn') || $('gc' + CH)); sync();
+        row('grid: clicking a channel card selects it', a === other && S.curPreset === CH, 'wanted ' + other + ' got ' + a + ', back ' + S.curPreset);
+      }
+      const gf = $('gf' + CH);
+      if (!missing('grid foot', gf)) {
+        const lv = () => (S.presets[CH].mix || {}).lvl;
+        const a = lv(); wheel(gf, -30); const b = lv(); wheel(gf, 30); const c = lv();
+        row('grid foot: wheel raises the level, and back', b > a && Math.abs(c - a) < 1e-3, a + '→' + b + '→' + c);
+        row('grid foot: wheel does not change channel', S.curPreset === CH, 'curPreset ' + S.curPreset);
+      } }
+
+    /* ---- presets panel ---- */
+    { const list = [...document.querySelectorAll('.sp-pr')];
+      if (list.length > 1) {
+        const tgt = list.find(r => !r.classList.contains('on')) || list[1], want = tgt.querySelector('.sp-name').textContent;
+        click(tgt); sync();
+        row('presets: a click loads that preset', S.presets[CH].name === want, 'wanted ' + want + ' got ' + S.presets[CH].name);
+        sync(); const lit = [...document.querySelectorAll('.sp-pr.on')].map(r => r.querySelector('.sp-name').textContent);
+        row('presets: the loaded one is lit', lit.length === 1 && lit[0] === want, 'lit ' + lit.join(','));
+        unstash(CH, st); sync();
+      } else rows.push({ k: 'presets', res: 'SKIP', note: list.length + ' presets for this category' }); }
+
+    /* ---- settings panel ---- */
+    { const tabs = [...document.querySelectorAll('.sp-tab')];
+      if (tabs.length > 1) { click(tabs[1]); sync(); row('settings: a section tab shows its rows', tabs[1].classList.contains('on'), 'tab ' + tabs[1].dataset.g); }
+      for (const t of tabs) {
+        click(t); sync();
+        for (const r of [...document.querySelectorAll('#sp-set-b .sp-set')]) {
+          const R = SETTINGS[+r.dataset.i]; if (!R) continue;
+          if (/^(reset|clear|wipe|factory|panic|load|import|export|new)/i.test(R.n)) continue;
+          const v0 = String(R.v());
+          if (r.classList.contains('act')) { okN++; continue; }      // a button: pressing it runs the action, nothing to read back
+          if (/^(mic dev|midi in|hid|mic trim)$/.test(R.n)) continue;   // hardware this browser has not got
+          if (r.classList.contains('num')) { wheel(r, -30); sync(); const v1 = String(R.v()); wheel(r, 30); sync(); const v2 = String(R.v());
+            if (v1 === v0) { wheel(r, 30); sync(); const v3 = String(R.v()); wheel(r, -30); sync(); row('setting ' + R.n + ' (dial)', v3 !== v0, 'neither way moved ' + v0); }
+            else row('setting ' + R.n + ' (dial) and back', v2 === v0, v0 + '→' + v1 + '→' + v2); }
+          else { click(r); sync(); const v1 = String(R.v()); click(r, { shiftKey: true }); sync(); const v2 = String(R.v());
+            row('setting ' + R.n + ' (click, ⇧click back)', v1 !== v0 && v2 === v0, v0 + '→' + v1 + '→' + v2); }
+        }
+      }
+      try { Object.assign(CFG, JSON.parse(cfg0)); saveCfg(); } catch (_) {} }
+
+    /* ---- clips & scenes ---- */
+    { const c = $('sp-c' + CH + '-1');
+      if (!missing('clip cell', c)) { const a = S.clipAt ? S.clipAt[CH] || 0 : 0; click(c); sync(); const b = S.clipAt ? S.clipAt[CH] || 0 : 0; const full = hasClipP(CH, 1);
+        row('clips: clicking B on this channel goes there or records it', b === 1 || full, 'clipAt ' + a + '→' + b + ' full ' + full);
+        const c0 = $('sp-c' + CH + '-0'); click(c0); sync(); row('clips: clicking A goes back', (S.clipAt ? S.clipAt[CH] || 0 : 0) === 0, 'clipAt ' + (S.clipAt && S.clipAt[CH])); } }
+    { const b = $('sp-s1');
+      if (!missing('scene', b)) { const a = S.sceneAt ?? 0; click(b); sync(); const at = S.sceneAt ?? 0, full = !!(S.scenes && S.scenes[1]);
+        row('scenes: clicking B goes there or stores it', at === 1 || full, 'sceneAt ' + a + '→' + at + ' stored ' + full);
+        click($('sp-s0')); sync(); } }
+
+    /* ---- master page ---- */
+    { click($('st-nav-master')); sync(); await sleep(0); sync();
+      const slot = document.querySelector('#pg-chain .pg-slot:not(.on)') || document.querySelector('#pg-chain .pg-slot');
+      if (!missing('master chain slot', slot)) { const i = +slot.dataset.i; click(slot); sync(); row('master page: a chain slot opens in the strip', S.mSel && (S.mSlot | 0) === i && S.layer >= 2, 'mSel ' + S.mSel + ' mSlot ' + S.mSlot + ' want ' + i + ' layer ' + S.layer); }
+      const ft = $('pg-ft' + CH);
+      if (!missing('master page fader', ft)) { const lv = () => (S.presets[CH].mix || {}).lvl; const a = lv(); wheel(ft, -30); const b = lv(); wheel(ft, 30);
+        row('master page: a fader wheel raises that channel', b > a && Math.abs(lv() - a) < 1e-3, a + '→' + b + '→' + lv()); }
+      const ftM = $('pg-ft0');
+      if (!missing('master fader', ftM)) { const a = S.mLvl; wheel(ftM, -30); const b = S.mLvl; wheel(ftM, 30);
+        row('master page: the master fader moves the master', b !== a && Math.abs(S.mLvl - a) < 1e-3, a + '→' + b + '→' + S.mLvl); }
+      const pad = $('pg-pad0');
+      if (!missing('dj pad', pad)) { pdown(pad); const held = !!(djHeld[0] || djLatch[0]); pup(); const after = !!(djHeld[0]);
+        row('master page: a pad holds while pressed', held && !after, 'held ' + held + ' after ' + after); }
+      click($('st-nav-play')); sync();
+      for (let n = 0; n < 3 && S.layer !== 1; n++) { ST.tap('Escape'); sync(); }
+      if (S.mSel) { ST.tap('Digit0', { key: '0' }); sync(); }
+      mouseFocus('ch', CH); sync(); }
+
+    /* ---- dice ---- */
+    { const a = $('dz-a-vel');
+      if (!missing('dice aim', a)) { click(a); sync(); const on = a.classList.contains('picked'); click(a); sync(); row('dice: an aim click picks it, again lets go', on && !a.classList.contains('picked'), 'picked ' + on + ' then ' + a.classList.contains('picked')); } }
+
+    /* ---- the keyboard picture ---- */
+    { const k = $('sk-Digit' + (CH === 9 ? 8 : CH + 1));
+      if (!missing('key picture', k)) { const want = CH === 9 ? 8 : CH + 1; pdown(k); pup(); sync(); row('keyboard picture: pressing a digit picks that channel', S.curPreset === want, 'curPreset ' + S.curPreset + ' want ' + want); mouseFocus('ch', CH); sync(); } }
+  } finally {
+    if (T.playing) { try { ST.tap('Space', { key: ' ' }); } catch (_) {} }
+    try { Object.assign(CFG, JSON.parse(cfg0)); saveCfg(); } catch (_) {}
+    if (T.bpm !== bpm0) try { setBpm(bpm0); } catch (_) {}
+    unstash(CH, st); sync();
+  }
+  notes.push('ok ' + okN + ' · wrong ' + rows.filter(r => r.res !== 'SKIP').length + ' · ch ' + CH);
+  return { cols: ['res', 'note'], rows };
+}
+function hasClipP(pi, k) { return (S.clipAt && (S.clipAt[pi] ?? 0) === k) || !!(S.clips && S.clips[pi] && S.clips[pi][k]); }
+
+const PROBES = { ui: probeUi, strip: probeStrip, level: probeLevel, spectrum: probeSpectrum, cursor: probeCursor,
                    preset: probePreset, key: probeKey, keypath: probeKeyPath,
                    roundtrip: probeRoundTrip,
                    sweep: probeSweep,
