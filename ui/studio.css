@@ -72,3 +72,37 @@ body.studio #screen{display:none}
 .sg-gc.sg-sel.sg-rec .sg-gn span{color:var(--rec2);font-weight:700;letter-spacing:.06em}
 .sg-gl{flex:1;min-height:0}
 .sg-gf{flex:none;height:30px}
+
+/* ---- step 3: your keyboard (ui/keys.js) ---- */
+#st-keys{--u:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:0;min-width:0}
+.sk-head{display:flex;align-items:baseline;gap:14px;font-size:12px;color:var(--mute)}
+.sk-board{display:flex;flex-direction:column;gap:6px}
+.sk-row{display:flex;gap:6px}
+.sk{width:calc(var(--u) * var(--w) + 6px * (var(--w) - 1));height:var(--u);box-sizing:border-box;border-radius:calc(var(--u) * .18);
+  padding:calc(var(--u) * .12) calc(var(--u) * .14);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;
+  background:#0B0C10;border:1px solid #14171E;border-bottom-width:3px;color:#2E3440;transition:transform .06s,background .12s,border-color .12s}
+.sk b{font:700 calc(var(--u) * .2) var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk span{font:500 calc(var(--u) * .15) var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
+.sk.k-note{background:#0E1A1F;border-color:#1C3540;color:#CFEFF7}
+.sk.k-note b,.sk.k-root b{font-size:calc(var(--u) * .34)}
+.sk.k-note span{color:#4C7480}
+.sk.k-root{background:#11252C;border-color:#2C5A66;color:#E8FAFF}
+.sk.k-root span{color:#5D96A5}
+.sk.k-ch{background:color-mix(in srgb,var(--hue) 13%,#0B0C10);border-color:color-mix(in srgb,var(--hue) 35%,transparent);color:var(--hue)}
+.sk.k-ch.k-sel{background:var(--hue);border-color:var(--hue);color:#07080B}
+.sk.k-rec{background:#2A0F12;border-color:#FF5A5088;color:#FF8A80}
+.sk.k-go{background:#101A17;border-color:#21443B;color:#8CF0D2}
+.sk.k-dice{background:#1A1426;border-color:#A88BFF88;color:#D9C9FF}
+.sk.k-mod{color:#5E6575}
+.sk.k-arrow{color:#8A90A0;background:#0F1116;border-color:#1E222B}
+.sk.k-plain{color:#3A404D}
+/* held under a finger: sinks a little and lights in its own colour */
+.sk.on{transform:translateY(2px);border-bottom-width:1px}
+.sk.k-note.on,.sk.k-root.on{background:#4FD8F0;border-color:#4FD8F0;color:#07080B}
+.sk.k-note.on span,.sk.k-root.on span{color:#0B3440}
+.sk.k-ch.on{background:var(--hue);color:#07080B}
+.sk.k-rec.on{background:#FF5A50;border-color:#FF5A50;color:#07080B}
+.sk.k-dice.on{background:#A88BFF;color:#07080B}
+.sk.k-go.on,.sk.k-mod.on,.sk.k-arrow.on,.sk.k-plain.on{background:#1E232D;color:var(--ink)}
+/* latched: still sounding after the finger left */
+.sk.held{box-shadow:inset 0 0 0 2px #4FD8F0}

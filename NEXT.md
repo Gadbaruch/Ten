@@ -98,6 +98,25 @@ snapshots, factory sounds only, spectators) is a few focused days. Recorded
 audio transfer, seeding, automation over the wire and join-mid-loop add a few
 weeks.
 
+## STEP 3 DONE — your keyboard, drawn (2026-12-14)
+
+- `ui/keys.js`: an ANSI board sized to its box (--u, 67px at 1920×1080).
+  Letters show the note they play NOW via `kbNote` (scale/key/chord/full or
+  piano), root of the key brighter. Digits are channels in their hue with the
+  preset name, the selected one filled. Labelled controls are only the keys
+  whose BARE meaning is fixed: tab rec, space play·stop, / dice, , . octave,
+  return in, left ⇧ global, right ⇧ nav. Keys whose bare meaning depends on
+  what is open ([ ] - = ; ' ⌫ …) are drawn plain, not guessed at.
+- Labels use `navigator.keyboard.getLayoutMap()` where the browser has it, so
+  AZERTY/Dvorak show their own letters. Chrome only; others fall back to QWERTY.
+- Held keys come from window capture-phase listeners (read-only), so controls
+  and modifiers light too; latched notes (`noteLatch`) get a cyan ring.
+  Lighting is a class flip on change; a press leaves a 450ms canvas afterglow.
+- Measured: KeyA → "C/a" and the engine plays 48 (C3) for it; d lights on
+  keydown, clears on keyup; ch 4 selected shows filled.
+- NOT MEASURED: a real AZERTY layout map, the piano layout, a chord held
+  globally relabelling the keys.
+
 ## LANES ARE A PIANO ROLL AGAIN (2026-12-14, Gad: "show position of the note… left/right")
 
 Step 2 first drew one bar per step, which cannot show a chord, a held note or
