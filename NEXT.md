@@ -38,6 +38,27 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## STEP 6 (PANELS) DONE — menus still to come (2026-12-14)
+`ui/panels.js` fills the side placeholders. Every click calls the engine
+function the key reaches:
+- PRESETS (left): the library for the focused channel's category. Click a
+  row to load it (`jumpPreset`, with undo). `save` runs `saveToLib`.
+- SETTINGS (bottom left): the engine's own SETTINGS rows, with tabs for
+  Behavior / Look / Input. A number row is a dial (drag or wheel →
+  `row.a(d)` + `saveCfg`, as ↑↓ on the settings layer does). A word row
+  steps on click, ⇧-click steps back.
+- CLIPS (right): channels down, letters across. A cell click runs
+  `goClip` / `recClip`, the digit+letter key's own line. A column letter
+  runs `goSnaps`.
+- SCENES: a click runs `goScene` / `recClip(0,k)`.
+- MASTER: 56 log bars of `engine.mAn` plus the waveform.
+Measured on 3032: clicking CLP loaded CLP. The swing wheel went 0→10. Clip
+cell 2/B moved clipAt[2] 0→1 and back. 15 settings rows, 18 clip cells,
+2 scenes. `put()` now returns whether it wrote, and skips a null node.
+NOT DONE: the Project / Master / Settings MENUS from the plan.
+Not measured: the Look/Input tabs, scenes by click, the 'build' row (a click
+on it runs checkUpdate, as ↑ does).
+
 ## DICE MOVED TO THE TOP BAR, COLLAPSED (2026-12-14)
 Gad: the dice bar was too big and in the wrong place. It is now one chip in the
 top bar, just left of REC: die · Dice · what `/` hits now · `/`. Hover (or

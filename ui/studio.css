@@ -184,3 +184,47 @@ body.studio #screen{display:none}
 .ss-rack:hover{background:#141821}
 .ss-d{cursor:ns-resize;touch-action:none;user-select:none}
 .ss-d:hover{background:#0F1218}
+
+/* ---- step 6: the side panels ---- */
+.st-panel{display:flex;flex-direction:column;min-height:0;min-width:0;border-radius:16px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--hair);overflow:hidden}
+#sp-pre{flex:1}
+#sp-set{flex:none;height:min(300px,34vh)}
+#sp-clip{flex:none;max-height:42%}
+#sp-scn{flex:none}
+#sp-viz{flex:1;min-height:120px}
+.sp-h{flex:none;display:flex;align-items:center;gap:10px;padding:12px 14px 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.sp-h b{font-weight:600;color:#C5CAD6}
+.sp-sub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none;letter-spacing:0;font:500 11px var(--mono);color:#5A6070}
+.sp-btn{border:0;border-radius:7px;padding:4px 9px;background:var(--raised);color:#C5CAD6;font:600 11px var(--sans);cursor:pointer}
+.sp-btn:hover{background:#262B36;color:var(--ink)}
+.sp-b{flex:1;min-height:0;overflow-y:auto;padding:0 8px 10px;scrollbar-width:thin;scrollbar-color:#262B36 transparent}
+.sp-none{padding:14px 8px;font-size:12px;color:#4A505E}
+.sp-row{display:flex;align-items:center;gap:10px;height:30px;padding:0 8px;border-radius:8px;font-size:13px;color:#A8AEBB;cursor:pointer;user-select:none}
+.sp-row:hover{background:#141821;color:var(--ink)}
+.sp-n{width:22px;font:500 10px var(--mono);color:#4A505E;text-align:right}
+.sp-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-pr.on{background:color-mix(in srgb,var(--hue) 16%,transparent);color:var(--ink);box-shadow:inset 2px 0 0 var(--hue)}
+.sp-pr.on .sp-n{color:var(--hue)}
+.sp-tabs{display:flex;gap:2px;text-transform:none;letter-spacing:0}
+.sp-tab{border:0;border-radius:6px;padding:3px 7px;background:none;color:#5A6070;font:500 11px var(--sans);cursor:pointer}
+.sp-tab:hover{color:var(--ink)}
+.sp-tab.on{background:var(--raised);color:var(--ink)}
+.sp-set .sp-v{font:500 12px var(--mono);color:#8CF0D2;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sp-set.num{cursor:ns-resize;touch-action:none}
+.sp-set.word .sp-v{color:#C5CAD6}
+#sp-clip-b{display:flex;flex-direction:column;gap:3px}
+.sp-cr{display:grid;grid-template-columns:18px repeat(var(--n),minmax(0,1fr));gap:3px;align-items:center}
+.sp-chd span{text-align:center;font:500 10px var(--mono);color:#4A505E}
+.sp-ck{cursor:pointer;border-radius:4px}
+.sp-ck:hover{color:var(--ink);background:#141821}
+.sp-cn{font:600 10px var(--mono);color:var(--hue)}
+.sp-c{height:16px;border-radius:4px;background:#12151B;cursor:pointer}
+.sp-c:hover{box-shadow:inset 0 0 0 1px #3A404D}
+.sp-c.full{background:color-mix(in srgb,var(--hue) 28%,#12151B)}
+.sp-c.at{background:var(--hue);box-shadow:0 0 10px color-mix(in srgb,var(--hue) 45%,transparent)}
+.sp-c.cur:not(.at){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 55%,transparent)}
+#sp-scn-b{display:flex;flex-wrap:wrap;gap:6px;overflow:visible}
+.sp-s{width:34px;height:30px;border:0;border-radius:8px;background:#12151B;color:#5A6070;font:600 12px var(--mono);cursor:pointer}
+.sp-s:hover{background:#1A1E27;color:var(--ink)}
+.sp-s.full{background:#1E2430;color:#C5CAD6}
+.sp-s.at{background:#E8EAF0;color:#07080B}

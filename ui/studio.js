@@ -143,10 +143,12 @@ STUDIO.put = put; STUDIO.moved = () => { moved = true; };
    or put() sees the same id and the same string and leaves the new node blank */
 STUDIO.forget = pre => { for (const k of [...last.keys()]) if (k.startsWith(pre)) last.delete(k); };
 function put(node, s, prop) {
+  if (!node) return false;
   const k = node.id + (prop || '');
-  if (last.get(k) === s) return;
+  if (last.get(k) === s) return false;
   last.set(k, s); moved = true;
   if (prop === 'class') node.className = s; else node.textContent = s;
+  return true;
 }
 
 const SCN = { maj: 'major', min: 'minor', dor: 'dorian', mix: 'mixolydian', pmaj: 'major pent', pmin: 'minor pent', hmin: 'harmonic minor', chr: 'chromatic' };
@@ -235,7 +237,7 @@ function frame(t) {
 requestAnimationFrame(frame);
 
 /* the parts, in order — plain classic scripts, each one hooks into STUDIO */
-['ui/strip.js', 'ui/grid.js', 'ui/keys.js', 'ui/dice.js'].reduce((p, src) => p.then(() => new Promise(ok => {
+['ui/strip.js', 'ui/grid.js', 'ui/keys.js', 'ui/dice.js', 'ui/panels.js'].reduce((p, src) => p.then(() => new Promise(ok => {
   const s = document.createElement('script'); s.src = src;
   s.onload = s.onerror = () => { layout(); ok(); };
   document.body.appendChild(s);
