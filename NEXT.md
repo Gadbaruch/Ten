@@ -98,6 +98,29 @@ snapshots, factory sounds only, spectators) is a few focused days. Recorded
 audio transfer, seeding, automation over the wire and join-mid-loop add a few
 weeks.
 
+## EVERYTHING WORKS WITH THE MOUSE — a rule from now on (2026-12-14)
+
+Gad: "ALL UI must be usable with a mouse as well" — do it as each part is
+built, not later. Two ways in, and only two: press the KEY through the real
+handler (`STUDIO.tap/keyDown/keyUp/global`), or call the engine's own mouse
+layer that the old face already uses (`mouseFocus`, `mouseBump`, `meterNudge`).
+`STUDIO.dial(node,{down,step})` is the potentiometer: drag (y, or x and y),
+wheel, ⇧ coarse, ⌥ fine. `STUDIO.enter()` takes you into the sound layer and
+keeps the rack/slot you were looking at (plain `return` lands on PRST).
+
+Measured on 3032, every one through the engine:
+- Snap click → CFG.qOn 1→0; Mode click → overdub 0→1; left shift not left
+  down after (KM.shl false), latched notes untouched.
+- BPM wheel → 120→122 (one 60px wheel = two notches). setBpm doesn't mark the
+  set dirty, so a tempo set ONLY by the mouse saves with the next other edit.
+- Grid foot drag ch 2 up 20px and across 12px → lvl 0.9→1, pan 0.05→0.2,
+  one undo point.
+- Keyboard: pointerdown on A → kbHeld has KeyA; pointerup → gone. Sliding
+  across keys hands the note on (not measured, built).
+- Strip: click FILT from the grid layer → layer 2, FILT; drag the freq dial up
+  30px → focus moves to it, 732 → 1.3k.
+- REC: hold → pattern state rec, HOLD.tab true; release → back to on.
+
 ## STEP 5 DONE — the dice bar (2026-12-14)
 
 - `ui/dice.js`, a row between the grid and the keyboard. Throws: Vary `/`,

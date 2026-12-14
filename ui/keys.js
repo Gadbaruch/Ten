@@ -61,6 +61,32 @@ addEventListener('keydown', e => { const c = press(e.code); if (!K[c] || down.ha
 addEventListener('keyup', e => { down.delete(press(e.code)); }, true);
 addEventListener('blur', () => down.clear());
 
+/* ---- the mouse plays it: press a key and it is pressed, through the real
+   handler; slide across and the next one is pressed as the last lets go.
+   Modifiers and dead keys are not buttons — a click cannot hold a modifier
+   in any useful way. ---- */
+const NOCLICK = /^(Shift|Control|Alt|Meta|Caps)/;
+let mouseKey = null;
+const codeAt = (node, e) => {
+  const c = node.dataset.code;
+  if (c !== 'ArrowUD') return c;
+  const b = node.getBoundingClientRect(); return e.clientY < b.top + b.height / 2 ? 'ArrowUp' : 'ArrowDown';
+};
+const keyName = c => c === 'Space' ? ' ' : /^(Arrow|Tab|Enter|Backspace)/.test(c) ? c : printed(c) || c;
+const mDown = c => { mouseKey = c; ST.keyDown(c, { key: keyName(c) }); };
+const mUp = () => { if (mouseKey) { const c = mouseKey; mouseKey = null; ST.keyUp(c, { key: keyName(c) }); } };
+host.addEventListener('pointerdown', e => {
+  const n = e.target.closest('.sk'); if (!n || e.button !== 0 || NOCLICK.test(n.dataset.code)) return;
+  e.preventDefault(); mDown(codeAt(n, e));
+});
+host.addEventListener('pointerover', e => {
+  if (!mouseKey || !(e.buttons & 1)) return;
+  const n = e.target.closest('.sk'); if (!n || NOCLICK.test(n.dataset.code)) return;
+  const c = codeAt(n, e); if (c === mouseKey) return;
+  mUp(); mDown(c);
+});
+addEventListener('pointerup', mUp); addEventListener('pointercancel', mUp); addEventListener('blur', mUp);
+
 const isNote = code => kbFull() ? KBSEQ.includes(code) : (code in NOTEKEYS_PIANO);
 const pitchOf = code => {
   try {

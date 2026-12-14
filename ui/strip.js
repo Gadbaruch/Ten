@@ -46,11 +46,12 @@ function norm(spec, v) {
   return Math.max(0, Math.min(1, t));
 }
 function view() {
-  const out = { title: '', sub: '', hue: '#8CF0D2', racks: [], dials: [], foc: -1, live: S.layer >= 2 };
+  const out = { title: '', sub: '', hue: '#8CF0D2', racks: [], dials: [], foc: -1, live: S.layer >= 2, kind: 'slot' };
   if (S.mSel) {
     out.title = 'Master'; out.sub = 'the whole mix'; out.hue = HUE[0];
     const ms = S.master || [], si = S.mSlot | 0;
-    out.racks = [{ name: 'MASTER FX', on: true, slots: ms.map((sl, i) => ({ i, t: sl && sl.typ ? XTYPES[sl.typ] : '+', on: i === si, off: !!(sl && sl.off) })).filter(x => x.t !== '+' || x.on) }];
+    out.kind = 'mpr';
+    out.racks = [{ name: 'MASTER FX', on: true, mi: -1, slots: ms.map((sl, i) => ({ i, t: sl && sl.typ ? XTYPES[sl.typ] : '+', on: i === si, off: !!(sl && sl.off) })).filter(x => x.t !== '+' || x.on) }];
     const sl = ms[si];
     if (sl) {
       const specs = [{ lbl: 'type', key: 'typ', type: 'enum', opts: XTYPES }].concat(FX_P(sl));
@@ -65,7 +66,7 @@ function view() {
   out.sub = 'ch ' + pi + ' · ' + safe(() => engineName(pre), '');
   const cm = S.curMod;
   for (const { M, mi } of RACKS()) {
-    const r = { name: M.name, on: mi === cm, key: M.k, slots: [] };
+    const r = { name: M.name, on: mi === cm, key: M.k, mi, slots: [] };
     if (M.slot) {
       const rk = safe(() => modHolder(pre, M.id)[M.id], []) || [];
       /* the slots in USE, plus the one you are on if it is empty — ten chips
@@ -85,7 +86,7 @@ function view() {
       if (fd.spec) { const v = safe(() => fd.spec.get ? fd.spec.get(pre.vox) : pre.vox[fd.spec.key], 0); return { lbl: fd.k, txt: safe(() => fmtVal(fd.spec, v), '—'), n: norm(fd.spec, v), bi: fd.spec.min < 0 }; }
       return { lbl: fd.k, txt: String(safe(() => fd.v(), '')), n: null };
     });
-    out.foc = S.curParam | 0;
+    out.foc = S.curParam | 0; out.kind = 'cp';
   } else {
     const flat = !!M.flat;
     const specs = safe(() => paramsFor(cm, flat ? null : modHolder(pre, M.id)[M.id][S.curSlot]), []) || [];
@@ -93,7 +94,8 @@ function view() {
       const pd = safe(() => prepDisp(pre, cm, flat ? -1 : S.curSlot, sp), { v: 0, dot: false });
       return { lbl: sp.lbl, txt: (pd.dot ? '• ' : '') + safe(() => fmtVal(sp, pd.v), '—'), n: norm(sp, pd.v), bi: sp.min < 0, dot: pd.dot };
     });
-    out.foc = safe(() => flatView(cm), flat) ? (S.curParam | 0) : (S.slotParam | 0);
+    const fv = safe(() => flatView(cm), flat);
+    out.foc = fv ? (S.curParam | 0) : (S.slotParam | 0); out.kind = fv ? 'cp' : 'slot';
   }
   return out;
 }
@@ -103,11 +105,27 @@ let sig = '', V = null, cells = [];
 function build(v) {
   racksEl.innerHTML = `<div class="ss-id"><span class="ss-key" id="ss-key"></span><div><b id="ss-title"></b><span id="ss-sub"></span></div></div>`
     + v.racks.map((r, i) => `<div class="ss-rack" id="ss-r${i}"><span class="ss-rn">${r.key ? '<i>' + r.key + '</i>' : ''}${r.name}</span>`
-      + r.slots.map((s, j) => `<span class="ss-slot" id="ss-s${i}_${j}"></span>`).join('') + `</div>`).join('');
+      + r.slots.map((s, j) => `<span class="ss-slot" id="ss-s${i}_${j}" data-i="${s.i}"></span>`).join('') + `</div>`).join('');
   dialsEl.innerHTML = v.dials.map((d, i) => `<div class="ss-d" id="ss-d${i}"><div class="ss-arc"></div><span class="ss-v" id="ss-v${i}"></span><span class="ss-l" id="ss-l${i}"></span></div>`).join('')
     || '<div class="ss-none">nothing to dial here</div>';
   cells = v.dials.map((d, i) => ({ el: document.getElementById('ss-d' + i), arc: null, cur: d.n ?? 0 }));
-  cells.forEach(c => { c.arc = c.el.firstChild; });
+  cells.forEach((c, i) => {
+    c.arc = c.el.firstChild;
+    /* a dial: grab it and it is the focused param, drag or wheel turns it
+       through the arrow handler (mouseBump), ⇧ coarse, ⌥ fine */
+    ST.dial(c.el, { down: () => { ST.enter(); mouseFocus(V.kind, i); },
+      step: (d, e) => mouseBump(d, e.shiftKey, e.altKey) });
+  });
+  /* racks and slots are selections: a click goes there */
+  v.racks.forEach((r, i) => {
+    document.getElementById('ss-r' + i).addEventListener('click', e => {
+      const sEl = e.target.closest('.ss-slot');
+      ST.enter();
+      if (r.mi < 0) { if (sEl) mouseFocus('msl', +sEl.dataset.i); return; }
+      mouseFocus('mod', r.mi);
+      if (sEl) mouseFocus('sl', +sEl.dataset.i);
+    });
+  });
   ST.moved();
 }
 ST.texts.push(() => {

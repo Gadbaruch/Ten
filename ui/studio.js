@@ -75,11 +75,65 @@ const ringEl = el.rec.querySelector('.ring');
 
 /* the play glyph is two shapes, swapped by class — never rebuilt per frame */
 el.play.innerHTML = '<svg width="11" height="13" viewBox="0 0 12 14" aria-hidden="true"><path class="pl" d="M1 1l10 6-10 6z" fill="#07080B"/></svg>';
-el.play.addEventListener('click', () => {
-  /* the same act as space: the keyboard owns it, the button only asks */
-  document.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true }));
-  document.dispatchEvent(new KeyboardEvent('keyup', { code: 'Space', key: ' ', bubbles: true }));
+/* ---- THE MOUSE, for every part (Gad, 2026-12-14: "ALL UI must be usable
+   with a mouse as well"). Two ways in and only two: press the KEY through the
+   real handler, or call the engine's own mouse layer (mouseFocus, mouseBump,
+   meterNudge) that the old face has always used. ---- */
+const fire = (type, code, o = {}) => document.dispatchEvent(new KeyboardEvent(type, { code, key: o.key || code, bubbles: true, cancelable: true, ...o }));
+STUDIO.keyDown = (c, o) => fire('keydown', c, o);
+STUDIO.keyUp = (c, o) => fire('keyup', c, o);
+STUDIO.tap = (c, o) => { fire('keydown', c, o); fire('keyup', c, o); };
+/* a left-shift (global) chord: shift goes down, the letter is tapped, shift up */
+STUDIO.global = c => { fire('keydown', 'ShiftLeft', { key: 'Shift', shiftKey: true }); STUDIO.tap(c, { shiftKey: true }); fire('keyup', 'ShiftLeft', { key: 'Shift' }); };
+/* into the sound layer if we are not there, keeping the rack and slot the strip
+   was showing — `return` from the grid lands on PRST, which is not what you
+   clicked */
+STUDIO.enter = () => {
+  if (S.layer >= 2) return;
+  const mi = S.curMod, si = S.curSlot;
+  STUDIO.tap('Enter');
+  if (!S.mSel) { mouseFocus('mod', mi); if (MODULES[mi] && MODULES[mi].slot) mouseFocus('sl', si); }
+};
+/* a potentiometer: drag up/down (or across), the wheel, each STEP px one notch.
+   down(e) runs first (focus, undo point); step(d, e, axis) does the notch. */
+STUDIO.dial = (node, { down, step, px = 6, axes = 'y', up }) => {
+  let on = false, x = 0, y = 0, ax = 0, ay = 0, wh = 0;
+  node.addEventListener('pointerdown', e => {
+    if (e.button !== 0) return;
+    e.preventDefault(); on = true; x = e.clientX; y = e.clientY; ax = ay = 0;
+    if (down) down(e);
+    try { node.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  node.addEventListener('pointermove', e => {
+    if (!on) return;
+    ay += y - e.clientY; ax += e.clientX - x; x = e.clientX; y = e.clientY;
+    if (axes.includes('y')) while (Math.abs(ay) >= px) { const d = ay > 0 ? 1 : -1; ay -= d * px; step(d, e, 'y'); }
+    if (axes.includes('x')) while (Math.abs(ax) >= px) { const d = ax > 0 ? 1 : -1; ax -= d * px; step(d, e, 'x'); }
+  });
+  const end = e => { if (!on) return; on = false; try { node.releasePointerCapture(e.pointerId); } catch (_) {} if (up) up(e); };
+  node.addEventListener('pointerup', end); node.addEventListener('pointercancel', end);
+  node.addEventListener('wheel', e => {
+    e.preventDefault();
+    if (down && !wh) down(e);
+    wh += e.deltaMode ? e.deltaY * 30 : e.deltaY;
+    while (Math.abs(wh) >= 30) { const d = wh < 0 ? 1 : -1; wh += d * 30; step(d, e, 'y'); }
+    clearTimeout(node._wt); node._wt = setTimeout(() => { wh = 0; }, 250);
+  }, { passive: false });
+};
+
+el.play.addEventListener('click', () => STUDIO.tap('Space', { key: ' ' }));
+/* REC is tab: press and hold records while held, a click is the tap that keeps
+   what you just played — the same two gestures as the key */
+el.rec.addEventListener('pointerdown', e => {
+  if (e.target.closest('#st-mode,#st-snap')) return;
+  e.preventDefault(); STUDIO.keyDown('Tab', { key: 'Tab' });
+  const up = () => { STUDIO.keyUp('Tab', { key: 'Tab' }); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
+  addEventListener('pointerup', up); addEventListener('pointercancel', up);
 });
+el.mode.addEventListener('click', () => STUDIO.global('KeyO'));
+el.snap.addEventListener('click', () => STUDIO.global('KeyQ'));
+/* the tempo is a dial: drag or wheel, ⇧ for tens */
+STUDIO.dial($('st-bpm'), { px: 4, step: (d, e) => { setBpm(Math.round(T.bpm) + d * (e.shiftKey ? 10 : 1)); flash('bpm ' + T.bpm); } });
 
 /* write a DOM string only when it changed: the whole point of the split */
 const last = new Map();

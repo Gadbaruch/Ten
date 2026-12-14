@@ -161,3 +161,17 @@ body.studio #screen{display:none}
 .dz-auto{flex:none;font:600 11px var(--mono);color:#C9B6FF}
 .dz-last{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:12px;color:#A99CD0}
 @media (max-width:1700px){.dz-a span{display:none}}
+
+/* ---- the mouse: everything that does something looks like it can be touched ---- */
+#st-bpm{cursor:ns-resize;touch-action:none;user-select:none;padding:4px 8px;margin:0 -8px;border-radius:8px}
+#st-bpm:hover{background:#11141A}
+#st-rec{cursor:pointer;user-select:none}
+#st-mode,#st-snap{cursor:pointer;padding:3px 6px;border-radius:6px}
+#st-mode:hover,#st-snap:hover{background:#1A1E27;color:var(--ink)}
+.sg-gf{cursor:move;touch-action:none}
+.sk{cursor:pointer;user-select:none;touch-action:none}
+.sk.k-mod,.sk.k-plain{cursor:default}
+.ss-rack,.ss-slot{cursor:pointer}
+.ss-rack:hover{background:#141821}
+.ss-d{cursor:ns-resize;touch-action:none;user-select:none}
+.ss-d:hover{background:#0F1218}

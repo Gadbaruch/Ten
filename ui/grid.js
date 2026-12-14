@@ -31,6 +31,16 @@ host.addEventListener('click', e => {
   document.dispatchEvent(new KeyboardEvent('keyup', { code, key: c.dataset.ch, bubbles: true }));
 });
 
+/* the foot is the fader AND the pan pot in one picture, as the old meter is:
+   drag up/down for level, across for pan, wheel for level — through the
+   engine's own meterNudge, one undo point per drag */
+for (const i of ORDER) {
+  if (i === 0) continue;
+  ST.dial(document.getElementById('gf' + i), { px: 4, axes: 'xy',
+    down: e => { if (e.type === 'pointerdown') pushUndo('mix'); },
+    step: (d, e, ax) => meterNudge(i, ax === 'y' ? d * (e.shiftKey ? 10 : 1) : 0, ax === 'x' ? d * (e.shiftKey ? 5 : 1) : 0) });
+}
+
 const pat = () => S.patterns && S.patterns[S.editPat];
 const lane = i => { const p = pat(); return p && p.lanes[i]; };
 const soloing = () => CHANS().some(i => lane(i) && lane(i).solo);
