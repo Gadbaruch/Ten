@@ -48,7 +48,7 @@ body.studio #screen{display:none}
 #st-strip{margin:18px 32px 0}
 #st-body{display:grid;grid-template-columns:330px minmax(0,1fr) 330px;gap:24px;padding:18px 32px 22px;min-height:0}
 #st-left,#st-right{display:flex;flex-direction:column;gap:16px;min-height:0}
-#st-center{display:grid;grid-template-rows:minmax(0,1fr) auto min(380px,42vh);gap:14px;min-height:0;min-width:0}
+#st-center{display:grid;grid-template-rows:minmax(0,1fr) min(380px,42vh);gap:14px;min-height:0;min-width:0}
 
 /* a smaller screen keeps the instrument and folds the wings away */
 @media (max-width:1280px){#st-body{grid-template-columns:minmax(0,1fr)}#st-left,#st-right{display:none}}
@@ -140,8 +140,17 @@ body.studio #screen{display:none}
 .ss-none{color:#3A404D;font-size:12px;align-self:center}
 
 /* ---- step 5: the dice bar (ui/dice.js) ---- */
-.st-dice{display:flex;align-items:center;gap:8px;min-width:0;overflow:hidden;padding:7px 10px;border-radius:14px;background:#0E0B15;box-shadow:inset 0 0 0 1px #A88BFF33;white-space:nowrap}
-.st-dice.auto{box-shadow:inset 0 0 0 1px #A88BFF99,0 0 22px #A88BFF22}
+.st-dice{position:relative;z-index:30}
+.dz-chip{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px 0 8px;border-radius:18px;border:0;cursor:pointer;background:#0E0B15;box-shadow:inset 0 0 0 1px #A88BFF33;color:#E2D8FF;font:600 12px var(--sans)}
+.dz-chip #dz-now{font-weight:500;color:#A99CD0}
+.dz-chip .st-cap{background:#1A1426;border-color:#3A2F55;color:#C9B6FF}
+.st-dice:hover .dz-chip,.st-dice:focus-within .dz-chip{background:#1A1426;box-shadow:inset 0 0 0 1px #A88BFF77}
+/* the full bar drops below the chip on hover; a 10px bridge keeps it open on the way down */
+.dz-pop{display:none;position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:10px;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:#0E0B15;box-shadow:inset 0 0 0 1px #A88BFF55,0 18px 48px #000C;white-space:nowrap}
+.dz-pop::before{content:'';position:absolute;left:0;right:0;top:-12px;height:12px}
+.st-dice:hover .dz-pop,.st-dice:focus-within .dz-pop{display:flex}
+.dz-pop .dz-last{max-width:260px}
+.st-dice.auto .dz-chip{box-shadow:inset 0 0 0 1px #A88BFF99,0 0 22px #A88BFF22}
 .dz-die{flex:none;display:flex;color:#C9B6FF;margin:0 4px}
 .dz-t{flex:none;display:flex;align-items:center;gap:8px;height:30px;padding:0 10px 0 12px;border-radius:9px;border:0;cursor:pointer;background:#1A1426;color:#E2D8FF;font:600 12px var(--sans)}
 .dz-t:hover{background:#251C38}
@@ -160,7 +169,7 @@ body.studio #screen{display:none}
 .dz-a.off{opacity:.35}
 .dz-auto{flex:none;font:600 11px var(--mono);color:#C9B6FF}
 .dz-last{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:12px;color:#A99CD0}
-@media (max-width:1700px){.dz-a span{display:none}}
+
 
 /* ---- the mouse: everything that does something looks like it can be touched ---- */
 #st-bpm{cursor:ns-resize;touch-action:none;user-select:none;padding:4px 8px;margin:0 -8px;border-radius:8px}

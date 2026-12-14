@@ -1,6 +1,8 @@
 "use strict";
 /* =====================================================================
-   TEN · Studio — step 5: the dice bar, right above the keyboard.
+   TEN · Studio — step 5: the dice, in the top bar. Collapsed it is one chip
+   (die · what `/` hits now); hover opens the full bar under it. A click on
+   the chip itself is the Vary throw, the same as pressing `/`.
    It says, at every moment, what `/` will do if you press it now: which
    way it throws and what it is aimed at. The aim comes from the same place
    rollKey() reads it — the scope you are holding (`\` sound, ⌃n notes,
@@ -15,18 +17,18 @@
    ===================================================================== */
 (function(){
 const ST = window.STUDIO, put = ST.put;
-const center = document.getElementById('st-center');
 const host = document.createElement('section');
 host.id = 'st-dice'; host.setAttribute('aria-label', 'Dice');
 const DIE = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="currentColor"/><circle cx="16" cy="16" r="1.8" fill="currentColor"/><circle cx="16" cy="8" r="1.8" fill="currentColor"/><circle cx="8" cy="16" r="1.8" fill="currentColor"/></svg>';
 const THROWS = [['var', 'Vary', '/'], ['fresh', 'New', 'R⇧ /'], ['wild', 'Wild', '⇧⌥ /']];
 const AIMS = [['beat', 'Beat', 'layer 0'], ['notes', 'Notes', '⌃n'], ['sound', 'Sound', '\\'], ['vel', 'Feel', '⌃v'], ['slot', 'Slot', '⌃/ in a rack'], ['song', 'Song', '/ in settings']];
-host.innerHTML = `<span class="dz-die" id="dz-die">${DIE}</span>`
+host.innerHTML = `<button type="button" class="dz-chip" id="dz-chip" title="dice — click to vary, hover for more"><span class="dz-die" id="dz-die">${DIE}</span><b>Dice</b><span id="dz-now"></span><span class="st-cap">/</span></button>`
+  + `<div class="dz-pop">`
   + THROWS.map(([m, n, k]) => `<button type="button" class="dz-t" id="dz-t-${m}" data-mode="${m}"><b>${n}</b><span class="st-cap">${k}</span></button>`).join('')
   + `<span class="dz-sep"></span><span class="dz-at">at</span>`
   + AIMS.map(([a, n, k]) => `<button type="button" class="dz-a" id="dz-a-${a}" data-aim="${a}" title="${k}"><b>${n}</b><span>${k}</span></button>`).join('')
-  + `<span class="dz-sep"></span><span class="dz-auto" id="dz-auto"></span><span class="dz-last" id="dz-last"></span>`;
-center.insertBefore(host, document.getElementById('st-keys'));
+  + `<span class="dz-sep"></span><span class="dz-auto" id="dz-auto"></span><span class="dz-last" id="dz-last"></span></div>`;
+document.getElementById('st-top').insertBefore(host, document.getElementById('st-rec'));
 
 /* what the key would aim at right now — rollKey's own rule, read not copied
    loosely: a held scope wins, then the layer decides */
@@ -42,10 +44,10 @@ const aimNow = () => pick || keyAim();
 const usable = a => a === 'slot' ? S.layer >= 2 && !S.mSel : a === 'beat' ? S.layer === 0 || pick === 'beat' : true;
 
 host.addEventListener('click', e => {
-  const a = e.target.closest('.dz-a'), t = e.target.closest('.dz-t');
+  const a = e.target.closest('.dz-a'), t = e.target.closest('.dz-t') || e.target.closest('.dz-chip');
   if (a) { pick = pick === a.dataset.aim ? null : a.dataset.aim; ST.moved(); return; }
   if (!t) return;
-  const mode = t.dataset.mode, aim = aimNow();
+  const mode = t.dataset.mode || 'var', aim = aimNow();
   if (aim === 'slot') { if (S.layer >= 2) rollSlot(); else flash('slot dice: go into a rack first (return)'); }
   else if (aim === 'song') { pushUndo('song gen'); genSong(mode === 'wild'); }
   else roll(mode, aim === 'beat' ? null : aim);
@@ -65,6 +67,7 @@ ST.texts.push(() => {
     if (/^[~☆⚡⟳]|roll|generated|variations/.test(flashMsg)) { lastRoll = flashMsg; rolled = performance.now(); }
   }
   put(document.getElementById('dz-last'), lastRoll);
+  put(document.getElementById('dz-now'), AIMS.find(x => x[0] === now)[1]);
   put(document.getElementById('dz-auto'), AUTORND.on ? '⟳ every loop · ch ' + AUTORND.ch + ' · ' + AUTORND.scope : '');
   put(host, 'st-dice' + (AUTORND.on ? ' auto' : ''), 'class');
 });

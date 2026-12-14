@@ -38,6 +38,18 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## DICE MOVED TO THE TOP BAR, COLLAPSED (2026-12-14)
+Gad: the dice bar was too big and in the wrong place. It is now one chip in the
+top bar, just left of REC: die · Dice · what `/` hits now · `/`. Hover (or
+focus) opens the full bar under it. A click on the chip is the Vary throw.
+The centre column lost the dice row, so the grid gets that height back.
+Measured on 3032: the chip click rolled ch 4's notes (the lane changed). The
+panel is hidden until hover, and a hover shows it below the chip.
+Also: a drag on a channel foot no longer selects that channel when it ends.
+Measured: ch 3 lvl 0.35→0.42 from a 20px drag, curPreset unchanged.
+Gad said vol/pan "felt better last turn". The foot's DRAWING has not changed
+since step 2; the mouse drag was the only change. Asked him what is off.
+
 ## PARKED — MULTIPLAYER (Gad, 2026-12-14: "for later", not on the build order)
 
 Each player plays one channel, others listen. Design talked through, NOTHING

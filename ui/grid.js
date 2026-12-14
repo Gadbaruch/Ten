@@ -24,7 +24,9 @@ host.innerHTML = ORDER.map(i => `
   </div>`).join('');
 
 /* the mouse picks a channel by pressing its digit, through the real handler */
+let footDragged = false;        // a drag on a foot is a mix move, not a channel pick
 host.addEventListener('click', e => {
+  if (footDragged && e.target.closest('.sg-gf')) { footDragged = false; return; }
   const c = e.target.closest('.sg-gc'); if (!c) return;
   const code = 'Digit' + c.dataset.ch;
   document.dispatchEvent(new KeyboardEvent('keydown', { code, key: c.dataset.ch, bubbles: true }));
@@ -37,8 +39,8 @@ host.addEventListener('click', e => {
 for (const i of ORDER) {
   if (i === 0) continue;
   ST.dial(document.getElementById('gf' + i), { px: 4, axes: 'xy',
-    down: e => { if (e.type === 'pointerdown') pushUndo('mix'); },
-    step: (d, e, ax) => meterNudge(i, ax === 'y' ? d * (e.shiftKey ? 10 : 1) : 0, ax === 'x' ? d * (e.shiftKey ? 5 : 1) : 0) });
+    down: e => { if (e.type === 'pointerdown') { footDragged = false; pushUndo('mix'); } },
+    step: (d, e, ax) => (footDragged = true, meterNudge(i, ax === 'y' ? d * (e.shiftKey ? 10 : 1) : 0, ax === 'x' ? d * (e.shiftKey ? 5 : 1) : 0)) });
 }
 
 const pat = () => S.patterns && S.patterns[S.editPat];
