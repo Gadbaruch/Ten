@@ -2,8 +2,9 @@
 /* =====================================================================
    TEN · Studio — step 6: the side panels.
      left   PRESETS  the library for the focused channel's category
-            SETTINGS the engine's own SETTINGS rows, by section
-     right  CLIPS    a launcher: channels down, letters across
+            SOUND    the channel's PRST rack (built by ui/strip.js)
+     right  CHANNEL  this channel, live (drawn by ui/strip.js)
+            CLIPS    a launcher: channels down, letters across
             SCENES   desk-wide snapshots
             SCOPE    the master, as a spectrum and a trace
    The mouse presses the engine's own buttons, the same functions the keys
@@ -21,10 +22,14 @@ const panel = (n, id, title, extra) => {
   return $(id + '-b');
 };
 const pB = panel(0, 'sp-pre', 'Presets', '<button type="button" class="sp-btn" id="sp-save" title="save this sound to the library">save</button>');
-const sB = panel(1, 'sp-set', 'Settings');
-const cB = panel(2, 'sp-clip', 'Clips');
-const nB = panel(3, 'sp-scn', 'Scenes');
-const vB = panel(4, 'sp-viz', 'Master');
+/* the left's second panel is the channel's PRST rack, and the right's first
+   is the channel scope: both are the strip's, built in ui/strip.js into
+   #sp-prst-b / #sp-chs-b. Settings left this column for the top bar's tab. */
+panel(1, 'sp-prst', 'Sound');
+panel(2, 'sp-chs', 'Channel');
+const cB = panel(3, 'sp-clip', 'Clips');
+const nB = panel(4, 'sp-scn', 'Scenes');
+const vB = panel(5, 'sp-viz', 'Master');
 const ch = () => S.curPreset;
 const L = k => CLIPKEYS[k].toUpperCase();
 
@@ -52,43 +57,6 @@ ST.texts.push(() => {
     if (el && put(el, 'sp-row sp-pr' + (en.name === name ? ' on' : ''), 'class') && en.name === name) el.scrollIntoView({ block: 'nearest' });
   });
   pB.style.setProperty('--hue', HUE[ch()] || '#8CF0D2');
-});
-
-/* ---------------- SETTINGS ---------------- */
-/* the rows are the engine's own: v() shows, a(d) steps — exactly what ↑↓ on
-   the settings layer calls, then saveCfg as it does. A row showing a word is
-   stepped by a click (⇧-click back); a row showing a number is a dial. */
-let sect = SETSECT[0], setSig = '';
-const sH = sB.parentNode.querySelector('.sp-h');
-sH.insertAdjacentHTML('beforeend', '<span class="sp-tabs">' + SETSECT.map(g => `<button type="button" class="sp-tab" data-g="${g}" id="sp-tab-${g}">${g}</button>`).join('') + '</span>');
-sH.addEventListener('click', e => { const t = e.target.closest('.sp-tab'); if (t) { sect = t.dataset.g; ST.moved(); } });
-const isWord = row => { try { return !isFinite(parseFloat(String(row.v()))); } catch (_) { return true; } };
-/* a row whose a() takes no direction is an ACTION (check for an update, free
-   stuck voices, copy the patch, measure the mic) — a button you press once.
-   'build' and 'stuck' SHOW numbers, so they were drawn as dials and every
-   notch of a drag ran the action again. */
-const isAct = row => typeof row.a === 'function' && row.a.length === 0;
-const kindOf = row => isAct(row) ? 'act' : isWord(row) ? 'word' : 'num';
-const stepRow = (row, d) => { try { row.a(d); saveCfg(); } catch (e) { console.error('setting', row.n, e); } };
-function buildSettings(rows) {
-  ST.forget('sp-sv');
-  sB.innerHTML = rows.map(row => {
-    const i = SETTINGS.indexOf(row);
-    return `<div class="sp-row sp-set ${kindOf(row)}" data-i="${i}"><span class="sp-name">${esc(row.n)}</span><span class="sp-v" id="sp-sv${i}"></span></div>`;
-  }).join('');
-  for (const r of sB.querySelectorAll('.sp-set')) {
-    const row = SETTINGS[+r.dataset.i];
-    if (r.classList.contains('act')) r.addEventListener('click', () => stepRow(row, 1));
-    else if (r.classList.contains('num')) ST.dial(r, { px: 6, step: d => stepRow(row, d) });
-    else r.addEventListener('click', e => stepRow(row, e.shiftKey ? -1 : 1));
-  }
-}
-ST.texts.push(() => {
-  const rows = setVis().filter(x => (x.g || SETSECT[0]) === sect);
-  const sig = sect + ':' + rows.map(x => x.n).join('|');
-  if (sig !== setSig) { setSig = sig; buildSettings(rows); }
-  for (const row of rows) { let v = ''; try { v = row.v(); } catch (_) {} put($('sp-sv' + SETTINGS.indexOf(row)), String(v)); }
-  for (const g of SETSECT) put($('sp-tab-' + g), 'sp-tab' + (g === sect ? ' on' : ''), 'class');
 });
 
 /* ---------------- CLIPS ---------------- */

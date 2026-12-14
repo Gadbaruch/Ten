@@ -7138,7 +7138,13 @@ async function probeStrip() {
   if (!ST || !ST.stripView) return { cols: [], rows: [], err: 'no studio strip (load ?ui=studio)' };
   const TYPES = num(P.types, 0) !== 0, ONLY = str(P.rack, '');
   const sync = () => ST.each(ST.texts);
-  const V = () => ST.stripView();
+  /* the strip is CARDS now: one per slot. The pane walks the card CK. */
+  let CK = '';
+  const cards = () => { const m = ST.stripView(); return [m.prst].concat(...m.groups.map(g => g.cards)).filter(Boolean); };
+  const cardOf = () => cards().find(c => c.key === CK) || { dials: [], foc: -1 };
+  const V = () => { const c = cardOf(); return { dials: c.dials, foc: c.on ? c.foc : -1 }; };
+  const D = k => $('ss-' + CK + '-d' + k);
+  const face = key => { const t = $('ss-' + key + '-t'); click(t); sync(); };
   const $ = id => document.getElementById(id);
   const click = el => el && el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
   const wheel = (el, dy) => el && el.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, bubbles: true, cancelable: true }));
@@ -7161,7 +7167,7 @@ async function probeStrip() {
     /* couplings the ENGINE makes on purpose: choosing wave none silences the
        op (and turning it up picks a wave), the route stepper shows another
        route's dest/amt, a type or preset loads a patch */
-    const lb = v.dials[k] && v.dials[k].lbl, COUP = { wave: ['level'], level: ['wave'], route: ['dest', 'amt'], type: ['*'], prst: ['*'], kit: ['*'], model: ['*'], engine: ['*'], sync: ['pitch', 'speed'], speed: ['pitch'], pitch: ['speed'], glide: ['*'] };
+    const lb = v.dials[k] && v.dials[k].lbl, COUP = { wave: ['level'], level: ['wave'], route: ['dest', 'amt'], type: ['*'], prst: ['*'], kit: ['*'], model: ['*'], engine: ['*'], pad: ['*'], sound: ['*'], sync: ['pitch', 'speed'], speed: ['pitch'], pitch: ['speed'], glide: ['*'] };
     const ok = COUP[lb] || [];
     if (others.length && !ok.includes('*')) { const real = others.filter(o => !ok.includes(o)); if (real.length) return bad(name, kind, 'WRONG PARAM', 'also moved ' + real.join(',')), false; }
     if (false) return bad(name, kind, 'WRONG PARAM', 'also moved ' + others.join(',')), false;
@@ -7177,7 +7183,7 @@ async function probeStrip() {
     for (let k = 0; k < v.dials.length; k++) {
       sync(); v = V();
       const d = v.dials[k]; if (!d) break;
-      const el = $('ss-d' + k); const name = where + ' ' + d.lbl;
+      const el = D(k); const name = where + ' ' + d.lbl;
       window.__stripAt = name + ' · ' + JSON.stringify(S.mSel ? S.master[S.mSlot | 0] : null); await sleep(0);
       if (performance.now() > DEAD) throw new Error('out of time at ' + name);
       if (!el) { bad(name, '?', 'NO CONTROL', 'ss-d' + k + ' missing'); continue; }
@@ -7227,10 +7233,10 @@ async function probeStrip() {
           const c00 = ctx(), b00 = raws(); L0 = labs();
           click(b); const r = judge(name + '=' + b.textContent, kind, k, b00, c00, +b.dataset.o);
           if (r === 'reshaped') continue; if (r !== true) { ok = false; break; }
-          sync(); const lit = [...$('ss-d' + k).querySelectorAll('[data-o]')].filter(x => x.classList.contains('on')).map(x => x.dataset.o);
+          sync(); const lit = [...D(k).querySelectorAll('[data-o]')].filter(x => x.classList.contains('on')).map(x => x.dataset.o);
           if (lit.length !== 1 || +lit[0] !== +b.dataset.o) { bad(name + '=' + b.textContent, kind, 'NOT LIT', 'lit ' + lit.join(',')); ok = false; break; }
         }
-        const back0 = $('ss-d' + k) && $('ss-d' + k).querySelector('[data-o="' + Math.round(was) + '"]'); click(back0); sync();
+        const back0 = D(k) && D(k).querySelector('[data-o="' + Math.round(was) + '"]'); click(back0); sync();
         if (!same(Math.round(raws()[k]), Math.round(was))) bad(name, kind, 'NO WAY BACK', was + ' → ' + raws()[k]); else if (ok) tally.ok++;
         continue;
       }
@@ -7247,7 +7253,7 @@ async function probeStrip() {
         click(pill);                               // close it; each pick reopens it
         for (const o of picks) {
           const c00 = ctx(), b00 = raws(); L0 = labs();
-          const el2 = $('ss-d' + k); const p2 = el2 && el2.querySelector('.ss-pill'); click(p2);
+          const el2 = D(k); const p2 = el2 && el2.querySelector('.ss-pill'); click(p2);
           const btn = $('ss-menu') && $('ss-menu').querySelector('[data-o="' + o + '"]');
           if (!btn) { bad(name + '=' + o, kind, 'NO OPTION', ''); ok = false; break; }
           const lab = btn.textContent; click(btn);
@@ -7259,14 +7265,14 @@ async function probeStrip() {
           else { const r = judge(name + '=' + lab, kind, k, b00, c00, o); if (r !== true && r !== 'reshaped') ok = false; }
         }
         /* back to where it was, through the menu */
-        const el3 = $('ss-d' + k); const p3 = el3 && el3.querySelector('.ss-pill'); click(p3);
+        const el3 = D(k); const p3 = el3 && el3.querySelector('.ss-pill'); click(p3);
         const bk = $('ss-menu') && $('ss-menu').querySelector('[data-o="' + Math.round(was) + '"]'); click(bk); sync();
-        if ($('ss-menu')) click($('ss-d' + k).querySelector('.ss-pill'));
+        if ($('ss-menu')) click(D(k).querySelector('.ss-pill'));
         if (!same(Math.round(V().dials[k] ? V().dials[k].raw : NaN), Math.round(was))) bad(name, kind, 'NO WAY BACK', was + ' → ' + (V().dials[k] && V().dials[k].raw));
         /* the wheel walks it a notch without opening it */
-        else if (!isType) { const b00 = raws(), c00 = ctx(); L0 = labs(); wheel($('ss-d' + k), -40); const r = judge(name + ' wheel', kind, k, b00, c00, 'change');
-          if (r === 'dead') { wheel($('ss-d' + k), 40); wheel($('ss-d' + k), 40); const r2 = judge(name + ' wheel', kind, k, b00, c00, 'change'); if (r2 === 'dead') bad(name + ' wheel', kind, 'DEAD', 'wheel moved nothing'); else wheel($('ss-d' + k), -40); }
-          else wheel($('ss-d' + k), 40);
+        else if (!isType) { const b00 = raws(), c00 = ctx(); L0 = labs(); wheel(D(k), -40); const r = judge(name + ' wheel', kind, k, b00, c00, 'change');
+          if (r === 'dead') { wheel(D(k), 40); wheel(D(k), 40); const r2 = judge(name + ' wheel', kind, k, b00, c00, 'change'); if (r2 === 'dead') bad(name + ' wheel', kind, 'DEAD', 'wheel moved nothing'); else wheel(D(k), -40); }
+          else wheel(D(k), 40);
           sync(); if (!same(Math.round(raws()[k]), Math.round(was))) bad(name + ' wheel', kind, 'NO WAY BACK', was + ' → ' + raws()[k]); }
         if (ok) tally.ok++;
         continue;
@@ -7280,12 +7286,12 @@ async function probeStrip() {
     try {
       ST.enter(); mouseFocus('mst0', 0); sync();
       if (!S.mSel) return { cols: [], rows: [], err: 'could not open the master' };
-      const rk = V().racks[0], slots = rk.slots.map(x => x.i);
-      for (let j = 0; j < slots.length; j++) {
-        if (P.slot !== undefined && slots[j] !== num(P.slot, -1)) continue;
-        click($('ss-s0_' + j)); sync();
-        if ((S.mSlot | 0) !== slots[j]) { bad('MASTER slot ' + slots[j], 'chip', 'NOT SELECTED', 'mSlot ' + S.mSlot); continue; }
-        await pane('MASTER/' + slots[j], 0);
+      const keys = cards().map(c => [c.key, c.si]);
+      for (const [key, si] of keys) {
+        if (P.slot !== undefined && si !== num(P.slot, -1)) continue;
+        face(key);
+        if ((S.mSlot | 0) !== si) { bad('MASTER slot ' + si, 'card', 'NOT SELECTED', 'mSlot ' + S.mSlot); continue; }
+        CK = key; await pane('MASTER/' + si, 0);
       }
     } finally {
       S.master.length = 0; ms.forEach(x => S.master.push(x));
@@ -7298,36 +7304,36 @@ async function probeStrip() {
   try {
     mouseFocus('ch', CH); sync();
     for (let n = 0; n < 3 && S.layer >= 2; n++) { ST.tap('Escape'); sync(); }
-    /* from the grid, with the strip closed: a click on a rack must open the
-       channel AT that rack, not on PRST */
+    /* from the grid, with the strip closed: a click on a FILT card must open
+       the channel AT that rack, not on PRST */
     if (S.layer < 2) {
-      const rs = V().racks, ri = rs.findIndex(r => r.id === 'flt');
-      if (ri >= 0) { click($('ss-r' + ri).querySelector('.ss-rn')); sync();
-        if (S.layer < 2 || S.editSnd !== CH || S.curMod !== rs[ri].mi) bad('closed → FILT', 'rack', 'NOT OPENED', 'layer ' + S.layer + ' editSnd ' + S.editSnd + ' curMod ' + S.curMod + ' want ' + rs[ri].mi); else tally.ok++; }
+      const fc = cards().find(c => c.rid === 'flt');
+      if (fc) { face(fc.key);
+        if (S.layer < 2 || S.editSnd !== CH || S.curMod !== fc.mi) bad('closed → FILT', 'card', 'NOT OPENED', 'layer ' + S.layer + ' editSnd ' + S.editSnd + ' curMod ' + S.curMod + ' want ' + fc.mi); else tally.ok++; }
     } else notes.push('could not leave the sound layer to test the closed strip');
     ST.enter(); sync();
     if (S.editSnd !== CH || S.layer < 2) return { cols: [], rows: [], err: 'could not open ch ' + CH + ' (editSnd ' + S.editSnd + ', layer ' + S.layer + ')' };
-    const racks = V().racks;
-    for (let i = 0; i < racks.length; i++) {
-      const r0 = V().racks[i]; if (!r0 || (ONLY && r0.id !== ONLY)) continue;
-      click($('ss-r' + i).querySelector('.ss-rn')); sync();
-      click($('ss-r' + i).querySelector('.ss-rn')); sync();
-      if (V().needPad) {                           // a kit, no pad yet: the pads stand in for the rack
-        const pb = document.querySelector('.ss-pads [data-pad="4"]');
-        if (!pb) bad(r0.name, 'pads', 'NO PADS', 'kit with no pad, and no pad buttons');
-        else { click(pb); sync(); if (S.prepFocus == null || pcOf(S.prepFocus) !== 4) bad(r0.name + ' pad E', 'pads', 'NOT PICKED', 'prepFocus ' + S.prepFocus); else tally.ok++; }
-        click($('ss-r' + i).querySelector('.ss-rn')); sync();
-      }
-      const rk = V().racks[i];
-      if (!rk.on) { bad(r0.name, 'rack', 'NOT OPENED', 'click on the rack name did not open it (curMod ' + S.curMod + ')'); continue; }
-      if (!MODULES[rk.mi].slot) { await pane(rk.name, 0); continue; }
-      if (!rk.slots.length) { await pane(rk.name, 0); continue; }
-      const slots = rk.slots.map(x => x.i);
-      for (let j = 0; j < slots.length; j++) {
-        const chip = $('ss-s' + i + '_' + j); click(chip); sync();
-        if (S.curSlot !== slots[j]) { bad(rk.name + ' slot ' + slots[j], 'chip', 'NOT SELECTED', 'curSlot ' + S.curSlot); continue; }
-        await pane(rk.name + '/' + slots[j], 0);
-      }
+    /* a kit with no pad: the pads card picks one, then every rack has cards */
+    const pc = cards().find(c => c.pads);
+    if (pc) {
+      const pb = document.querySelector('.ss-pads [data-pad="4"]');
+      if (!pb) bad('pads', 'pads', 'NO PADS', 'kit with no pad, and no pad buttons');
+      else { click(pb); sync(); if (S.prepFocus == null || pcOf(S.prepFocus) !== 4) bad('pad E', 'pads', 'NOT PICKED', 'prepFocus ' + S.prepFocus); else tally.ok++; }
+    }
+    /* rack by rack, reading each rack's cards AT ITS TURN: walking one rack's
+       types can reshape another (an op's wave none drops the mods aimed at it) */
+    const rids = [...new Set(cards().map(c => c.rid))];
+    const list = [];
+    for (const rid of rids) list.push(rid);
+    const at = rid => cards().filter(c => c.rid === rid && !c.pads).map(c => ({ key: c.key, mi: c.mi, si: c.si, name: (MODULES[c.mi] || {}).name + (c.si >= 0 ? '/' + c.si : '') }));
+    const seen = {};
+    for (const rid of list) for (let q = 0; q < 16; q++) {
+      if (ONLY && rid !== ONLY) break;
+      const c = at(rid).find(x => !seen[x.key]); if (!c) break;
+      seen[c.key] = 1;
+      face(c.key);
+      if (S.curMod !== c.mi || (c.si >= 0 && S.curSlot !== c.si)) { bad(c.name, 'card', 'NOT SELECTED', 'curMod ' + S.curMod + ' curSlot ' + S.curSlot); continue; }
+      CK = c.key; await pane(c.name, 0);
     }
   } finally {
     unstash(CH, st); S.prepFocus = pf0; sync();
@@ -7422,24 +7428,30 @@ async function probeUi() {
         unstash(CH, st); sync();
       } else rows.push({ k: 'presets', res: 'SKIP', note: list.length + ' presets for this category' }); }
 
-    /* ---- settings panel ---- */
-    { const tabs = [...document.querySelectorAll('.sp-tab')];
-      if (tabs.length > 1) { click(tabs[1]); sync(); row('settings: a section tab shows its rows', tabs[1].classList.contains('on'), 'tab ' + tabs[1].dataset.g); }
-      for (const t of tabs) {
-        click(t); sync();
-        for (const r of [...document.querySelectorAll('#sp-set-b .sp-set')]) {
-          const R = SETTINGS[+r.dataset.i]; if (!R) continue;
-          if (/^(reset|clear|wipe|factory|panic|load|import|export|new)/i.test(R.n)) continue;
-          const v0 = String(R.v());
-          if (r.classList.contains('act')) { okN++; continue; }      // a button: pressing it runs the action, nothing to read back
-          if (/^(mic dev|midi in|hid|mic trim)$/.test(R.n)) continue;   // hardware this browser has not got
-          if (r.classList.contains('num')) { wheel(r, -30); sync(); const v1 = String(R.v()); wheel(r, 30); sync(); const v2 = String(R.v());
-            if (v1 === v0) { wheel(r, 30); sync(); const v3 = String(R.v()); wheel(r, -30); sync(); row('setting ' + R.n + ' (dial)', v3 !== v0, 'neither way moved ' + v0); }
-            else row('setting ' + R.n + ' (dial) and back', v2 === v0, v0 + '→' + v1 + '→' + v2); }
-          else { click(r); sync(); const v1 = String(R.v()); click(r, { shiftKey: true }); sync(); const v2 = String(R.v());
-            row('setting ' + R.n + ' (click, ⇧click back)', v1 !== v0 && v2 === v0, v0 + '→' + v1 + '→' + v2); }
-        }
-      }
+    /* ---- the strip as cards: + opens a slot, × takes one out (and undo
+       puts it back), the side panels hold PRST and the channel scope ---- */
+    { const st2 = stash(CH);
+      try {
+        mouseFocus('ch', CH); ST.enter(); sync();
+        const v = ST.stripView(), g = v.groups.find(x => x.key === 'osc') || v.groups.find(x => x.add);
+        const gi = v.groups.indexOf(g), n0 = g.cards.length, ops0 = JSON.stringify(modHolder(S.presets[CH], g.key)[g.key]);
+        click(document.querySelector('.sg-add[data-g="' + gi + '"]')); sync();
+        const g1 = ST.stripView().groups[gi];
+        row('strip: + on ' + g.key + ' opens a slot and lands on it', g1.cards.length === n0 + 1 && g1.cards[g1.cards.length - 1].on, n0 + ' → ' + g1.cards.length + ' cards, on ' + (g1.cards.find(c => c.on) || {}).title);
+        unstash(CH, st2); sync();
+        const g2 = ST.stripView().groups[gi], victim = g2.cards.find(c => c.rm);
+        if (victim) {
+          const nU = UNDO.stack.length;
+          click(document.querySelector('#ss-' + victim.key + '-c .sc-x')); sync();
+          const after = JSON.stringify(modHolder(S.presets[CH], g.key)[g.key]);
+          row('strip: × on ' + victim.key + ' takes it out, one undo point', after !== ops0 && UNDO.stack.length === nU + 1, 'stack ' + nU + '→' + UNDO.stack.length);
+        } else rows.push({ k: 'strip ×', res: 'SKIP', note: 'no removable card' });
+        const ph = document.getElementById('sp-prst-b'), side = !!(ph && ph.offsetParent);
+        row('PRST is reachable (' + (side ? 'left panel' : 'front of the strip') + ')', !!document.getElementById('ss-p-c'), side ? 'in #sp-prst-b' : 'in the strip');
+        row('channel scope panel is there', !!document.getElementById('sp-chs-b') && !document.getElementById('sp-set'), '');
+        const cl = document.getElementById('ss-cells');
+        if (cl.scrollWidth > cl.clientWidth) { cl.scrollLeft = 0; wheel(cl, 120); row('strip: the wheel scrolls sideways', cl.scrollLeft > 0, 'scrollLeft ' + cl.scrollLeft); cl.scrollLeft = 0; }
+      } finally { unstash(CH, st2); sync(); }
       try { Object.assign(CFG, JSON.parse(cfg0)); saveCfg(); } catch (_) {} }
 
     /* ---- clips & scenes ---- */

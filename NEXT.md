@@ -38,6 +38,79 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## THE STRIP AS CARDS — nothing folds, + and × on every rack (2026-12-14)
+
+Gad: "i dont like that things collapse and expand, and move so much, and we
+need clear way to add/remove shuffle slots. ideally you would see everything
+that is active open and touchable, and if there are more stuff can do side
+scrolling." Approved plan, "keep clips and scenes under the visualizer".
+
+- **ui/strip.js rewritten.** Every rack is a GROUP (name down its side), one
+  CARD per active slot plus the cursor's own slot even if empty, and a dashed
+  `+` at the end of every slot rack. Every card shows its picture (the drag
+  editor, where it has one) and ALL its controls, always; a `×` in its corner.
+  A card's size is a function of its params, never of the cursor — the cursor
+  only LIGHTS a card, and when the keyboard walks to a card off-screen the
+  strip scrolls it into view (only when the lit card CHANGES, so a scroll you
+  made by hand is left alone).
+- `+` = focus that rack, put the cursor on its LAST card, `addSlotHere()` —
+  the key's own function and undo point. An osc op arrives as an audible sine
+  (openSlotHere sets amt 1 on purpose), other racks arrive empty with their
+  type menu. `×` = focus the card, `removeSlotHere()`.
+- A control on any card first moves the engine's cursor to that card
+  (mouseFocus mod → sl, or msl on the master), then focuses and bumps as before.
+- Wheel over a non-control part of the strip scrolls it sideways; a dial's own
+  wheel still turns the dial (it claims the event first).
+- **PRST moved to the left column** as the "Sound" panel (`#sp-prst-b`), same
+  controls. **The left Settings panel is gone** — the top bar's Settings tab
+  already opens the settings page. **At ≤1280 the side columns are hidden**, so
+  there PRST rides as the FIRST group of the strip instead (checked by
+  `offsetParent`, part of the build signature, so resizing swaps it).
+- **The channel scope moved to the top of the right column** ("Channel",
+  `#sp-chs-b`, peak dB in its header); Clips and Scenes below it; the Master
+  visualizer kept, smaller.
+- Strip row grew: `clamp(252px,29vh,276px)` (was 140–216). Below 252 the
+  dials' arcs overlap their labels — that is the floor.
+
+Evidence (3032): strip probe `types=1` — ch 1 Synth 543 ok / 0 wrong (1920),
+Kit (setEngine kit, nopad) 632 ok / 0 wrong after whitelisting PRST pad/sound,
+Procedural 154 ok / 0, Audio 476 ok / 4 (the known couplings: glide resume,
+speed rounding, start/length move pitch). Master slot 0 78 ok, slot 1 119 ok,
+0 wrong. ui probe 29 ok / 0 wrong at 1280 AND 1920 — new rows: + opens and
+lands on the new card, × removes with one undo point, PRST reachable, scope
+panel present, the wheel scrolls the strip. Filter picture drag: 20 → 599 Hz.
+
+Probe changes: the strip probe walks CARDS (`ss-<key>-d<k>`), rack by rack
+reading each rack's cards AT ITS TURN — walking OSC's types reshapes the MOD
+rack (mods aimed at an op that went silent), so a list taken up front had
+cards vanish under it. `tools/probe.sh` plain mode used
+`mktemp …XXXXXX.js`, which macOS does not substitute: the first run made a
+literal file and every later run failed to write its args and ran on
+DEFAULTS. Also zsh does not word-split `$a` — pass probe args unquoted-literal.
+
+Not done: drag-to-REORDER slots (needs an engine function; "shuffle" may have
+meant this — ask). The Master page's own FX chain still has the old look.
+
+### QA — the card strip
+1. **+ on each rack** (OSC, FILT, MOD, FX, PLAY): click the dashed + → a new
+   card appears at the END of that rack and is lit; OSC's is a sine you hear,
+   the others are empty with a type to pick. Bug looked like: + adds after the
+   first slot, or nothing lit. Measured on OSC only.
+2. **× on a card**: it goes, the rest close up, ⌘Z brings it back. Measured
+   (one undo point); undo not clicked by hand.
+3. **Keyboard walk off-screen**: open a channel at 1280, arrow to PLAY/VOX →
+   the strip slides so the lit card is visible. NOT MEASURED.
+4. **Hand scroll stays put**: scroll the strip, then turn a dial on a visible
+   card → it must not jump back. NOT MEASURED.
+5. **PRST**: at 1920 it is the "Sound" panel bottom-left; at 1280 it is the
+   first group of the strip. Engine/type/prst steppers work from both.
+6. **Channel scope** top right shows the channel you are on (the master when
+   the master is open), with its peak in the header. NOT MEASURED live.
+7. **Nothing resizes when focus moves**: click around cards → no card changes
+   width. Measured only as "the build signature ignores focus".
+8. **Kit**: a kit with no pad shows the 12 pads in OSC; click one → every
+   rack fills in for that pad.
+
 ## THE SWEEP — every control clicked, the engine asked (2026-12-14)
 
 Gad: "im discovering many many bugs … buttons not doing what they supposed to".

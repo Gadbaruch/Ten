@@ -12,7 +12,7 @@
 }
 body.studio{margin:0;background:var(--void);color:var(--ink);font-family:var(--sans);overflow:hidden}
 body.studio #screen{display:none}
-#st{position:fixed;inset:0;display:grid;grid-template-rows:60px clamp(140px,20vh,216px) minmax(0,1fr);background:var(--void)}
+#st{position:fixed;inset:0;display:grid;grid-template-rows:60px clamp(252px,29vh,276px) minmax(0,1fr);background:var(--void)}
 #st-fx{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:2}
 .st-mono{font-family:var(--mono)}
 .st-cap{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:20px;padding:0 5px;box-sizing:border-box;border-radius:5px;background:var(--raised);border:1px solid var(--hair2);border-bottom-width:2px;font:500 10px var(--mono);color:#D7DBE5}
@@ -107,71 +107,6 @@ body.studio #screen{display:none}
 /* latched: still sounding after the finger left */
 .sk.held{box-shadow:inset 0 0 0 2px #4FD8F0}
 
-/* ---- step 4: the channel strip (ui/strip.js) ---- */
-#st-strip{--hue:#8CF0D2;margin:16px 32px 0;display:grid;grid-template-columns:230px minmax(0,1fr) 220px;min-height:0;min-width:0;border-radius:18px;overflow:hidden;
-  background:#0A0D11;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 22%,#151820)}
-#st-strip.closed{box-shadow:inset 0 0 0 1px #151820}
-/* the identity column: who, what is in your hands, how to move */
-.ss-id{display:flex;flex-direction:column;justify-content:space-between;gap:8px;padding:14px 18px;min-width:0;background:color-mix(in srgb,var(--hue) 6%,#0B0E12)}
-.ss-who{display:flex;align-items:center;gap:10px;min-width:0}
-.ss-key{flex:none;width:28px;height:28px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--hue);color:#07080B;font:700 13px var(--mono)}
-.ss-who b{display:block;font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ss-who span{display:block;font-size:12px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ss-hand{display:flex;flex-direction:column;min-width:0}
-.ss-hand span{font-size:11px;color:#5E6575;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ss-hand b{font:500 28px var(--mono);letter-spacing:-.02em;line-height:1.15;color:color-mix(in srgb,var(--hue) 70%,#E8EAF0);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#st-strip.live .ss-hand b{color:var(--hue)}
-#st-strip.closed .ss-hand b{font-size:18px;color:#5E6575}
-.ss-hint{font-size:11px;color:#4A505E;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* the racks: a cell each, the one you are in widens and holds the dials */
-.ss-cells{display:flex;min-width:0;min-height:0;overflow:hidden}
-.ss-cell{flex:1 1 0;min-width:60px;display:flex;flex-direction:column;gap:8px;padding:12px 12px;border-left:1px solid #12151B;min-height:0;overflow:hidden;cursor:pointer}
-.ss-cell:hover{background:#0D1015}
-.ss-cell.wide{flex:8 1 0;min-width:340px;cursor:default;background:color-mix(in srgb,var(--hue) 4%,#0A0D11)}
-.ss-ch{display:flex;align-items:center;gap:8px;min-width:0;flex:none}
-.ss-rn{font:600 10px var(--mono);letter-spacing:.12em;color:#5E6575;white-space:nowrap}
-.ss-rn i{font-style:normal;color:#3A404D;margin-right:5px}
-.ss-cell.wide .ss-rn{color:var(--hue)}
-.ss-row{display:flex;gap:4px;min-width:0;overflow:hidden}
-.ss-list{display:flex;flex-direction:column;gap:4px;min-height:0;overflow:hidden}
-.ss-slot{font:500 11px var(--mono);padding:4px 8px;border-radius:7px;background:#12151B;color:#A8AEBB;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer}
-.ss-list .ss-slot{max-width:none}
-.ss-row .ss-slot{max-width:90px}
-.ss-slot:hover{background:#1A1E27;color:var(--ink)}
-.ss-slot.empty{color:#3A404D;background:#0F1217}
-.ss-slot.off{text-decoration:line-through;opacity:.5}
-.ss-slot.on{background:var(--hue);color:#07080B}
-.ss-sum{font-size:13px;color:#C3C8D4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ss-sum.dim{color:#2A2F3A}
-.ss-dials{flex:1;min-height:0;display:flex;align-items:stretch;gap:4px;min-width:0;overflow:hidden}
-.ss-d{flex:1 1 0;min-width:0;max-width:110px;display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;align-items:center;gap:2px;padding:6px 4px;border-radius:12px}
-.ss-d.foc{background:#11151C}
-.ss-d.foc.live{background:color-mix(in srgb,var(--hue) 10%,#0F1218);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 40%,transparent)}
-.ss-arc{width:100%;height:100%;min-height:0;max-width:64px;max-height:64px;aspect-ratio:1}
-.ss-v{font:500 12px var(--mono);color:var(--ink);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.ss-l{font-size:10px;letter-spacing:.08em;color:var(--faint);text-transform:uppercase;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.ss-d.foc .ss-l{color:var(--hue)}
-.ss-d.prep .ss-v{color:#FF8A80}
-/* a field that is a word, not an amount, gets no arc — its value is the picture */
-.ss-d.word{grid-template-rows:minmax(0,1fr) auto}
-.ss-d.word .ss-arc{display:none}
-.ss-d.word .ss-v{align-self:center;font-size:13px;color:var(--ink2)}
-.ss-none{color:#3A404D;font-size:12px;align-self:center}
-/* rack pictures: each slot a row, its name and what it does, drawn */
-.ss-sr{display:grid;grid-template-columns:minmax(0,auto) minmax(28px,1fr);align-items:center;gap:8px;min-width:0;cursor:pointer}
-.ss-sr .ss-slot{max-width:100px}
-.ss-pic{display:block;height:22px;min-width:0}
-/* the open rack: a drawn editor beside the dials */
-.ss-body{flex:1;min-height:0;display:flex;gap:12px;min-width:0}
-.ss-ed{flex:0 1 clamp(130px,34%,420px);min-width:100px;min-height:0;border-radius:12px;background:#07090D;box-shadow:inset 0 0 0 1px #151820;cursor:crosshair;touch-action:none;user-select:none}
-.ss-body .ss-dials{flex:1}
-/* the channel, live */
-.ss-scope{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-left:1px solid #12151B;min-width:0;min-height:0;position:relative}
-.ss-sh{display:flex;align-items:baseline;gap:8px;font:600 10px var(--mono);letter-spacing:.12em;color:#5E6575;text-transform:uppercase}
-.ss-sh b{color:var(--hue);font-weight:600}
-#ss-scope{display:block;flex:1;min-height:0;border-radius:10px;background:#07090D}
-.ss-pk{position:absolute;right:16px;top:11px;font:500 10px var(--mono);color:#8A90A0}
-@media (max-width:1500px){#st-strip{grid-template-columns:160px minmax(0,1fr) 140px}}
 
 /* ---- step 5: the dice bar (ui/dice.js) ---- */
 .st-dice{position:relative;z-index:30}
@@ -223,7 +158,7 @@ body.studio #screen{display:none}
 #sp-set{flex:none;height:min(300px,34vh)}
 #sp-clip{flex:none;max-height:42%}
 #sp-scn{flex:none}
-#sp-viz{flex:1;min-height:120px}
+#sp-viz{flex:none;height:clamp(90px,14vh,150px)}
 .sp-h{flex:none;display:flex;align-items:center;gap:10px;padding:12px 14px 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .sp-h b{font-weight:600;color:#C5CAD6}
 .sp-sub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none;letter-spacing:0;font:500 11px var(--mono);color:#5A6070}
@@ -331,21 +266,6 @@ body.studio #screen{display:none}
 .pg-sr b{font:500 13px var(--mono);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}
 .pg-sr.on{background:#0F1A1E;box-shadow:inset 0 0 0 1px #8CF0D2}
 .pg-sr.on b{color:#8CF0D2}
-/* a rack with many params wraps its dials into compact rows rather than crushing them */
-/* many dials fold into TWO ROWS and flow across, so none is ever cut off */
-.ss-dials.many{display:grid;grid-template-rows:repeat(var(--rows,2),minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(40px,1fr);gap:2px 4px}
-.ss-dials.many .ss-d{max-width:none;padding:2px;gap:0;border-radius:9px}
-.ss-dials.many .ss-arc{max-width:34px;max-height:34px}
-.ss-dials.many .ss-v{font-size:11px}
-.ss-dials.many .ss-l{font-size:9px}
-/* ---- the strip's small controls: toggles, button rows, menus, steppers.
-   A dial is kept for an amount you sweep; everything else is a word you pick. ---- */
-.ss-pane{flex:1;min-width:auto;min-height:0;display:flex;flex-direction:row;gap:8px}
-.ss-pane .ss-dials{flex:1;contain:inline-size}
-/* the controls stack in COLUMNS beside the dials: the strip is short and
-   wide, and a row above the dials starved both. measures() sets how many
-   rows fit. */
-.ss-ctl{display:grid;grid-auto-flow:column;grid-auto-columns:max-content;gap:1px 4px;align-content:start;flex:0 0 auto;min-height:0;overflow:hidden}
 /* label to the LEFT of its control: one row each, three to a column */
 .ss-c{display:flex;flex-direction:row;align-items:center;gap:6px;padding:0 4px;border-radius:7px;min-width:0;user-select:none}
 .ss-c .ss-l{font-size:9px;line-height:1;width:42px;flex:0 0 42px;text-align:right;letter-spacing:.03em;text-overflow:clip}
@@ -375,7 +295,6 @@ body.studio #screen{display:none}
 .ss-stp{display:flex;align-items:center;gap:2px}
 .ss-stp button{width:20px;padding:0;color:var(--faint)}
 .ss-stp .ss-v{min-width:34px;text-align:center;cursor:ns-resize;touch-action:none}
-@media (max-width:1500px){.ss-cells:has(.wide) .ss-cell:not(.wide){flex:0 1 58px;min-width:44px}.ss-cell:not(.wide) .ss-pic{display:none}.ss-cell:not(.wide) .ss-sr{grid-template-columns:minmax(0,1fr)}.ss-cell{padding:12px 8px}}
 
 /* a field that only tells you something: words, no buttons */
 .ss-c.info{color:var(--faint);font-size:10px;font-style:italic;padding:0 6px;white-space:nowrap}
@@ -392,7 +311,67 @@ body.studio #screen{display:none}
 
 .ss-pads button{font:500 11px var(--mono);color:var(--ink2);background:#12151B;border:0;cursor:pointer}
 .ss-pads button:hover{background:#1A1E27;color:var(--ink)}
-/* three rows of dials (the audio page has sixteen): the number and the arc only */
-.ss-dials.many.r3 .ss-arc{max-width:26px;max-height:26px}
-.ss-dials.many.r3 .ss-l{font-size:8px}
-.ss-dials.many.r3 .ss-v{font-size:10px}
+
+/* ---- the channel strip, as CARDS (ui/strip.js). Nothing widens or folds:
+   a card is as wide as its params, the row scrolls sideways. ---- */
+#st-strip{--hue:#8CF0D2;margin:14px 32px 0;display:flex;flex-direction:column;min-height:0;min-width:0;border-radius:18px;overflow:hidden;
+  background:#0A0D11;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 22%,#151820)}
+#st-strip.closed{box-shadow:inset 0 0 0 1px #151820}
+.ss-top{flex:none;display:flex;align-items:center;gap:10px;height:34px;padding:0 16px;border-bottom:1px solid #12151B;min-width:0;white-space:nowrap}
+.ss-key{flex:none;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;background:var(--hue);color:#07080B;font:700 12px var(--mono)}
+.ss-top>b{font-size:14px;font-weight:600}
+.ss-sub{font-size:12px;color:var(--mute)}
+.ss-hand{display:flex;align-items:baseline;gap:8px;margin-left:18px;min-width:0;overflow:hidden}
+.ss-hand span{font-size:11px;color:#5E6575}
+.ss-hand b{font:500 15px var(--mono);color:color-mix(in srgb,var(--hue) 70%,#E8EAF0)}
+#st-strip.live .ss-hand b{color:var(--hue)}
+.ss-hint{margin-left:auto;font-size:11px;color:#4A505E;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ss-cells{flex:1;display:flex;gap:10px;align-items:stretch;min-height:0;min-width:0;overflow-x:auto;overflow-y:hidden;padding:8px 12px 6px;scrollbar-width:thin;scrollbar-color:#232833 transparent}
+/* a rack: its name down the side, its cards, a + at the end */
+.sg{flex:none;display:flex;gap:6px;align-items:stretch;padding:4px;border-radius:14px;background:#0C0F14}
+.sg.on{background:color-mix(in srgb,var(--hue) 5%,#0C0F14)}
+.sg-n{writing-mode:vertical-rl;transform:rotate(180deg);font:600 10px var(--mono);letter-spacing:.14em;color:#4A505E;text-align:center;padding:4px 2px;white-space:nowrap}
+.sg-n i{font-style:normal;color:#3A404D;margin-bottom:6px}
+.sg.on .sg-n{color:var(--hue)}
+.sg-add{flex:none;width:30px;border:1px dashed #232833;border-radius:10px;background:transparent;color:#4A505E;font:400 20px var(--mono);cursor:pointer}
+.sg-add:hover{border-color:var(--hue);color:var(--hue);background:#0F1218}
+/* a card: title and ×, picture, every control */
+.sc{flex:none;display:flex;flex-direction:column;gap:5px;min-width:112px;padding:6px 8px 6px;border-radius:10px;background:#0F1217;box-shadow:inset 0 0 0 1px #151820;min-height:0;cursor:pointer}
+.sc.on{background:color-mix(in srgb,var(--hue) 7%,#0F1217);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 50%,transparent)}
+.sc.off{opacity:.5}
+.sc.wait{justify-content:center;cursor:default;min-width:90px}
+.sc-h{flex:none;display:flex;align-items:center;gap:6px;height:16px}
+.sc-t{font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#8A90A0}
+.sc.on .sc-t{color:var(--hue)}
+.sc-x{margin-left:auto;width:18px;height:18px;border:0;border-radius:5px;background:transparent;color:#4A505E;font:14px/1 var(--mono);cursor:pointer}
+.sc-x:hover{background:#2A1416;color:#FF8A80}
+.sc-pic{flex:none;display:block;height:46px;min-width:150px;border-radius:8px;background:#07090D;box-shadow:inset 0 0 0 1px #151820;cursor:crosshair;touch-action:none;user-select:none}
+/* controls flow down then across in a fixed number of rows */
+.sc-ctl{flex:1;min-height:0;display:grid;grid-template-rows:repeat(var(--r,3),minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(52px,max-content);gap:2px 4px;align-items:center;cursor:default}
+.sc .ss-d{display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;align-items:center;gap:0;height:100%;min-height:0;padding:1px 2px;border-radius:8px;cursor:ns-resize;touch-action:none}
+.sc .ss-arc{width:26px;height:26px;min-height:0}
+.ss-v{font:500 11px var(--mono);color:var(--ink);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.ss-l{font-size:9px;letter-spacing:.06em;color:var(--faint);text-transform:uppercase;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.ss-d.foc{background:#151A22}
+.ss-d.foc.live{background:color-mix(in srgb,var(--hue) 12%,#0F1218);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 40%,transparent)}
+.ss-d.foc .ss-l{color:var(--hue)}
+.ss-d.prep .ss-v{color:#FF8A80}
+.ss-d.word{grid-template-rows:minmax(0,1fr) auto}
+.ss-d.word .ss-arc{display:none}
+.ss-none{color:#3A404D;font-size:11px;align-self:center;padding:0 6px}
+/* inside a card the label sits ABOVE its control */
+.sc .ss-c{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:1px 3px;height:100%}
+.sc .ss-c .ss-l{width:auto;flex:none;text-align:left}
+.sc .ss-c button{height:18px}
+.sc .ss-c.info{white-space:normal;max-width:180px;font-size:9px}
+.sc .ss-pads{min-width:330px}
+.sc.wide{max-width:none}
+/* the left column's SOUND panel: the PRST card, flat */
+#sp-prst{flex:none}
+#sp-prst-b{overflow:visible;padding-top:2px}
+#sp-prst .sc{background:transparent;box-shadow:none;padding:0;cursor:default}
+#sp-prst .sc-h{display:none}
+#sp-prst .sc-ctl{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+#sp-prst .ss-d{height:58px}
+#sp-chs{flex:1;min-height:110px}
+#sp-chs-b{flex:1;min-height:60px}

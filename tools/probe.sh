@@ -56,7 +56,7 @@ for a in sys.argv[1:]:
 print(json.dumps(o))' "${ARGS[@]+"${ARGS[@]}"}")
 
 run_here() {                      # compose args + library, eval in the fronted tab
-  local f out; f=$(mktemp /tmp/ten-probe-XXXXXX.js)
+  local f out; f=$(mktemp /tmp/ten-probe-XXXXXX)
   { printf 'const __PROBE__ = %s;\n' "$SPEC"; cat "$LIB"; } > "$f"
   # a daemon started with --headed refuses a plain call ("headed mismatch"):
   # follow it rather than fail — the window is the same either way
