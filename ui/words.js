@@ -13,7 +13,7 @@ const KIND = {
   osc: { sin: 'Sine', tri: 'Triangle', saw: 'Saw', sqr: 'Square', nse: 'Noise', org: 'Organ', bel: 'Bell', vox: 'Voice', mtl: 'Metal', smp: 'Sample', pink: 'Pink', brwn: 'Brown', blue: 'Blue', dust: 'Dust', wt: 'Wavetable', none: 'None', 's&h': 'Random', drft: 'Drift' },
   flt: { off: 'Off', lp: 'Low-pass', hp: 'High-pass', bp: 'Band-pass', ntc: 'Notch', peq: 'Peak', lsh: 'Low shelf', hsh: 'High shelf', fmnt: 'Formant', vowl: 'Vowel', vowel: 'Vowel', twin: 'Twin', trip: 'Triple', comb: 'Comb', rake: 'Rake', tilt: 'Tilt' },
   mod: { off: 'Off', env: 'Envelope', lfo: 'LFO', vel: 'Velocity', key: 'Key', rnd: 'Random', press: 'Pressure', flw: 'Follow', macro: 'Macro' },
-  fx: { off: 'Off', dly: 'Delay', phase: 'Phase', fla: 'Flanger', pha: 'Phaser', trm: 'Tremolo', drv: 'Drive', crush: 'Crush', verb: 'Reverb', comp: 'Comp', gate: 'Gate', roll: 'Roll', tape: 'Tape', send: 'Send', limit: 'Limiter', duck: 'Duck', hp: 'High-pass', lp: 'Low-pass', sat: 'Saturate', grain: 'Grain', filt: 'Filter', clip: 'Clip', plate: 'Plate', dub: 'Dub', res: 'Resonator', wob: 'Wobble', qual: 'Quality', buf: 'Buffer', bld: 'Build-up' },
+  fx: { off: 'Off', dly: 'Delay', phase: 'Phase', fla: 'Flanger', pha: 'Phaser', trm: 'Tremolo', drv: 'Drive', crush: 'Crush', verb: 'Reverb', comp: 'Comp', gate: 'Gate', roll: 'Roll', tape: 'Tape', grs8: 'Gate', send: 'Send', limit: 'Limiter', duck: 'Duck', hp: 'High-pass', lp: 'Low-pass', sat: 'Saturate', grain: 'Grain', filt: 'Filter', clip: 'Clip', plate: 'Plate', dub: 'Dub', res: 'Resonator', wob: 'Wobble', qual: 'Quality', buf: 'Buffer', bld: 'Build-up' },
   vox: { voice: 'Voice' },
   ply: { off: 'Off', chord: 'Chord', arp: 'Arp', grv: 'Groove', prep: 'Prep', rev: 'Reverse', rndp: 'Random pitch', vel: 'Velocity', chc: 'Chance', euc: 'Euclid', nudge: 'Nudge', hmnz: 'Humanize', flam: 'Flam', rpit: 'Detune', len: 'Length', rtc: 'Ratchet', cyc: 'Cycle', spry: 'Spray' }
 };
@@ -25,7 +25,61 @@ const PARAM = { amt: 'amount', atk: 'attack', dec: 'decay', sus: 'sustain', rel:
 /* an option in a menu or on its button, by the param that owns it */
 const OPT = { trig: { rtrg: 'retrig' }, route: { ser: 'in line', par: 'parallel' } };
 const optKind = (rid, lbl) => lbl === 'wave' ? 'osc' : lbl === 'src' && rid === 'mod' ? 'mod' : (lbl === 'type' || lbl === 'fx') && KIND[rid] && rid !== 'osc' && rid !== 'mod' ? rid : null;
+/* ---- WHAT A KEY IS FOR. [the few words that fit on the key, the sentence the
+   mouse reads above the keyboard], by the word the key shows. The first must
+   fit one line of a one-unit key at 1280 wide (tools/probe.sh keys measures
+   it); a word that is not here shows on its own. ---- */
+const TIP = {
+  /* the racks, under ⌃ */
+  filter: ['colour', 'the filter: makes the sound darker, brighter or thinner'], env: ['over time', 'an envelope: how the sound starts, holds and dies away'],
+  lfo: ['wobble', 'an LFO: moves something up and down by itself'], delay: ['echoes', 'a delay: repeats what you play'], reverb: ['space', 'a reverb: puts the sound in a room'],
+  sat: ['grit', 'saturation: warmth first, then distortion'], quality: ['lo-fi', 'quality: wears the sound down'], arp: ['note runs', 'an arpeggio: hold a chord, it plays the notes one by one'],
+  euc: ['rhythm', 'a Euclidean rhythm: spreads hits evenly while you hold a note'], phase: ['swirl', 'phaser, flanger and tremolo: slow movement in the tone'], grain: ['clouds', 'grains: breaks the sound into a cloud of small pieces'],
+  comp: ['punch', 'a compressor: evens out the loud and the quiet'], buffer: ['repeats', 'a buffer: catches what just played and repeats it'], fx: ['any effect', 'the next effect in the rack, of any kind'],
+  mod: ['move this', 'makes something move the dial you are on'], random: ['surprise', 'a random source: jumps to a new value over and over'], track: ['by note', 'key tracking: high notes and low notes get different amounts'],
+  osc: ['raw tone', 'the oscillators: the raw sound everything else works on'], feel: ['how hard', 'how hard the notes play'], notes: ['pitch', 'the pitch of the notes'],
+  /* left ⇧ */
+  steps: ['edit notes', 'edit the notes one step at a time'], mute: ['silence', 'silence the channel you are on'], solo: ['only this', 'hear only the channel you are on'],
+  softer: ['all keys', 'your keys play softer'], harder: ['all keys', 'your keys play harder'],
+  /* ⌥ */
+  copy: ['channel', 'copy this channel: its sound and its notes'], cut: ['channel', 'cut this channel: its sound and its notes'], paste: ['here', 'paste what you copied onto this channel'],
+  undo: ['last step', 'take back the last change. With ⇧ it is redo'], save: ['this set', 'save the set where it lives. With ⇧ it asks where'], 'new set': ['asks first', 'start an empty set. It asks before it does'],
+  load: ['a set', 'open a saved set'], export: ['to a file', 'write the set to a file'], import: ['a file', 'open a set from a file'],
+  'as text': ['copy it', 'copy this channel’s sound as text'],
+  /* both */
+  overdub: ['', 'whether recording adds to what is there or replaces it'],
+  tap: ['in time', 'tap it in time and the tempo follows'],
+  /* bare */
+  dice: ['vary it', 'the dice: plays variations on the notes you have'], rec: ['this channel', 'record the channel you are on'], 'play · stop': ['start and stop the loop', 'start and stop the loop'],
+  'oct −': ['lower', 'your keys play an octave lower'], 'oct +': ['higher', 'your keys play an octave higher'], shape: ['open the sound', 'open the editor on this channel’s sound'],
+  'vol −': ['quieter', 'this channel quieter'], 'vol +': ['louder', 'this channel louder'], 'pan L': ['left', 'move this channel to the left'], 'pan R': ['right', 'move this channel to the right'],
+  sound: ['hold: presets', 'hold it and the digits are presets'], settings: ['hold: snap, click, mute', 'hold it for the whole instrument: snap, click, tempo, mute'], 'big steps': ['hold with the arrows', 'hold it and the arrows take bigger steps'],
+  parts: ['hold + key', 'hold it, then a letter: filter, delay, envelope…'], tools: ['hold + key', 'hold it, then a letter: copy, undo, save…'], latch: ['hold + play', 'hold it and play: the notes stay on'],
+  remove: ['this slot', 'take this slot out. Undo brings it back'], 'clear notes': ['undo: ⌥ z', 'wipes the notes. Undo brings them back'], 'turn off': ['this slot', 'turn this slot off'],
+  turn: ['the value', 'turn the dial you are on'], back: ['one dial', 'go to the dial before'], next: ['one dial', 'go to the next dial'], 'ch −': ['', 'go to the channel before'], 'ch +': ['', 'go to the next channel'],
+  preset: ['', 'another preset from the same family'], type: ['', 'another kind of sound'], engine: ['', 'another sound engine: synth, kit, audio…'],
+  octaves: ['reach', 'how many octaves it runs over'], order: ['up, down…', 'the order it plays the notes in'],
+  semi: ['', 'moves the channel by one semitone'],
+  octave: ['up, down', 'moves the channel by an octave'],
+  /* the params a held scope puts on the keys */
+  cutoff: ['bright', 'where the filter cuts: low is dark, high is bright'], resonance: ['the edge', 'a peak at the cutoff: more is sharper, then it whistles'], attack: ['fade in', 'how long it takes to come in'],
+  decay: ['falls', 'how long it falls after the start'], sustain: ['holds at', 'the level it holds while the key is down'], release: ['fades out', 'how long it rings after you let go'],
+  amount: ['how much', 'how much of it'], amt: ['how much', 'how much of it'], time: ['how long', 'how long it takes'], rate: ['how fast', 'how fast it goes'], mix: ['how much', 'how much of the effect you hear'],
+  feedback: ['repeats', 'how much comes back round: more means more repeats'], size: ['how big', 'how big it is'], damp: ['darker tail', 'how quickly the highs die in the tail'], drive: ['how hot', 'how hard it is pushed'],
+  tone: ['colour', 'darker or brighter'], ratio: ['strength', 'the ratio'], fine: ['detune', 'a small detune'], level: ['how loud', 'how loud it is'], width: ['how wide', 'the width'], wave: ['its shape', 'the shape of the wave'],
+  threshold: ['starts at', 'the level where it starts working'], depth: ['how deep', 'how far it moves'], density: ['how many', 'how many pieces'], division: ['of the bar', 'how the bar is divided'], hits: ['per bar', 'how many hits'],
+  /* the master's pads */
+  Hipass: ['thins out', 'sweeps the low end away while you hold it'], Lopass: ['muffles', 'sweeps the high end away while you hold it'], Buildup: ['rises', 'a build-up: thins, echoes and swells while you hold it'],
+  Delay: ['echoes', 'throws the mix into an echo'], Reverb: ['wash', 'washes the mix in reverb'], Roll: ['loops it', 'loops the last moment while you hold it'], Crush: ['distorts', 'distorts the whole mix'], Tape: ['wears it', 'runs the mix through tape'], Gate: ['chops it', 'chops the mix in rhythm'],
+  scatter: ['jumps', 'notes jump to other places in the grid'], 'r-pitch': ['any pitch', 'random pitch, in the scale when one is on'], chop: ['shorter', 'every note cut to a third of itself'], 'oct dice': ['octaves', 'notes leap an octave at random'],
+  ratchet: ['bursts', 'every note becomes a burst of three'], dropout: ['gaps', 'a third of the notes go missing'], ghost: ['soft', 'everything soft except the downbeats']
+};
 ST.word = {
+  tip: w => (TIP[w] || [''])[0], say: w => (TIP[w] || ['', ''])[1],
+  /* …and the few params too long for one */
+  key: w => ({ resonance: 'reso', feedback: 'repeat', threshold: 'thresh', saturation: 'sat' })[w] || w,
+  /* a pad's name on a key: one word, one line */
+  pad: s => s === 'hp' ? 'Hipass' : s === 'lp' ? 'Lopass' : s === 'bld' ? 'Buildup' : s === 'sat' ? 'Crush' : (KIND.fx[s] || s),
   kind: (rid, s) => (KIND[rid] && KIND[rid][s]) || s,
   /* 'env→amp': short source on a tile, the whole word where there is room */
   title: (rid, s, full) => { s = String(s || ''); const i = s.indexOf('→'); if (rid === 'mod' && i > 0) { const a = s.slice(0, i); return ((full ? KIND.mod : SRC)[a] || a) + ' → ' + s.slice(i + 1); } return (KIND[rid] && KIND[rid][s]) || s; },

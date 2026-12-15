@@ -101,12 +101,16 @@ body.studio #screen{display:none}
 .sk-board{display:flex;flex-direction:column;gap:6px}
 .sk-row{display:flex;gap:6px}
 .sk{width:calc(var(--uw) * var(--w) + 6px * (var(--w) - 1));height:var(--u);box-sizing:border-box;border-radius:calc(var(--u) * .18);
-  padding:calc(var(--u) * .12) calc(var(--u) * .14);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;
+  padding:calc(var(--u) * .1) calc(var(--u) * .1);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;
   background:#0B0C10;border:1px solid #14171E;border-bottom-width:3px;color:#2E3440;transition:transform .06s,background .12s,border-color .12s}
-.sk b{font:700 max(10.5px,calc(var(--u) * .2)) var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk{position:relative}
+/* the key's own letter sits in the corner; the room is for what it does */
+.sk i{position:absolute;top:calc(var(--u) * .1);right:calc(var(--u) * .09);font:500 max(8.5px,calc(var(--u) * .17)) var(--mono);opacity:.5;font-style:normal}
+.sk b{font:700 max(10.5px,calc(var(--u) * .2)) var(--sans);line-height:1.1;letter-spacing:-.02em;padding-right:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sk span{font:500 max(9.5px,calc(var(--u) * .16)) var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.9}
 .sk.k-note{background:#0E1A1F;border-color:#1C3540;color:#CFEFF7}
 .sk.k-note b,.sk.k-root b{font-size:calc(var(--u) * .34)}
+.sk.k-drum b{font-size:max(10.5px,calc(var(--u) * .22))}
 .sk.k-note span{color:#6E9AA7}
 .sk.k-root{background:#11252C;border-color:#2C5A66;color:#E8FAFF}
 .sk.k-root span{color:#7FB7C6}
@@ -120,6 +124,9 @@ body.studio #screen{display:none}
 .sk.k-plain{color:#5A6272}
 .sk.k-mix{color:#9AA1B0;background:#0F1116;border-color:#1E222B}
 /* a held layer: what the key does now, in the channel's colour; the rest go dark */
+.sk.k-hint{box-shadow:0 0 0 2px color-mix(in srgb,var(--hue,#8CF0D2) 70%,transparent)}
+.sk.k-stuck{background:#E8EAF0;border-color:#E8EAF0;color:#07080B}
+.sk[data-code=ControlLeft],.sk[data-code=AltLeft],.sk[data-code=ShiftLeft]{cursor:pointer}
 .sk.k-lay{background:color-mix(in srgb,var(--hue) 15%,#0D0F14);border-color:color-mix(in srgb,var(--hue) 45%,transparent);color:#F2F4F8;padding:calc(var(--u) * .1) calc(var(--u) * .09)}
 .sk.k-lay b{font-weight:600;letter-spacing:-.01em;font-size:max(10.5px,calc(var(--u) * .22));white-space:normal;line-height:1.05;text-overflow:clip}
 .sk.k-lay span{color:color-mix(in srgb,var(--hue) 70%,#8A90A0)}

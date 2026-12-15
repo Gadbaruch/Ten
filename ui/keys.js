@@ -36,14 +36,15 @@ const ROWS = [
 const CTRL = {
   Tab: ['rec', 'tab', 'rec'], Space: ['play · stop', 'space', 'go'], Slash: ['dice', '/', 'dice'],
   Comma: ['oct −', ',', 'go'], Period: ['oct +', '.', 'go'], Enter: ['in', 'return', 'go'],
-  Backspace: ['', '⌫', 'plain'], ShiftLeft: ['global', '⇧', 'mod'], ShiftRight: ['nav', '⇧', 'mod'],
-  ControlLeft: ['', '⌃', 'mod'], AltLeft: ['', '⌥', 'mod'], MetaLeft: ['', '⌘', 'mod'], MetaRight: ['', '⌘', 'mod'],
+  Backspace: ['', '⌫', 'plain'], ShiftLeft: ['settings', '⇧', 'mod'], ShiftRight: ['big steps', '⇧', 'mod'],
+  ControlLeft: ['parts', '⌃', 'mod'], AltLeft: ['tools', '⌥', 'mod'], MetaLeft: ['latch', '⌘', 'mod'], MetaRight: ['', '⌘', 'mod'],
   AltRight: ['', '⌥', 'mod'], CapsLock: ['', '⇪', 'plain'],
   ArrowLeft: ['', '←', 'arrow'], ArrowRight: ['', '→', 'arrow'], ArrowUD: ['', '↑↓', 'arrow']
 };
 /* on the desk and inside a sound alike, these four are the channel's mix (the
    master's volume on 0), and \\ held is the sound scope */
 const MIX = { Minus: ['vol −', '-', 'mix'], Equal: ['vol +', '=', 'mix'], BracketLeft: ['pan L', '[', 'mix'], BracketRight: ['pan R', ']', 'mix'], Backslash: ['sound', '\\', 'mix'] };
+const CAP = { Tab: 'tab', Space: 'space', Backspace: '⌫', Enter: 'return', ShiftLeft: '⇧', ShiftRight: '⇧', ControlLeft: '⌃', AltLeft: '⌥', AltRight: '⌥', MetaLeft: '⌘', MetaRight: '⌘', CapsLock: '⇪', ArrowLeft: '←', ArrowRight: '→', ArrowUD: '↑↓' };
 const FALLBACK = { Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/' };
 let layout = null;   // the browser's code -> printed character, where it gives one
 if (navigator.keyboard && navigator.keyboard.getLayoutMap)
@@ -57,10 +58,10 @@ const host = document.createElement('section');
 host.id = 'st-keys'; host.setAttribute('aria-label', 'Your keyboard');
 host.innerHTML = `<div class="sk-head"><span class="st-lbl">Your keyboard</span><span id="sk-info"></span></div>
 <div class="sk-board">${ROWS.map(r => `<div class="sk-row">${r.map(([c, w]) =>
-  `<div class="sk" id="sk-${c}" data-code="${c}" style="--w:${w}"><b></b><span></span></div>`).join('')}</div>`).join('')}</div>`;
+  `<div class="sk" id="sk-${c}" data-code="${c}" style="--w:${w}"><i></i><b></b><span></span></div>`).join('')}</div>`).join('')}</div>`;
 slot.replaceWith(host);
 const K = {};
-for (const r of ROWS) for (const [c] of r) { const n = document.getElementById('sk-' + c); K[c] = { n, top: n.firstChild, sub: n.lastChild }; }
+for (const r of ROWS) for (const [c] of r) { const n = document.getElementById('sk-' + c); K[c] = { n, cap: n.firstChild, top: n.children[1], sub: n.lastChild }; }
 const info = document.getElementById('sk-info');
 
 /* ---- what is physically down: read-only listeners, capture phase ---- */
@@ -72,9 +73,17 @@ addEventListener('blur', () => down.clear());
 
 /* ---- the mouse plays it: press a key and it is pressed, through the real
    handler; slide across and the next one is pressed as the last lets go.
-   Modifiers and dead keys are not buttons — a click cannot hold a modifier
-   in any useful way. ---- */
+   ⌃ ⌥ and left ⇧ STAY DOWN when clicked, until they are clicked again (or esc,
+   or a real key says otherwise): the board is drawn to be explored, and one
+   pointer cannot hold two keys. The rest of the modifiers are not buttons. ---- */
 const NOCLICK = /^(Shift|Control|Alt|Meta|Caps)/;
+const STICK = { ControlLeft: ['Control', 'ctrlKey'], AltLeft: ['Alt', 'altKey'], ShiftLeft: ['Shift', 'shiftKey'] };
+let stuck = null;
+const mods = () => stuck ? { [STICK[stuck][1]]: true } : {};
+const unstick = () => { if (!stuck) return; const c = stuck; stuck = null; ST.keyUp(c, { key: STICK[c][0] }); down.delete(c); };
+const stick = c => { const was = stuck; unstick(); if (was === c) return; stuck = c; ST.keyDown(c, { key: STICK[c][0], [STICK[c][1]]: true }); };
+addEventListener('keydown', e => { if (stuck && e.isTrusted) unstick(); }, true);
+addEventListener('blur', unstick);
 let mouseKey = null;
 const codeAt = (node, e) => {
   const c = node.dataset.code;
@@ -82,10 +91,12 @@ const codeAt = (node, e) => {
   const b = node.getBoundingClientRect(); return e.clientY < b.top + b.height / 2 ? 'ArrowUp' : 'ArrowDown';
 };
 const keyName = c => c === 'Space' ? ' ' : /^(Arrow|Tab|Enter|Backspace)/.test(c) ? c : printed(c) || c;
-const mDown = c => { mouseKey = c; ST.keyDown(c, { key: keyName(c) }); };
-const mUp = () => { if (mouseKey) { const c = mouseKey; mouseKey = null; ST.keyUp(c, { key: keyName(c) }); } };
+const mDown = c => { mouseKey = c; ST.keyDown(c, { key: keyName(c), ...mods() }); };
+const mUp = () => { if (mouseKey) { const c = mouseKey; mouseKey = null; ST.keyUp(c, { key: keyName(c), ...mods() }); if (stuck === 'AltLeft' && /^Key/.test(c)) unstick(); } };
 host.addEventListener('pointerdown', e => {
-  const n = e.target.closest('.sk'); if (!n || e.button !== 0 || NOCLICK.test(n.dataset.code)) return;
+  const n = e.target.closest('.sk'); if (!n || e.button !== 0) return;
+  if (STICK[n.dataset.code]) { e.preventDefault(); stick(n.dataset.code); return; }
+  if (NOCLICK.test(n.dataset.code)) return;
   e.preventDefault(); mDown(codeAt(n, e));
 });
 host.addEventListener('pointerover', e => {
@@ -103,16 +114,20 @@ const pitchOf = code => {
     const o = NOTEKEYS_PIANO[code]; return o == null ? null : o;
   } catch (_) { return null; }
 };
+/* a kit's keys are its pads: say the drum */
+const DRUM = { kik: 'Kick', snr: 'Snare', hh: 'Hi-hat', cymb: 'Cymbal', perc: 'Perc', tom: 'Tom', wood: 'Wood', zap: 'Zap' };
 const PCN = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
 
 /* ---- THE LAYERS: what the keys mean while something is held. Each returns
    code → [word, small print, class], a line for the header, and `keep` — the
    keys that still do what they did (notes under a riding or latched scope). ---- */
 const W = () => ST.word;
-const SCN = { keytrack: 'key track', saturation: 'sat', quality: 'quality', mod: 'mod here', sound: 'osc' };
+const SCN = { keytrack: 'track', saturation: 'sat', quality: 'quality', mod: 'mod', sound: 'osc' };
 const scopeWord = T2 => SCN[T2.name] || T2.name;
-const SHIFT = { KeyQ: 'snap', KeyO: 'rec mode', KeyB: 'tap tempo', KeyM: 'click', KeyP: 'step edit', Semicolon: 'mute', Quote: 'solo' };
-const TOOLS = { KeyC: 'copy', KeyX: 'cut', KeyV: 'paste', KeyZ: 'undo', KeyS: 'save', KeyN: 'new set', KeyL: 'load', KeyE: 'export', KeyI: 'import', KeyK: 'scale', KeyM: 'click', KeyB: 'tap tempo', KeyO: 'rec mode', KeyQ: 'snap', KeyJ: 'copy json' };
+const SHIFT = { KeyQ: 'snap', KeyO: 'overdub', KeyB: 'tap', KeyM: 'click', KeyP: 'steps', Semicolon: 'mute', Quote: 'solo' };
+const TOOLS = { KeyC: 'copy', KeyX: 'cut', KeyV: 'paste', KeyZ: 'undo', KeyS: 'save', KeyN: 'new set', KeyL: 'load', KeyE: 'export', KeyI: 'import', KeyK: 'scale', KeyM: 'click', KeyB: 'tap', KeyO: 'overdub', KeyQ: 'snap', KeyJ: 'as text' };
+/* a setting's key says how it is set, not only what it is */
+const NOWIS = { snap: () => CFG.qOn ? 'on' : 'off', click: () => S.metro ? 'on' : 'off', scale: () => CFG.scaleOn ? KEYN[CFG.key | 0] + ' ' + SCALES[CFG.scale | 0][0] : 'off', overdub: () => ['off', 'on', 'ducks'][CFG.overdub | 0], tap: () => T.bpm ? String(Math.round(T.bpm)) + ' bpm' : '' };
 /* ⌃'s other letters, from inside a scope: quieter, so the dials of the one you
    hold read first */
 const others = (out, kind) => { for (const c in OPTRACK) if (!out[c]) out[c] = [scopeWord(OPTRACK[c]), printed(c), kind]; if (!out.KeyV) out.KeyV = ['feel', printed('KeyV'), kind]; if (!out.KeyN) out.KeyN = ['notes', printed('KeyN'), kind]; return out; };
@@ -123,24 +138,27 @@ function scopeLayer(H) {
   let line = '';
   if (H.nav) {
     const C = magCtx(H); if (!C) return null;
-    const w = key => { const F = magSpec(C, magKey(key, C.slot)); return F ? W().param(F.spec.lbl, T2.id) : ''; };
-    const up = w(magCur(H, C)), side = w(C.mag.sec);
-    if (up) out.ArrowUD = [up, '↑↓', 'lay now']; two('ArrowLeft', 'ArrowRight', side, '←', '→');
+    const f = key => magSpec(C, magKey(key, C.slot)), w = key => { const F = f(key); return F ? W().param(F.spec.lbl, T2.id) : ''; };
+    /* the two ways a pair goes, in the param's own terms */
+    const ways = key => { const F = f(key), t = F && F.spec.type; return t === 'enum' ? ['previous', 'next'] : t === 'time' ? ['shorter', 'longer'] : t === 'freq' ? ['lower', 'higher'] : ['less', 'more']; };
+    const val = key => { const F = f(key); return F ? ' ' + W().opt(T2.id, F.spec.lbl, magVal(C, F)) : ''; };
+    const uk = magCur(H, C), up = w(uk), side = w(C.mag.sec);
+    if (up) out.ArrowUD = [up, W().tip(up), 'lay now']; two('ArrowLeft', 'ArrowRight', side, ...ways(C.mag.sec));
     const pairs = [];
-    for (const P of MAGPAIR) { const x = w(C.mag[P.cell]); two(P.lo, P.hi, x, '−', '+'); if (x) pairs.push(P.lbl + ' ' + x); }
+    for (const P of MAGPAIR) { const x = w(C.mag[P.cell]); two(P.lo, P.hi, x, ...ways(C.mag[P.cell])); if (x) pairs.push(P.lbl + ' ' + x + val(C.mag[P.cell])); }
     /* the letter still down: its sub-fields (env: a d s r). Riding: the next scope */
     if (!riding && !latched && C.mag.keys) for (const c in C.mag.keys) { const x = w(C.mag.keys[c]); if (x) out[c] = [x, printed(c), 'lay' + (C.mag.keys[c] === H.fld ? ' now' : '')]; }
-    C.list.slice(0, 9).forEach((si, n) => { out['Digit' + (n + 1)] = [String(n + 1), scopeWord(T2), 'lay' + (si === C.si ? ' now' : '')]; });
-    if (C.list.length < 9) out['Digit' + (C.list.length + 1)] = ['+', 'new', 'lay'];
+    C.list.slice(0, 9).forEach((si, n) => { out['Digit' + (n + 1)] = [scopeWord(T2), si === C.si ? 'this one' : 'number ' + (n + 1), 'lay' + (si === C.si ? ' now' : '')]; });
+    if (C.list.length < 9) out['Digit' + (C.list.length + 1)] = ['new', 'add one', 'lay'];
     if (!latched) out.Backspace = ['remove', '⌫', 'lay'];
-    line = [up && '↑↓ ' + up, side && '←→ ' + side, ...pairs].filter(Boolean).join('   ');
+    line = [up && '↑↓ ' + up + val(uk), side && '←→ ' + side + val(C.mag.sec), ...pairs].filter(Boolean).join('   ');
   } else {
     const D = T2.dial, sl = optSlot(H.ch, H.c, false); if (!sl) return null;
     const at = Math.round(sl[D.p]), dw = T2.name === 'arp' ? 'rate' : 'hits';
-    out.ArrowUD = [dw, '↑↓', 'lay now']; two('Minus', 'Equal', dw, '−', '+');
-    if (T2.mode) two('ArrowLeft', 'ArrowRight', 'order', '←', '→');
-    if (T2.size) two('Comma', 'Period', 'octaves', '−', '+');
-    for (let n = 0; n < Math.min(10, D.n()); n++) out['Digit' + (n + 1) % 10] = [String(D.lbl(n)).split(' ')[0], '', 'lay' + (n === at ? ' now' : '')];
+    out.ArrowUD = [dw, W().tip(dw), 'lay now']; two('Minus', 'Equal', dw, ...(T2.mode ? ['previous', 'next'] : ['fewer', 'more']));
+    if (T2.mode) two('ArrowLeft', 'ArrowRight', 'order', 'previous', 'next');
+    if (T2.size) two('Comma', 'Period', 'octaves', 'fewer', 'more');
+    for (let n = 0; n < Math.min(10, D.n()); n++) out['Digit' + (n + 1) % 10] = [String(D.lbl(n)).split(' ')[0], T2.mode ? 'of a bar' : 'hits', 'lay' + (n === at ? ' now' : '')];
     if (!latched) out.Backspace = ['remove', '⌫', 'lay'];
     line = '↑↓ ' + dw + (T2.mode ? '   ←→ order' : '') + (T2.size ? '   , . octaves' : '');
   }
@@ -158,33 +176,33 @@ function layerNow() {
     const pi = HOLD.dig, out = {};
     for (let k = 0; k < 26; k++) { const c = 'Key' + String.fromCharCode(65 + k);
       const has = pi === 0 ? !!(S.scenes && S.scenes[k]) : !!(S.clips && S.clips[pi] && S.clips[pi][k]), at = (pi === 0 ? S.sceneAt | 0 : (S.clipAt && S.clipAt[pi]) | 0) === k;
-      out[c] = [CLIPKEYS[k].toUpperCase(), at ? 'here' : has ? 'clip' : '', at ? 'lay now' : has ? 'lay' : 'lay empty']; }
+      out[c] = [(pi === 0 ? 'all ' : 'clip ') + CLIPKEYS[k].toUpperCase(), at ? 'here now' : has ? (pi ? 'play it' : 'go there') : pi ? 'empty' : '', at ? 'lay now' : has ? 'lay' : 'lay empty']; }
     if (pi) out.Backspace = ['clear notes', '⌫', 'lay'];
     return { id: 'clips', out, hue: HUE[pi], desk: true, line: pi === 0 ? 'a letter sends every channel to that clip · with ⇧, to a scene' : 'a letter starts that clip on ch ' + pi + ' · an empty one records it' };
   }
-  if (HOLD.i) { const out = {}, two = (a, b, w) => { out[a] = [w, '‹', 'lay']; out[b] = [w, '›', 'lay']; };
+  if (HOLD.i) { const out = {}, two = (a, b, w) => { out[a] = [w, 'previous', 'lay']; out[b] = [w, 'next', 'lay']; };
     /* a kit has neither a preset dial nor a type, a take no preset: instAction
        says "no prst on a kit channel". The digits are the library's first ten. */
     const ci = S.curPreset, p = S.presets[ci], kit = isKit(p), pre = !kit && !isAudioCh(ci) && !isGranCh(ci);
     if (pre) two('BracketLeft', 'BracketRight', 'preset'); if (!kit) two('Semicolon', 'Quote', 'type'); two('Comma', 'Period', 'engine');
-    libAll().filter(en => en && en.cat === (p.cat || 'misc')).slice(0, 10).forEach((en, n) => { out['Digit' + (n + 1) % 10] = [en.name, String((n + 1) % 10), en.name === p.name ? 'lay now' : 'lay']; });
-    if (pre) out.ArrowUD = ['preset', '↑↓', 'lay']; if (!kit) { out.ArrowLeft = ['type', '←', 'lay']; out.ArrowRight = ['type', '→', 'lay']; }
-    out.Slash = ['dice', 'sound', 'lay']; out.Backslash = ['sound', '\\', 'lay now'];
+    libAll().filter(en => en && en.cat === (p.cat || 'misc')).slice(0, 10).forEach((en, n) => { out['Digit' + (n + 1) % 10] = [en.name, en.name === p.name ? 'this one' : 'preset', en.name === p.name ? 'lay now' : 'lay']; });
+    if (pre) out.ArrowUD = ['preset', 'next ones', 'lay']; if (!kit) { out.ArrowLeft = ['type', 'previous', 'lay']; out.ArrowRight = ['type', 'next', 'lay']; }
+    out.Slash = ['dice', 'new one', 'lay']; out.Backslash = ['sound', 'you are here', 'lay now'];
     return { id: 'sound', out, hue: HUE[ci], keep: true, dead: 'BracketLeft BracketRight Semicolon Quote ArrowUD ArrowLeft ArrowRight', line: 'the sound of ch ' + ci + '   digits pick a preset' + (kit ? '' : "   ; ' type") + '   , . engine   / dice' }; }
-  if (HOLD.v || HOLD.n) { const v = HOLD.v, c = v ? 'KeyV' : 'KeyN', out = { ArrowUD: [v ? 'harder' : 'octave', '↑↓', 'lay now'], ...(v ? {} : { ArrowLeft: ['semitone', '←', 'lay'], ArrowRight: ['semitone', '→', 'lay'] }), Slash: ['dice', v ? 'feel' : 'notes', 'lay'] };
+  if (HOLD.v || HOLD.n) { const v = HOLD.v, c = v ? 'KeyV' : 'KeyN', out = { ArrowUD: [v ? 'feel' : 'octave', v ? 'soft, hard' : 'up, down', 'lay now'], ...(v ? {} : { ArrowLeft: ['semi', 'down', 'lay'], ArrowRight: ['semi', 'up', 'lay'] }), Slash: ['dice', v ? 'vary feel' : 'vary notes', 'lay'] };
     out[c] = [v ? 'feel' : 'notes', printed(c), 'lay now'];
     if (!v) out.Backspace = ['clear notes', '⌫', 'lay'];
     return { id: v ? 'feel' : 'notes', desk: true, dead: 'Minus Equal Backslash Comma Period' + (v ? ' Backspace ArrowLeft ArrowRight' : ''), out: others(out, 'lay empty'), hue: HUE[S.curPreset], line: (v ? 'how hard ch ' + S.curPreset + ' plays   ↑↓' : 'the pitch of ch ' + S.curPreset + '   ↑↓ octave   ←→ semitone') + '   / dice' }; }
   if (KM.scp) { const out = racks({}); out.KeyV = ['feel', printed('KeyV'), 'lay']; out.KeyN = ['notes', printed('KeyN'), 'lay'];
     return { id: 'racks', desk: true, dead: 'Comma Period Minus Equal Backslash', out, hue: HUE[S.curPreset], line: 'hold a letter to open that part of ch ' + S.curPreset }; }
-  if (KM.shl) { const out = {}; for (const c in SHIFT) out[c] = [SHIFT[c], printed(c), 'lay'];
-    const pat = S.patterns[S.editPat]; for (const i of CHANS()) if (i) { const m = pat && pat.lanes[i] && pat.lanes[i].mute; out['Digit' + i] = [String(i), m ? 'muted' : 'mute', m ? 'lay now' : 'lay']; }
+  if (KM.shl) { const out = {}; for (const c in SHIFT) out[c] = [SHIFT[c], NOWIS[SHIFT[c]] ? NOWIS[SHIFT[c]]() : printed(c), 'lay'];
+    const pat = S.patterns[S.editPat]; for (const i of CHANS()) if (i) { const m = pat && pat.lanes[i] && pat.lanes[i].mute; out['Digit' + i] = [m ? 'unmute' : 'mute', (S.presets[i] && S.presets[i].name) || 'ch ' + i, m ? 'lay now' : 'lay']; }
     out.Comma = ['softer', ',', 'lay']; out.Period = ['harder', '.', 'lay'];
     return { id: 'shift', desk: true, out, hue: '#8CF0D2', line: 'for the whole instrument   digits mute   esc settings' }; }
-  if (HOLD.t) { const out = {}; for (const c in TOOLS) out[c] = [TOOLS[c], printed(c), 'lay']; 
+  if (HOLD.t) { const out = {}; for (const c in TOOLS) out[c] = [TOOLS[c], NOWIS[TOOLS[c]] ? NOWIS[TOOLS[c]]() : printed(c), 'lay']; 
     /* tools claims its own letters and lets the rest through: they still play */
     return { id: 'tools', desk: true, play: /^Key/, out, hue: '#FFB547', line: 'tools · with ⇧: redo, save as, whole patch' }; }
-  if (S.mSel) { const out = {}; for (const c in DJCODE) out[c] = [W().kind('fx', djName(DJCODE[c])), printed(c), 'lay pad' + (djHeld[DJCODE[c]] || djLatch[DJCODE[c]] ? ' now' : '')];
+  if (S.mSel) { const out = {}; for (const c in DJCODE) out[c] = [W().pad(djName(DJCODE[c])), printed(c), 'lay pad' + (djHeld[DJCODE[c]] || djLatch[DJCODE[c]] ? ' now' : '')];
     for (const c in GMCODE) out[c] = [GMFX[GMCODE[c]].n, printed(c), 'lay pad' + (gmHeld[GMCODE[c]] || gmLatch[GMCODE[c]] ? ' now' : '')];
     return { id: 'pads', desk: true, play: /^Key[QWERTYUIOP]$/, out, hue: '#E8EAF0', stay: true, line: 'hold a pad: effects on the home row, note tricks under it' }; }
   return null;
@@ -194,6 +212,11 @@ ST.keyLayer = layerNow;
 /* a tap is not a hold: the legend waits a moment, so playing fast never
    flickers it. Once one is up, the next replaces it at once. */
 const HOLDMS = 160;
+let TEACH = null, quiet = '';
+/* ui/teach.js: what the mouse is resting on, as keys */
+ST.teach = t => { TEACH = t; };
+ST.keyAt = c => K[c] && { word: K[c].word, more: K[c].more, kind: K[c].kind, layer: LY && LY.id };
+ST.printed = c => CAP[c] || printed(c);
 let LY = null, seenAt = 0, shown = false;
 function layerTick() {
   const l = layerNow(), t = performance.now();
@@ -205,7 +228,8 @@ function layerTick() {
 /* ---- text: what each key is, at ≤30 Hz, written only on change ---- */
 ST.texts.push(() => {
   layerTick();
-  const root = CFG.scaleOn ? (CFG.key | 0) : 0;
+  const root = CFG.scaleOn ? (CFG.key | 0) : 0, here = S.presets[S.curPreset], pads = !S.mSel && here && isKit(here) ? here.kit : null;
+  const deep = S.layer >= 2;
   CTRL.ArrowUD[2] = S.layer >= 2 ? 'arrow' : 'plain';     // on the desk ↑↓ has nothing to turn
   CTRL.Enter[0] = S.layer === 1 ? 'shape' : '';
   for (const r of ROWS) for (const [c] of r) {
@@ -213,29 +237,49 @@ ST.texts.push(() => {
     let top = '', sub = printed(c), kind = 'plain', hue = '';
     if (isNote(c)) {
       const p = pitchOf(c);
-      if (p != null) { const pc = ((p % 12) + 12) % 12; top = PCN[pc]; kind = pc === root ? 'root' : 'note'; }
+      if (p != null) { const pc = ((p % 12) + 12) % 12; top = PCN[pc]; kind = pc === root ? 'root' : 'note';
+        if (pads) { const d = pads[pc]; sub = d ? PCN[pc] : 'no pad'; if (d) { top = DRUM[d.cat] || d.name; kind += ' drum'; } } else sub = pc === root && CFG.scaleOn ? 'home' : ''; }
     } else if (/^Digit\d$/.test(c)) {
       const i = +c.slice(5), pr = i ? S.presets[i] : null;
-      top = String(i); sub = i ? ((pr && pr.name) || '') : 'master';
+      const ln = i && S.patterns[S.editPat] && S.patterns[S.editPat].lanes[i];
+      top = i ? (pr && pr.name) || 'ch ' + i : 'Master'; sub = i ? (ln && ln.mute ? 'muted' : ln && ln.solo ? 'solo' : 'channel') : 'the mix';
       kind = 'ch' + ((i === 0 ? S.mSel : i === S.curPreset && !S.mSel) ? ' sel' : ''); hue = HUE[i];
     } else if (CTRL[c]) { [top, sub, kind] = CTRL[c]; if (!top) { top = sub; sub = ''; } }
+    else if (c === 'Backquote') { top = ''; sub = ''; }
     else if (MIX[c] && S.layer >= 1 && !(S.mSel && /^Bracket/.test(c))) [top, sub, kind] = MIX[c];
     else { top = printed(c); sub = ''; }
+    if (!LY && S.layer >= 1) {                          // the arrows and ⌫ mean one thing on the desk, another inside a sound
+      if (c === 'ArrowUD') { if (deep) { top = 'turn'; sub = 'the value'; } }
+      else if (c === 'ArrowLeft') { top = deep ? 'back' : 'ch −'; sub = deep ? 'one dial' : 'previous'; kind = 'arrow'; }
+      else if (c === 'ArrowRight') { top = deep ? 'next' : 'ch +'; sub = deep ? 'one dial' : 'next'; kind = 'arrow'; }
+      else if (c === 'Backspace' && deep && !S.mSel) { top = 'turn off'; kind = 'arrow'; }
+    }
     if (LY) {
       const a = LY.out[c];
       if (a) { [top, sub, kind] = a; hue = LY.hue || hue; }
       else if (/^(Shift|Control|Alt|Meta)/.test(c) || (LY.keep && !/^Digit/.test(c) && !(LY.dead || '').includes(c)) || (LY.digits && /^Digit/.test(c)) || (LY.play && LY.play.test(c)) || (LY.desk && !isNote(c) && !(LY.dead || '').includes(c)) || /^(Space|Tab|Enter)$/.test(c)) { /* as it was */ }
-      else { top = isNote(c) || !CTRL[c] ? printed(c) : top; sub = ''; kind = 'dark'; }
+      else { top = ''; sub = ''; kind = 'dark'; }
     }
+    const cap = CAP[c] || printed(c);
+    if (top === cap) top = '';
+    if (!sub || sub === cap) sub = (top && W().tip(top)) || '';
+    k.word = top; k.more = sub; k.kind = kind;
+    if (kind.startsWith('lay')) top = W().key(top);
+    const t = !LY && TEACH && TEACH.out && TEACH.out[c]; if (t) { [top, sub, kind] = t; top = W().key(top); sub = sub || W().tip(top); hue = TEACH.hue || hue; }
+    put(k.cap, cap, 'cap' + c);
     put(k.top, top, 'top' + c); put(k.sub, sub, 'sub' + c);
-    put(k.n, 'sk k-' + kind.split(' ').join(' k-'), 'class');
+    put(k.n, 'sk k-' + kind.split(' ').join(' k-') + (!LY && TEACH && TEACH.keys.includes(c) ? ' k-hint' : '') + (stuck === c ? ' k-stuck' : '') + (down.has(c) ? ' on' : '') + (noteLatch.has(c) ? ' held' : ''), 'class');
     if (hue && k.hue !== hue) { k.hue = hue; k.n.style.setProperty('--hue', hue); }
   }
   const o = S.oct | 0;
-  const said = performance.now() < flashUntil ? flashMsg : '';
-  put(info, said || (LY && LY.line) || (kbFull() ? 'full keyboard' : 'piano layout') + ' · octave ' + (o > 0 ? '+' + o : o)
+  /* the engine reads a held scope out in its own short names; the line here
+     says the same in words, with the same values, so that one is not shown */
+  if (HOLD.opt && flashMsg && flashMsg !== quiet && performance.now() < flashUntil) { const nm = (OPTRACK[HOLD.opt.c] || {}).name;
+    if (nm && new RegExp('^' + nm + '( \\d+)?( ch \\d+)?( \\d+/\\d+)? *(·|→)').test(flashMsg)) quiet = flashMsg; }
+  const said = performance.now() < flashUntil && flashMsg !== quiet ? (/ has no /.test(flashMsg) && flashMsg.split(' — ')[0]) || flashMsg : '';
+  put(info, said || (TEACH && TEACH.text) || (stuck && LY ? LY.line + '      click ' + CAP[stuck] + ' again to let go' : '') || (LY && LY.line) || (kbFull() ? 'full keyboard' : 'piano layout') + ' · octave ' + (o > 0 ? '+' + o : o)
     + (CFG.scaleOn ? ' · ' + KEYN[CFG.key | 0] + ' ' + SCALES[CFG.scale | 0][0] : ' · chromatic'));
-  put(info, said ? 'said' : LY ? 'lay' : '', 'class');
+  put(info, said ? 'said' : LY || TEACH ? 'lay' : '', 'class');
   put(host, LY ? 'layer' : '', 'class');
 });
 

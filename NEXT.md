@@ -38,6 +38,48 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## LEARNING THE KEYS (2026-12-15, fifth pass)
+
+Gad: "keep going, fix the rough ones, maybe add more ways to learn the key
+commands", then "make more explanation labels and text on the keys".
+
+- **Every key says what it is AND what it is for**: filter / colour, delay /
+  echoes, attack / longer. The key's own letter moved to its corner. Settings
+  say how they are set (snap / on, tap / 128 bpm, unmute / Kick), a kit's keys
+  say the drum, digits say muted or solo. The words are TIP in ui/words.js:
+  [fits one key, a whole sentence].
+- **Rest the mouse on anything and the keyboard shows its key** (ui/teach.js,
+  280ms): the keys outline and name themselves, the line above reads the
+  gesture. Which letter and which pair are READ off OPTRACK and its mag row,
+  not listed by hand. A dial with no key of its own says so. Rest on a KEY and
+  the line says what it does in a sentence.
+- **Click ctrl, option or left shift on the drawn board and it stays down** until
+  clicked again, esc, or any real key. One pointer can walk ctrl, F, arrows.
+  Option lets go by itself after one tool.
+- **Rough ones.** The master's "grs8" is Gate. A scope no longer flashes the
+  engine's short names; the line says the same in words with live values.
+  Audio glide: snap started its walk from the remembered 80ms, so one up and
+  one down left it at 80. Snap is 0 on that walk now (index.html, the only
+  engine change). COST: the first step up from snap is 10ms, not 90.
+  The other three audio "faults" were the PROBE: on a synced tape, start and
+  length do change the rate, so pitch is right to say so; and speed lives on
+  hundredths so that x1.00 is exactly one.
+- `tools/probe.sh --long teach ch=N` does what each lesson says, with keys, and
+  checks the slot and the dial. `keys` also lists any word that does not fit.
+- Numbers: teach 0 wrong on ch 1 3 5 8 9 · keys 2 to 4 false of 858 (dials at an
+  end stop), every word fits at 1280 · ui 64/0 and 63/0 · synth 543/0 · kit
+  606/0 · proc 155/0 · master 23/0 · audio 605/0, was 4 wrong. Hovering while
+  playing: 8.3ms median, 10.4 max over 991 frames.
+- Left: many dials have no key of their own (about 60 percent of a synth's), so
+  their lesson is "return, arrows". Lessons for clips, scenes, faders and the
+  top bar are written by hand and not pressed by a probe.
+
+QA: 1 read the bare keyboard · 2 rest on the filter's cutoff dial, ctrl F and the
+arrows outline · 3 do that gesture · 4 click ctrl on the board, then F, then the
+arrows, then ctrl · 5 a kit channel says Kick, Snare · 6 rest on a key · 7 audio
+channel, glide up one and down one is snap · 8 move the mouse fast across the
+screen, nothing lights.
+
 ## THE KEYBOARD TELLS THE TRUTH, AND WORDS (2026-12-15, fourth pass)
 
 Gad: "keep going making it better and better, work on the UX and readability

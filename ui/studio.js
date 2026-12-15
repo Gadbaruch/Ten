@@ -243,7 +243,7 @@ function frame(t) {
 requestAnimationFrame(frame);
 
 /* the parts, in order — plain classic scripts, each one hooks into STUDIO */
-['ui/words.js', 'ui/draw.js', 'ui/strip.js', 'ui/grid.js', 'ui/keys.js', 'ui/dice.js', 'ui/panels.js', 'ui/menus.js'].reduce((p, src) => p.then(() => new Promise(ok => {
+['ui/words.js', 'ui/draw.js', 'ui/strip.js', 'ui/grid.js', 'ui/keys.js', 'ui/teach.js', 'ui/dice.js', 'ui/panels.js', 'ui/menus.js'].reduce((p, src) => p.then(() => new Promise(ok => {
   const s = document.createElement('script'); s.src = src;
   s.onload = s.onerror = () => { layout(); ok(); };
   document.body.appendChild(s);

@@ -5583,6 +5583,7 @@ const HELP = {
     { k: 'dialstep', args: 'ch=4 — what ONE press moves, per modifier and per key depth, against the mac (board off) reference' },
     { k: 'arepinertia', args: 'ch=4 depth=1 shift=1 — how many repeat ticks land AFTER the key is released, and that a bounce still resumes' },
     { k: 'ratstep',  args: '— the hall dial is OFF the ratio: same 0.125 step at every key depth, with op level as the control that must still scale' },
+    { k: 'teach',    args: 'ch=N — does following each hover lesson open that slot and turn that dial' },
     { k: 'keys',     args: 'ch=N only=LAYER — is the drawn keyboard telling the truth: every key under every modifier' },
     { k: 'dyn',      args: 'cat=kik n=4 ch=4 — the dynamics layer: same roll at vel 1.0 vs 0.3' },
     { k: 'smploud',  args: 'ch=4 ms=200 names=a,b,c — perceptual loudness of samples vs a synth op, and the median deficit' },
@@ -7168,7 +7169,7 @@ async function probeStrip() {
     /* couplings the ENGINE makes on purpose: choosing wave none silences the
        op (and turning it up picks a wave), the route stepper shows another
        route's dest/amt, a type or preset loads a patch */
-    const lb = v.dials[k] && v.dials[k].lbl, COUP = { wave: ['level'], level: ['wave'], route: ['dest', 'amt'], type: ['*'], prst: ['*'], kit: ['*'], model: ['*'], engine: ['*'], pad: ['*'], sound: ['*'], sync: ['pitch', 'speed'], speed: ['pitch'], pitch: ['speed'], glide: ['*'] };
+    const lb = v.dials[k] && v.dials[k].lbl, COUP = { wave: ['level'], level: ['wave'], route: ['dest', 'amt'], type: ['*'], prst: ['*'], kit: ['*'], model: ['*'], engine: ['*'], pad: ['*'], sound: ['*'], /* a synced tape runs at the rate its crop needs: start and length move it, and pitch says so */ start: ['pitch'], length: ['pitch'], sync: ['pitch', 'speed'], speed: ['pitch'], pitch: ['speed'], glide: ['*'] };
     const ok = COUP[lb] || [];
     if (others.length && !ok.includes('*')) { const real = others.filter(o => !ok.includes(o)); if (real.length) return bad(name, kind, 'WRONG PARAM', 'also moved ' + real.join(',')), false; }
     if (false) return bad(name, kind, 'WRONG PARAM', 'also moved ' + others.join(',')), false;
@@ -7217,7 +7218,8 @@ async function probeStrip() {
         if (r === 'reshaped') { tally.ok++; back(); sync(); continue; }   // put the engine/type back, or every later rack is swept on the wrong thing
         if (r !== true) continue;
         back(); sync();
-        if (raws().length === b0.length && !same(raws()[k], was)) { bad(name, kind, 'NO WAY BACK', was + ' → ' + raws()[k]); continue; }
+        /* speed lives on hundredths, so x1.00 is exactly one: a start between two of them comes back to the nearest */
+        if (raws().length === b0.length && !same(raws()[k], was) && !(d.lbl === 'speed' && Math.abs(raws()[k] - was) < 0.0101)) { bad(name, kind, 'NO WAY BACK', was + ' → ' + raws()[k]); continue; }
         /* and the hand's way: press, drag up 24px, let go — then down again */
         if (kind === 'dial' && labs() === L0) {
           const r = el.getBoundingClientRect(), x = r.x + r.width / 2, y = r.y + r.height / 2;
@@ -7228,7 +7230,7 @@ async function probeStrip() {
           let rr = judge(name + ' drag', kind, k, b1, c1, 'change');
           if (rr === 'dead') { pe('pointerdown', y); for (let n = 1; n <= 4; n++) pe('pointermove', y + n * 6); pe('pointerup', y + 24); rr = judge(name + ' drag', kind, k, b1, c1, 'change'); if (rr === 'dead') { bad(name + ' drag', kind, 'DEAD', 'a drag moved nothing'); continue; } pe('pointerdown', y); for (let n = 1; n <= 4; n++) pe('pointermove', y - n * 6); pe('pointerup', y - 24); }
           else { pe('pointerdown', y); for (let n = 1; n <= 4; n++) pe('pointermove', y + sg * n * 6); pe('pointerup', y + sg * 24); }
-          sync(); if (!same(raws()[k], was)) { bad(name + ' drag', kind, 'NO WAY BACK', was + ' → ' + raws()[k]); continue; }
+          sync(); if (!same(raws()[k], was) && !(d.lbl === 'speed' && Math.abs(raws()[k] - was) < 0.0101)) { bad(name + ' drag', kind, 'NO WAY BACK', was + ' → ' + raws()[k]); continue; }
         }
         tally.ok++;
         continue;
@@ -7581,7 +7583,7 @@ function hasClipP(pi, k) { return (S.clipAt && (S.clipAt[pi] ?? 0) === k) || !!(
    something. `harm` = answers with a flash only ("env has no [ ]"), not a lie. */
 async function probeKeys() {
   const ST = window.STUDIO; if (!ST || !ST.keyLayer) return { cols: [], rows: [], err: 'no studio (load ?ui=studio)' };
-  const rows = [], late = []; let okN = 0, n = 0; const st0 = stash(CH), cfg0 = JSON.stringify(CFG);
+  const rows = [], late = [], clip = new Set(); let okN = 0, n = 0; const st0 = stash(CH), cfg0 = JSON.stringify(CFG);
   const codes = [...document.querySelectorAll('.sk')].map(k => k.dataset.code).filter(c => !/^(Shift|Control|Alt|Meta|Space|Caps)/.test(c));
   const NOFILE = { KeyI: 1, KeyJ: 1, KeyE: 1, KeyV: 1, KeyC: 1 };               // file dialogs and the clipboard, under tools
   const real = c => c === 'ArrowUD' ? 'ArrowUp' : c;
@@ -7598,7 +7600,10 @@ async function probeKeys() {
   L['bare'] = { on: () => {}, off: () => {}, o: {}, own: 'Digit' + CH };
   try { for (const name in L) {
     if (P.only && P.only !== name) continue;
-    const l = L[name]; rest(); l.on(); const t0 = performance.now(); await sleep(260); while (ST.keyLayer() && !document.querySelector('.sk.k-lay') && performance.now() - t0 < 2000) await sleep(20); const w = Math.round(performance.now() - t0); if (w > 320) late.push(name + ' ' + w + 'ms'); const cls = {}, txt = {}; for (const c of codes) { const e = document.getElementById('sk-' + c); cls[c] = e.className; txt[c] = e.textContent; } l.off();
+    const l = L[name]; rest(); l.on(); const t0 = performance.now(); await sleep(260); while (ST.keyLayer() && !document.querySelector('.sk.k-lay') && performance.now() - t0 < 2000) await sleep(20); const w = Math.round(performance.now() - t0); if (w > 320) late.push(name + ' ' + w + 'ms'); const cls = {}, txt = {}; for (const c of codes) { const e = document.getElementById('sk-' + c); cls[c] = e.className; txt[c] = e.textContent; }
+    /* does every word fit its key? */
+    for (const e of document.querySelectorAll('.sk')) { const b = e.children[1], s = e.lastChild, h = b.getBoundingClientRect(), g = s.getBoundingClientRect();
+      const cut = s.scrollWidth > s.clientWidth || b.scrollWidth > b.clientWidth || (b.textContent && s.textContent && h.bottom > g.top + 1.5); if (cut) clip.add(b.textContent + '/' + s.textContent); } l.off();
     for (const c of codes) {
       if (c === l.own || (name === 'tools' && NOFILE[c])) continue;
       if (/k-(now|sel)\b/.test(cls[c])) continue;      /* where you already are */
@@ -7607,9 +7612,49 @@ async function probeKeys() {
       const did = a !== b || a !== d; if (said === did) okN++; else { const x = JSON.parse(a), y = JSON.parse(a !== b ? b : d); rows.push({ hold: name, key: c, drawn: said ? txt[c] : 'dark', res: said ? 'DOES NOTHING' : 'DOES SOMETHING', what: x.map((v, i) => JSON.stringify(v) === JSON.stringify(y[i]) ? '' : '#' + i + (a !== b ? ' down ' : ' up ') + JSON.stringify(y[i] ?? null).slice(0, 40)).filter(Boolean).join(' ') + (said ? ' ' + (flashMsg || '') : '') }); }
       if (n % 60 === 0) await sleep(0);
     } } } finally { rest(); Object.assign(CFG, JSON.parse(cfg0)); saveCfg(); }
-  return { cols: ['hold', 'key', 'drawn', 'res', 'what'], rows, notes: ['pressed ' + n + ' · true ' + okN + ' · false ' + rows.length + (late.length ? ' · legend late: ' + late.join(', ') : '')] };
+  return { cols: ['hold', 'key', 'drawn', 'res', 'what'], rows, notes: ['pressed ' + n + ' · true ' + okN + ' · false ' + rows.length + (clip.size ? ' · does not fit: ' + [...clip].join(', ') : '') + (late.length ? ' · legend late: ' + late.join(', ') : '')] };
 }
-const PROBES = { keys: probeKeys, ui: probeUi, strip: probeStrip, level: probeLevel, spectrum: probeSpectrum, cursor: probeCursor,
+/* teach — is what the mouse is told TRUE? Takes the lesson of every tile and
+   every dial of the channel, then does exactly what it says with keys: the
+   scope must open on that slot, and the named key must turn that dial. */
+async function probeTeach() {
+  const ST = window.STUDIO; if (!ST || !ST.lessonAt) return { cols: [], rows: [], err: 'no studio (load ?ui=studio)' };
+  const rows = [], st = stash(CH); let ok = 0, none = 0;
+  const K = (c, d, o) => (d ? ST.keyDown : ST.keyUp)(c === 'ArrowUD' ? 'ArrowUp' : c, o), o = { ctrlKey: true };
+  const cards = () => { const m = ST.stripView(); return [m.prst].concat(...m.groups.map(g => g.cards)).filter(Boolean); };
+  const sync = () => ST.each(ST.texts);
+  try {
+    const keys = cards().map(c => c.key);
+    for (const key of keys) {
+      unstash(CH, st); S.layer = 1; mouseFocus('ch', CH); ST.enter(); sync();
+      const t = document.getElementById('ss-' + key + '-c'); if (!t) continue;
+      t.dispatchEvent(new MouseEvent('click', { bubbles: true })); sync(); sync();
+      const card = cards().find(c => c.key === key), els = [[t, null]].concat((card ? card.dials : []).map((d, i) => [document.getElementById('ss-' + key + '-d' + i), i]));
+      const L = els.map(([e, i]) => [e && ST.lessonAt(e), i, i == null ? null : card.dials[i].sp]);
+      for (const [l, i, sp] of L) {
+        const nm = key + (sp ? ' ' + sp.lbl : '');
+        if (!l) { rows.push({ k: nm, res: 'NO LESSON', note: '' }); continue; }
+        if (/undefined|NaN|null/.test(l.text)) rows.push({ k: nm, res: 'BAD TEXT', note: l.text });
+        if (!l.door) { none++; continue; }
+        unstash(CH, st); S.layer = 1; mouseFocus('ch', CH); await sleep(0);
+        const D = l.door; K('ControlLeft', 1, { key: 'Control', ...o }); K(D.code, 1, o);
+        if (D.n > 0) { K('Digit' + (D.n + 1), 1, o); K('Digit' + (D.n + 1), 0, o); }
+        const H = HOLD.opt, rk = modHolder(S.presets[CH], card.rid)[card.rid], si = H ? (H.nav ? H.si : rk.indexOf(optSlot(CH, H.c, false))) : -1;
+        let bad = si !== card.si ? 'opened slot ' + si + ' not ' + card.si : '';
+        if (!bad && sp) { const mi = MODULES.findIndex(m => m && m.id === card.rid), g = () => getV(modHolder(S.presets[CH], card.rid), mi, si, sp), v = g();
+          const turns = l.keys.filter(k => k !== 'ControlLeft' && k !== D.code && !/^Digit/.test(k)), pick = turns.find(k => /^Key/.test(k));
+          if (pick) { K(pick, 1, o); K(pick, 0, o); }
+          for (const k of turns.filter(k => !/^Key/.test(k))) { K(k, 1, o); K(k, 0, o); if (g() !== v) break; }
+          if (g() === v) { K('ArrowDown', 1, o); K('ArrowDown', 0, o); }
+          if (g() === v) bad = turns.join(' ') + ' left it at ' + v; }
+        K(D.code, 0, o); K('ControlLeft', 0, { key: 'Control' });
+        if (bad) rows.push({ k: nm, res: 'UNTRUE', note: bad + ' · ' + l.text }); else ok++;
+      }
+    }
+  } finally { unstash(CH, st); S.layer = 1; mouseFocus('ch', CH); }
+  return { cols: ['k', 'res', 'note'], rows, notes: ['true ' + ok + ' · wrong ' + rows.length + ' · says it has no key ' + none] };
+}
+const PROBES = { keys: probeKeys, teach: probeTeach, ui: probeUi, strip: probeStrip, level: probeLevel, spectrum: probeSpectrum, cursor: probeCursor,
                    preset: probePreset, key: probeKey, keypath: probeKeyPath,
                    roundtrip: probeRoundTrip,
                    sweep: probeSweep,

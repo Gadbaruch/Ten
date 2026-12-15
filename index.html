@@ -1524,7 +1524,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-15.1110';
+const BUILD='2026-12-15.1126';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -18324,7 +18324,10 @@ function _prsAction(d){
          the value means the same thing to a build with polyphony still in it. */
       p.vox=p.vox||{};
       const isG=clamp(Math.round(p.vox.mode||0),0,2)===2;
-      const ms=Math.round((p.vox.glide||0.08)*1000);
+      /* SNAP IS ZERO ON THIS WALK. It used to start from the remembered glide,
+         so one step up from snap landed on 90 and the step back on 80: snap
+         could not be reached again without walking the whole way down. */
+      const ms=isG?Math.round((p.vox.glide||0.08)*1000):0;
       const nv=clamp(ms+d*10,0,400);
       if(nv<=0){p.vox.mode=1; flash('jump → snap');}
       else{p.vox.mode=2; p.vox.glide=nv/1000;

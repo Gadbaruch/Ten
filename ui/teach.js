@@ -1,0 +1,135 @@
+"use strict";
+/* =====================================================================
+   TEN · Studio — rest the mouse on anything and the keyboard shows its key.
+
+   Gad, 2026-12-15: "add more ways to learn the key commands" and "more
+   explanation labels and text on the keys". Two things come from here:
+
+     a CONTROL   a dial, a tile, a clip, a button: its keys light on the drawn
+                 keyboard, named for what they would do, and the line above
+                 reads the gesture out
+     a KEY       the line above says in a sentence what it does right now
+
+   Nothing is listed by hand that the engine can be asked: which letter opens a
+   slot, and which pair turns a dial, are read off OPTRACK and its mag row, the
+   table the gesture itself runs on. A control with no key of its own says so.
+   It waits for the mouse to rest, so crossing the screen lights nothing, and
+   it only draws: no key is pressed, no state is touched.
+   ===================================================================== */
+(function(){
+const ST = window.STUDIO, W = ST.word, P = ST.printed, HUE = ST.HUE;
+const REST = 280;
+const safe = f => { try { return f(); } catch (_) { return null; } };
+const up = c => P(c).length === 1 ? P(c).toUpperCase() : P(c);
+const dig = n => 'Digit' + n;
+
+/* the letter that opens this slot, and which of its kind it is. The doors with
+   a name of their own first; ⌃X (any effect) last; ⌃M follows the cursor, so
+   it is never a promise. */
+function door(c, pi) {
+  if (c.master || c.si < 0) return null;
+  const pre = S.presets[pi], rk = modHolder(pre, c.rid)[c.rid]; if (!rk) return null;
+  const codes = Object.keys(OPTRACK).filter(k => OPTRACK[k].id === c.rid && k !== 'KeyM').sort((a, b) => (a === 'KeyX') - (b === 'KeyX'));
+  for (const code of codes) {
+    const T2 = OPTRACK[code];
+    if (!T2.nav) { const sl = optSlot(pi, code, false); if (sl && !sl.off && rk[c.si] === sl) return { code, T2, n: 0, many: 1 }; continue; }
+    const ls = T2.find(rk), n = ls.indexOf(c.si); if (n >= 0 && n < 9) return { code, T2, n, many: ls.length };
+  }
+  return null;
+}
+/* inside that scope, the keys that turn this param */
+function turn(D, c, pi, key) {
+  const H = { c: D.code, ch: pi, nav: 1, si: c.si };
+  if (!D.T2.nav) { const T2 = D.T2; return key === T2.dial.p ? ['ArrowUD'] : T2.mode && key === T2.mode.p ? ['ArrowLeft', 'ArrowRight'] : T2.size && key === T2.size.p ? ['Comma', 'Period'] : null; }
+  const C = magCtx(H); if (!C) return null;
+  const at = k => { const F = magSpec(C, magKey(k, C.slot)); return F && F.spec.key; };
+  if (at(C.mag.pri) === key) return ['ArrowUD'];
+  if (at(C.mag.sec) === key) return ['ArrowLeft', 'ArrowRight'];
+  for (const p of MAGPAIR) if (C.mag[p.cell] && at(C.mag[p.cell]) === key) return [p.lo, p.hi];
+  for (const k in C.mag.keys || {}) if (at(C.mag.keys[k]) === key) return [k, 'ArrowUD'];
+  return null;
+}
+const show = ks => ks.map(k => k === 'ArrowUD' ? '↑↓' : up(k)).join(ks[1] === 'ArrowUD' ? ', then ' : ' ');
+function cardLesson(c, i, pi) {
+  const d = i == null ? null : c.dials[i], sp = d && d.sp, hue = HUE[c.master ? 0 : pi];
+  const name = c.prst ? 'Sound' : W.title(c.rid, c.title, true), what = sp ? W.param(sp.lbl, c.rid) : '', say = what && W.say(what);
+  const head = (what ? name + ' ' + what : name) + (say ? ' · ' + say : ''), out = {};
+  const D = safe(() => door(c, pi));
+  if (!D) {
+    out.Enter = ['shape', 'go inside', 'lay']; if (what) { out.ArrowLeft = ['back', 'one dial', 'lay']; out.ArrowRight = ['next', 'one dial', 'lay']; out.ArrowUD = ['turn', what, 'lay']; }
+    return { hue, out, keys: Object.keys(out), text: head + '      no key of its own: return' + (what ? ', ←→ to reach it, ↑↓ to turn' : ' goes inside') };
+  }
+  const word = D.T2.name === 'sound' ? 'osc' : D.T2.name, steps = ['hold ⌃ ' + up(D.code)];
+  out.ControlLeft = ['hold', 'first', 'lay']; out[D.code] = [word, 'hold too', 'lay now'];
+  if (D.n > 0 || D.many > 1) { out[dig(D.n + 1)] = ['number ' + (D.n + 1), word, 'lay']; if (D.n > 0) steps.push(String(D.n + 1)); }
+  if (sp) {
+    const ks = safe(() => turn(D, c, pi, sp.key));
+    if (ks) { steps.push(show(ks)); for (const k of ks) out[k] = [what, k === 'ArrowUD' ? 'turn it' : k === ks[0] ? (ks[1] === 'ArrowUD' ? 'pick it' : 'less') : 'more', 'lay now']; }
+    else { out.ControlLeft = out[D.code] = null; for (const k in out) delete out[k];
+      Object.assign(out, { Enter: ['shape', 'go inside', 'lay'], ArrowLeft: ['back', 'one dial', 'lay'], ArrowRight: ['next', 'one dial', 'lay'], ArrowUD: ['turn', what, 'lay'] });
+      return { hue, out, keys: Object.keys(out), text: head + '      no key of its own: return, ←→ to reach it, ↑↓ to turn' }; }
+  }
+  return { hue, out, keys: Object.keys(out), door: D, text: head + '      ' + steps.join(', then ') };
+}
+
+/* ---- everything that is not the sound: [selector, (el) → lesson] ---- */
+const L = (text, out, hue) => ({ text, out, hue, keys: Object.keys(out) });
+const SH = { ShiftLeft: ['hold', 'first', 'lay'] }, OP = { AltLeft: ['hold', 'first', 'lay'] }, BS = { Backslash: ['hold', 'first', 'lay'] };
+const nameOf = i => i ? (S.presets[i] && S.presets[i].name) || 'ch ' + i : 'Master';
+const PLAIN = [
+  ['#st-play', () => L('play and stop      space', { Space: ['play · stop', '', 'lay now'] })],
+  ['#st-mode', () => L('whether recording replaces what is there or adds to it      hold left ⇧, then O', { ...SH, KeyO: ['overdub', 'on, off', 'lay now'] })],
+  ['#st-snap', () => L('snap what you play to the grid      hold left ⇧, then Q', { ...SH, KeyQ: ['snap', 'on, off', 'lay now'] })],
+  ['#st-rec', () => L('record the channel you are on      tab', { Tab: ['rec', 'this channel', 'lay now'] }, '#FF8A80')],
+  ['#st-bpm', () => L('the tempo      hold left ⇧ and tap B in time', { ...SH, KeyB: ['tap', 'in time', 'lay now'] })],
+  ['#st-key', () => L('the scale your keys play      hold ⌥, then K: on and off. Keep K down, ↑↓ key, ←→ scale', { ...OP, KeyK: ['scale', 'on, off', 'lay now'] })],
+  ['#st-nav-master', () => L('the whole mix      0', { Digit0: ['Master', 'the mix', 'lay now'] })],
+  ['#st-nav-set', () => L('settings      left ⇧ and esc', { ShiftLeft: ['hold', 'then esc', 'lay now'] })],
+  ['#st-dice', () => L('the dice: new notes on this channel      /', { Slash: ['dice', 'vary it', 'lay now'] }, '#A88BFF')],
+  ['#ss-fold', () => S.layer >= 2 ? L('back to the desk      esc', {}) : L('open the editor on this sound      return', { Enter: ['shape', 'go inside', 'lay now'] })],
+  ['#ss-pv,#ss-nx', () => L('the next preset of this kind      hold \\, then [ ]', { ...BS, BracketLeft: ['preset', 'previous', 'lay now'], BracketRight: ['preset', 'next', 'lay now'] }, HUE[S.curPreset])],
+  ['.sp-pr', el => { const n = +el.dataset.n, nm = el.lastChild.textContent; return n < 10 ? L('the preset ' + nm + '      hold \\, then ' + (n + 1) % 10, { ...BS, [dig((n + 1) % 10)]: [nm, 'preset', 'lay now'] }, HUE[S.curPreset]) : L('the preset ' + nm + '      past the tenth: hold \\ and walk with ↑↓', { ...BS, ArrowUD: ['preset', 'next ones', 'lay now'] }, HUE[S.curPreset]); }],
+  ['.sp-ck', el => { const c = 'Key' + String.fromCharCode(65 + +el.dataset.k); return L('every channel to clip ' + c.slice(3) + '      hold 0, then ' + up(c), { Digit0: ['hold', 'first', 'lay'], [c]: ['all ' + c.slice(3), 'go there', 'lay now'] }, HUE[0]); }],
+  ['.sp-c', el => { const i = +el.dataset.ch, c = 'Key' + String.fromCharCode(65 + +el.dataset.k); return L(nameOf(i) + ', clip ' + c.slice(3) + '      hold ' + i + ', then ' + up(c), { [dig(i)]: ['hold', nameOf(i), 'lay'], [c]: ['clip ' + c.slice(3), 'play it', 'lay now'] }, HUE[i]); }],
+  ['.sp-s', el => { const c = 'Key' + String.fromCharCode(65 + +el.dataset.k); return L('scene ' + c.slice(3) + '      hold 0 and ⇧, then ' + up(c), { Digit0: ['hold', 'first', 'lay'], ShiftLeft: ['hold', 'too', 'lay'], [c]: ['scene ' + c.slice(3), 'go there', 'lay now'] }, HUE[0]); }],
+  ['.sg-gf', el => { const i = +el.id.slice(2); return L(nameOf(i) + ', volume and pan      ' + i + ', then - = for volume' + (i ? ', [ ] for pan' : ''), { [dig(i)]: [nameOf(i), 'pick it', 'lay'], Minus: ['vol −', 'quieter', 'lay now'], Equal: ['vol +', 'louder', 'lay now'], ...(i ? { BracketLeft: ['pan L', 'left', 'lay now'], BracketRight: ['pan R', 'right', 'lay now'] } : {}) }, HUE[i]); }],
+  ['.sg-gc', el => { const i = +el.dataset.ch; return L(nameOf(i) + (i ? '      ' + i + ' goes to it. Hold ' + i + ' and the letters are its clips' : ', the whole mix      0'), { [dig(i)]: [nameOf(i), i ? 'go to it' : 'the mix', 'lay now'] }, HUE[i]); }]
+];
+const BEFORE = { racks: 'hold ⌃, then ', scope: '', shift: 'hold left ⇧, then ', tools: 'hold ⌥, then ', clips: '', sound: 'hold \\, then ' };
+function keyLesson(code) {
+  const k = ST.keyAt(code); if (!k) return null;
+  const nm = (code === 'ArrowUD' ? '↑↓' : up(code));
+  if (/note|root/.test(k.kind)) return { text: nm + '      plays ' + k.word + (k.more && k.more !== 'home' ? ', ' + k.more : k.more ? ', the home note' : ''), keys: [], out: null };
+  if (/^ch/.test(k.kind)) { const i = +code.slice(5); return { text: nm + '      goes to ' + nameOf(i) + (i ? '. Hold it and the letters are its clips' : ', the whole mix. Hold it and a letter moves every channel'), keys: [], out: null }; }
+  if (!k.word) return { text: nm + '      does nothing here', keys: [], out: null };
+  return { text: (/^lay/.test(k.kind) && BEFORE[k.layer] || '') + nm + '      ' + (W.say(k.word) || k.word + (k.more ? ' · ' + k.more : '')), keys: [], out: null };
+}
+
+/* what is under the pointer, as a lesson. ST.lessonAt is for tools/probe.js */
+function lessonAt(t) {
+  if (!t || !t.closest) return null;
+  const key = t.closest('.sk'); if (key) return keyLesson(key.dataset.code);
+  const el = t.closest('[id^="ss-"]') && t.closest('#st-strip');
+  if (el) for (let n = t; n && n !== el; n = n.parentElement) {
+    const v = ST.stripCards().find(c => n.id && n.id.startsWith('ss-' + c.key + '-')); if (!v) continue;
+    const m = /-[dvlo](\d+)(_\d+)?$/.exec(n.id);
+    return cardLesson(v, m ? +m[1] : null, HOLD.opt ? HOLD.opt.ch : S.curPreset);
+  }
+  for (const [sel, f] of PLAIN) { const n = t.closest(sel); if (n) return f(n); }
+  return null;
+}
+ST.lessonAt = t => safe(() => lessonAt(t));
+
+let over = null, since = 0, on = false;
+addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; over = e.target; since = performance.now(); }, true);
+document.addEventListener('pointerleave', () => { over = null; }, true);
+/* a press is doing, not asking: quiet until the mouse goes somewhere new */
+addEventListener('pointerdown', () => { over = null; }, true);
+ST.texts.push(() => {
+  const t = performance.now();
+  /* once one is up the next follows at once, the way a menu bar does */
+  const l = over && over.isConnected && (on || t - since > REST) ? ST.lessonAt(over) : null;
+  if (!over || (!l && t - since > REST)) on = false; else if (l) on = true;
+  ST.teach(l);
+});
+})();
