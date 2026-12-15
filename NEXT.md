@@ -20,7 +20,7 @@ should clear automations", "a code sweep of ALL features ... create some system"
   and on the keyboard for 3.5 s. A dial being turned says tab records it.
 - **Hold ⌫ 0.8 s clears the channel's recorded moves**; one undo. In the editor, on a
   channel with moves, a short ⌫ now acts when the key comes up. COST: a long silence
-  with ⌫ on the desk also clears them.
+  with ⌫ on the desk also clears them. Gad, asked: keep it that way.
 - Played and not kept: outlined notes in the lane, and tab reads "keep, 4 notes".
 - A clip click goes to its channel. ⇧ click on channel names picks several.
 - Key only, no mouse at all (9): latch, erase while playing, clear another channel by
@@ -29,9 +29,14 @@ should clear automations", "a code sweep of ALL features ... create some system"
   drawn, not pressed.
 - Checks: ui ch5 73, ch8 75, strip 62, moves 22, hints 49/49, teach 30, 0 wrong.
 
-**QA, most likely wrong first:** hold ⌫ as a silence on a channel with moves: is the
-clearing in the way? ⌘S on a new set. The label beside the mouse: helpful or too much?
-Export a WAV from the new window (NOT run here). ⇧ click three channels, then dice.
+- Export run from the new window: the mix, 10.50 s, peak 0.708; and per channel, the
+  mix and a file each for ch 1 to 5 seen arriving before the probe stopped looking.
+- ⇧ click on 2, 3, 4 then /: those three changed and no other, one undo puts all back.
+- TRAP: `localhost:3033/` is the OLD face. Gad's link is `localhost:3033/?ui=studio`.
+  A restarted preview server opens the bare address ("hey old design is back?").
+
+**QA, most likely wrong first:** the label beside the mouse: helpful or too much?
+⌘S on a new set: pick a slot, return, and the keys play again. Loop + and −.
 
 ## 2026-12-15, night 8 — quiet: one line folded, no frames
 
