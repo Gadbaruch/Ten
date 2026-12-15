@@ -1524,7 +1524,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-15.1557';
+const BUILD='2026-12-15.1634';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -18505,6 +18505,33 @@ function pickField(f,v){
     pushUndo('sound'); prsAction(d);
   }
   while(UNDO.stack.length>n0+1)UNDO.stack.pop();
+}
+/* which drum a kit's racks edit, by name. Playing a key does this too, but the
+   mouse had to PLAY one first, so clicking Snare sounded a kick (2026-12-15) */
+function focusPad(pc){
+  const f=S.prepFocus; S.prepFocus=(f==null?KBBASE+12:f-pcOf(f))+fmod(pc,12); dirty=true;
+}
+/* PICK A SOUND, HEAR IT: a short note, three drums of a kit, the first second
+   and a half of a take. Never recorded, and silent when the channel is already
+   playing its part: that is the audition. A kit loaded for the first time is
+   being measured with its channel muted (calibKit), so this waits its turn. */
+let HEARN=0, HEARS=null;
+function hearSound(pi,pc){
+  const n=++HEARN;
+  setTimeout(()=>CALQ.then(()=>{
+    const p=S.presets[pi]; if(n!==HEARN||!p||HOLD.tab)return;
+    const lane=((S.patterns[S.editPat]||{}).lanes||[])[pi];
+    if(T.playing&&pc==null&&(isAudioCh(pi)||(lane&&lane.events.length)))return;
+    const at=AC.currentTime+0.02;
+    if(HEARS){const o=HEARS; HEARS=null; try{o.g.gain.cancelScheduledValues(0); o.g.gain.setTargetAtTime(0,AC.currentTime,0.01); o.s.stop(at+0.06);}catch(_){}}
+    if(isAudioCh(pi)){
+      const buf=engine.audBuf[pi], bus=engine.buses[pi]; if(!buf||!bus)return;
+      const s=AC.createBufferSource(), g=AC.createGain(), len=Math.min(1.5,buf.duration);
+      s.buffer=buf; g.gain.setValueAtTime(((p.au||{}).gain??0.9)*0.8,at); g.gain.setTargetAtTime(0,at+len-0.25,0.07);
+      s.connect(g); g.connect(bus.vIn); s.start(at,0,len); s.onended=()=>{try{g.disconnect();}catch(_){}}; HEARS={s,g};
+    }else if(isKit(p))(pc==null?[0,2,4]:[pc]).forEach((k,i)=>engine.trigger(at+i*0.16,pi,KBBASE+12+k,0.8,0.14));
+    else engine.trigger(at,pi,KBBASE+12,0.8,0.4);
+  }),40);
 }
 function prsAction(d){
   const f0=(prsFieldDefs()[S.curParam]||{}).k;

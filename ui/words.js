@@ -13,10 +13,23 @@ const KIND = {
   osc: { sin: 'Sine', tri: 'Triangle', saw: 'Saw', sqr: 'Square', nse: 'Noise', org: 'Organ', bel: 'Bell', vox: 'Voice', mtl: 'Metal', smp: 'Sample', pink: 'Pink', brwn: 'Brown', blue: 'Blue', dust: 'Dust', wt: 'Wavetable', none: 'None', 's&h': 'Random', drft: 'Drift' },
   flt: { off: 'Off', lp: 'Low-pass', hp: 'High-pass', bp: 'Band-pass', ntc: 'Notch', peq: 'Peak', lsh: 'Low shelf', hsh: 'High shelf', fmnt: 'Formant', vowl: 'Vowel', vowel: 'Vowel', twin: 'Twin', trip: 'Triple', comb: 'Comb', rake: 'Rake', tilt: 'Tilt' },
   mod: { off: 'Off', env: 'Envelope', lfo: 'LFO', vel: 'Velocity', key: 'Key', rnd: 'Random', press: 'Pressure', flw: 'Follow', macro: 'Macro' },
-  fx: { off: 'Off', dly: 'Delay', phase: 'Phase', fla: 'Flanger', pha: 'Phaser', trm: 'Tremolo', drv: 'Drive', crush: 'Crush', verb: 'Reverb', comp: 'Comp', gate: 'Gate', roll: 'Roll', tape: 'Tape', grs8: 'Gate', send: 'Send', limit: 'Limiter', duck: 'Duck', hp: 'High-pass', lp: 'Low-pass', sat: 'Saturate', grain: 'Grain', filt: 'Filter', clip: 'Clip', plate: 'Plate', dub: 'Dub', res: 'Resonator', wob: 'Wobble', qual: 'Quality', buf: 'Buffer', bld: 'Build-up' },
+  fx: { off: 'Off', dly: 'Delay', phase: 'Phase', fla: 'Flanger', pha: 'Phaser', trm: 'Tremolo', drv: 'Drive', crush: 'Crush', verb: 'Reverb', comp: 'Comp', gate: 'Gate', roll: 'Roll', tape: 'Tape', grs8: 'Gate', send: 'Send', limit: 'Limiter', duck: 'Duck', hp: 'High-pass', lp: 'Low-pass', sat: 'Saturate', amix: 'Smart mix', grain: 'Grain', filt: 'Filter', clip: 'Clip', plate: 'Plate', dub: 'Dub', res: 'Resonator', wob: 'Wobble', qual: 'Quality', buf: 'Buffer', bld: 'Build-up' },
   vox: { voice: 'Voice' },
   ply: { off: 'Off', chord: 'Chord', arp: 'Arp', grv: 'Groove', prep: 'Prep', rev: 'Reverse', rndp: 'Random pitch', vel: 'Velocity', chc: 'Chance', euc: 'Euclid', nudge: 'Nudge', hmnz: 'Humanize', flam: 'Flam', rpit: 'Detune', len: 'Length', rtc: 'Ratchet', cyc: 'Cycle', spry: 'Spray' }
 };
+/* …and what each one DOES, in two or three words: a new slot shows them all */
+const DOES = {
+  osc: { sin: 'pure and round', tri: 'soft', saw: 'bright, buzzy', sqr: 'hollow', nse: 'plain hiss', org: 'organ', bel: 'bell tone', vox: 'like a voice', mtl: 'clangy', smp: 'a recording', pink: 'softer hiss', brwn: 'deep rumble', blue: 'thin hiss', dust: 'crackle', wt: 'a wave that morphs' },
+  flt: { lp: 'darker', hp: 'thinner', bp: 'only the middle', ntc: 'cuts a hole', peq: 'lifts one spot', lsh: 'more or less bass', hsh: 'more or less top', fmnt: 'like a throat', vowl: 'a e i o u', twin: 'two peaks', trip: 'a chord of peaks', comb: 'rings like a pipe', rake: 'peaks fanning up' },
+  mod: { env: 'one move per note', lfo: 'round and round', vel: 'how hard you play', key: 'low to high notes', rnd: 'jumps about', press: 'how deep you press', flw: 'follows a channel', macro: 'one dial, many moves' },
+  fx: { dly: 'echoes', phase: 'swirl', verb: 'a room', comp: 'evens it out', send: 'to the master room', amix: 'mixes for you', sat: 'warmth, then grit', grain: 'a cloud of pieces', filt: 'darker or thinner', qual: 'lo-fi', buf: 'catches and repeats', duck: 'dips with a channel', limit: 'stops overloads', gate: 'chops it', tape: 'wears it', bld: 'rises', hp: 'thinner', lp: 'darker', roll: 'loops a moment' },
+  ply: { chord: 'one key, a chord', arp: 'a chord, note by note', grv: 'swings the timing', prep: 'each key its own', rev: 'plays backwards', rndp: 'surprise notes', vel: 'uneven loudness', chc: 'skips some notes', euc: 'even rhythms', hmnz: 'loose timing', flam: 'a double hit', rpit: 'a little off pitch', len: 'shorter or longer', rtc: 'one note, a burst', cyc: 'loops your timing', spry: 'a cloud of notes', nudge: 'early or late' }
+};
+/* where a modulator points: 'flt1·freq', and the old short ones */
+const PLACE = { osc: 'osc', flt: 'filter', fx: 'effect', mod: 'mod', ply: 'play' }, OLDP = { filt: 'cutoff', amp: 'volume', off: 'nothing yet' };
+const place = (s, short) => { s = String(s || '').replace(/^\?/, ''); const m = /^([a-z]+)(\d*)·(.+)$/.exec(s); if (!m) return OLDP[s] || s;
+  const p = m[1] === 'voice' ? (m[3] === 'amp' ? 'volume' : m[3]) : m[3] === 'freq' && m[1] !== 'flt' ? 'freq' : PARAM[m[3]] || m[3];
+  return short || m[1] === 'voice' ? p : (PLACE[m[1]] || m[1]) + ' ' + m[2] + ' ' + p; };
 const SRC = { env: 'Env', lfo: 'LFO', vel: 'Vel', key: 'Key', rnd: 'Rnd', press: 'Press', flw: 'Follow', macro: 'Macro' };
 /* what a param is called */
 const PARAM = { dsync: 'in time', jit: 'detune', dif: 'smear', fb: 'feedback', fade: 'fades', rev: 'reverse', flow: 'loosen', chan: 'channels', auto: 'loops by itself', slices: 'key grid', 'keys mode': 'keys play', amt: 'amount', atk: 'attack', dec: 'decay', sus: 'sustain', rel: 'release', sprd: 'spread', uni: 'unison', fdbk: 'feedback', thresh: 'threshold', div: 'division',
@@ -125,7 +138,7 @@ const SAID = [
   [/^⟳ auto-roll latched — ch (\d)/, m => nameCh(+m[1]) + ' rolls again every time round      ⌥ / stops it'],
   [/^latch — released (\d+)/, m => 'let go of ' + m[1]], [/^latch$/, () => 'nothing was latched      hold ⌥ and play, and the notes stay on']
 ];
-const RACK = { TAKE: 'Take', MODEL: 'Model', PADS: 'Pads', 'MASTER FX': 'Master effects', SOUND: 'Sound', OSC: 'Oscillators', FILT: 'Filters', MOD: 'Modulators', FX: 'Effects', VOICE: 'Voice', PLAY: 'Play style', MASTER: 'Master' };
+const RACK = { TAKE: 'Take', MODEL: 'Model', PADS: 'Drums', 'MASTER FX': 'Master effects', SOUND: 'Sound', OSC: 'Oscillators', FILT: 'Filters', MOD: 'Modulators', FX: 'Effects', VOICE: 'Voice', PLAY: 'Play style', MASTER: 'Master' };
 const CATW = { kik: 'Kick', snr: 'Snare', hh: 'Hi-hat', cymb: 'Cymbal', perc: 'Perc', tom: 'Tom', wood: 'Wood', zap: 'Zap', bass: 'Bass', keys: 'Keys', chord: 'Chords', lead: 'Lead', pad: 'Pad', plk: 'Pluck', fx: 'Effect', misc: 'Other', all: 'All', kit: 'Kit', audio: 'Audio', proc: 'Procedural', 'e-piano': 'E-piano' };
 ST.word = {
   name: named, trick: s => TRICK[s] || s,
@@ -137,6 +150,7 @@ ST.word = {
   tip: w => (TIP[w] || [''])[0], say: w => (TIP[w] || ['', ''])[1],
   /* …and the few params too long for one */
   key: w => ({ resonance: 'reso', feedback: 'repeat', threshold: 'thresh', saturation: 'sat' })[w] || w,
+  does: (rid, lbl, s) => { const k = optKind(rid, lbl); return (k && DOES[k] && DOES[k][s]) || ''; }, place,
   /* a pad's name on a key: one word, one line */
   pad: s => KIND.fx[s] || s,
   kind: (rid, s) => (KIND[rid] && KIND[rid][s]) || s,

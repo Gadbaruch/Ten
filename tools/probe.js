@@ -7263,9 +7263,9 @@ async function probeStrip() {
         for (const o of picks) {
           const c00 = ctx(), b00 = raws(); L0 = labs();
           const el2 = D(k); const p2 = el2 && el2.querySelector('.ss-pill'); click(p2);
-          const btn = $('ss-menu') && $('ss-menu').querySelector('[data-o="' + o + '"]');
+          const btn = ($('ss-menu') || $('ss-lens')).querySelector(($('ss-menu') ? '' : '.nw ') + '[data-o="' + o + '"]');
           if (!btn) { bad(name + '=' + o, kind, 'NO OPTION', ''); ok = false; break; }
-          const lab = btn.textContent; click(btn);
+          const lab = (btn.firstElementChild && btn.closest('.nw') ? btn.firstElementChild : btn.firstChild).textContent; click(btn);
           if ($('ss-menu')) { bad(name + '=' + lab, kind, 'MENU STAYED', ''); ok = false; }
           sync();
           if (Math.round(V().dials[k] ? V().dials[k].raw : NaN) !== o) { bad(name + '=' + lab, kind, 'MISSED', 'wanted ' + o + ' got ' + (V().dials[k] && V().dials[k].raw)); ok = false; continue; }
@@ -7275,7 +7275,7 @@ async function probeStrip() {
         }
         /* back to where it was, through the menu */
         const el3 = D(k); const p3 = el3 && el3.querySelector('.ss-pill'); click(p3);
-        const bk = $('ss-menu') && $('ss-menu').querySelector('[data-o="' + Math.round(was) + '"]'); click(bk); sync();
+        const bk = ($('ss-menu') || $('ss-lens')).querySelector(($('ss-menu') ? '' : '.nw ') + '[data-o="' + Math.round(was) + '"]'); click(bk); sync();
         if ($('ss-menu')) click(D(k).querySelector('.ss-pill'));
         if (!same(Math.round(V().dials[k] ? V().dials[k].raw : NaN), Math.round(was))) bad(name, kind, 'NO WAY BACK', was + ' → ' + (V().dials[k] && V().dials[k].raw));
         /* the wheel walks it a notch without opening it */
@@ -7466,7 +7466,7 @@ async function probeUi() {
         { const s6 = stash(CH), q = s => document.querySelector(s), eng = () => engineOf(S.presets[CH]), one = (k, ok, f) => { const n = UNDO.stack.length; f(); sync(); row('sound: ' + k, ok() && UNDO.stack.length === n + 1, 'undo +' + (UNDO.stack.length - n) + ', ' + eng() + ' ' + S.presets[CH].cat); };
           row('sound: all three shown in Shape', [q('#sb-e .on'), q('#sb-k .on'), q('.sp-pr')].every(x => x && x.offsetParent), '');
           if (eng() === 'synth') {
-            one('a kind is a click', () => S.presets[CH].cat === 'keys', () => click(q('#sb-k [data-v="keys"]')));
+            const K2 = S.presets[CH].cat === 'keys' ? 'pad' : 'keys'; one('a kind is a click', () => S.presets[CH].cat === K2, () => click(q('#sb-k [data-v="' + K2 + '"]')));
             row('sound: the arrows are on the kind', q('#sb-k').classList.contains('foc'), '');
             one('an engine is a click', () => eng() === 'proc', () => click(q('#sb-e [data-v="proc"]')));
             one('a model is a click', () => S.presets[CH].pmodel === PROCNAMES[3], () => click(q('#sb-k [data-v="' + PROCNAMES[3] + '"]')));
@@ -7491,8 +7491,8 @@ async function probeUi() {
           const desk = () => { for (let n = 0; n < 3 && S.layer !== 1; n++) { ST.tap('Escape'); sync(); } };
           desk(); const g1 = gh(), n1 = Math.round($('ss-title').getBoundingClientRect().left), k1 = top('st-keys'); row('escape folds to play', is('play', 1), at());
           ST.tap('Enter'); sync(); const g2 = gh(); row('return opens the sound', is('shape', 2), at());
-          { const lit = () => ST.stripCards().find(c => c.on && !c.prst), full = () => { const l = $('ss-lens'); return l.offsetHeight > 60 && !!l.querySelector('.ss-d,.ss-pads,.ss-c'); };
-            for (const pi of CHANS()) { desk(); mouseFocus('ch', pi); sync(); const n = isKit(S.presets[pi]) ? 'kit' : engineOf(S.presets[pi]); ST.tap('Enter'); sync(); sync(); if (!(lit() && full() && ST.lens() === lit())) row('ch ' + pi + ' (' + n + ') opens on a lit slot, with its dials', false, at() + ' ' + MODULES[S.curMod].id); }
+          { const lit = () => ST.stripCards().find(c => c.on && !c.prst), full = () => { const l = $('ss-lens'); return l.offsetHeight > 60 && !!l.querySelector('.ss-d,.ss-pads,.ss-c,.nw button'); };
+            for (const pi of CHANS()) { desk(); mouseFocus('ch', pi); sync(); const n = isKit(S.presets[pi]) ? 'kit' : engineOf(S.presets[pi]); ST.tap('Enter'); sync(); sync(); if (!(lit() && full() && ST.lens() === lit())) row('ch ' + pi + ' (' + n + ') opens on a lit slot, with its dials', false, at() + ' ' + MODULES[S.curMod].id + S.curSlot + ' on ' + (lit() || {}).key + ' lens ' + (ST.lens() || {}).key + ' ' + $('ss-lens').offsetHeight + 'px ' + JSON.stringify((S.presets[pi].osc || []).map(x => [x.wav, x.amt])) + $('ss-lens').innerHTML.slice(0, 120)); }
             row('every channel opens on a slot', !!lit(), ''); { const w = (ST.keyAt('Enter') || {}).word; ST.tap('Enter'); sync(); row('return closes what it opened, and says so', is('play', 1) && w === 'close', w + ' ' + at()); } desk(); mouseFocus('ch', CH); sync(); ST.tap('Enter'); sync(); }
           { const b = id => $(id).getBoundingClientRect(), n2 = Math.round(b('ss-title').left); row('the keyboard does not move, the name keeps its column', n2 === n1 && top('st-keys') === k1, n1 + '→' + n2 + ' · ' + k1 + '→' + top('st-keys'));
             row('open: name, engine, presets down the left, the slots above the editor', b('ss-title').bottom <= b('sb-e').top && b('sb-e').bottom <= b('sp-pre-b').top + 1 && b('ss-cells').bottom <= b('ss-lens').top + 1 && b('sp-pre-b').right <= b('ss-cells').left + 1, ''); }

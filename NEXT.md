@@ -1,5 +1,35 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — 2026-12-14 (branch web-daw)
 
+## 2026-12-15, night 7 — see what you can add, hear what you pick
+
+- **An empty slot shows every kind it could be**, as tiles with two or three words
+  each ("Ratchet: one note, a burst"). It was a slot called "new", a menu saying
+  Off and a blank page. The pull-down menus carry the same words (`DOES`, words.js).
+  A new oscillator still arrives as a sine, so it shows its dials, not the tiles.
+- **Click a sound, hear it** (`hearSound`, index.html): a note, three drums of a kit,
+  the first 1.5 s of a take. Not recorded; silent while the channel is playing its
+  own part. Mouse only: the keys that walk presets stay silent. Peaks at the
+  master: synth .24, kit .62, model .15, take .22; nothing left sounding after.
+- **Clicking a drum plays THAT drum.** It used to play a stand-in note first
+  (`focusPad` sets the pad directly).
+- **A new modulator points at nothing, and says so**: a filled "Choose the dial it
+  moves". Its tile says "→ cutoff" with Env / Key / Vel above, instead of
+  "Env → a...". Destinations in words (`place`): flt1·freq is "filter 1 cutoff".
+- Tiles share out the spare width, so names are cut less. Master return says close.
+- TRAP: a kit loaded for the first time is MUTED ~0.6 s while calibKit measures it.
+  Anything that plays right after a kit change must wait for `CALQ`.
+- TRAP: picking none/off on a slot turns the editor into the tiles: no menu there.
+- Checks: ui ch5 71, 0 wrong; ch7 71, 1 wrong (clicks Keys on a channel already
+  Keys); strip 0 wrong 5, 4, 3, master; walk 5, 4; hints 49/49; moves 22/22; mods
+  46/46; teach 0 wrong; keys 1 false of 924 (a dial at its stop); every tile lands
+  on its kind (48 on a synth, 11 on the master); frames 8.3 ms median, 9.4 max.
+
+**QA, most likely wrong first:** click sounds on every engine, stopped: one short
+sound each, at a sensible level (levels measured, NOT listened to). While a channel
+plays, clicking sounds there adds no extra note. + on Play Style: 16 tiles. + on
+Modulators, LFO, Choose the dial it moves, a filter, "aim here" on cutoff. Open a
+kit, click Snare: you hear that snare.
+
 ## 2026-12-15, night 6 — "Edit sound", and it opens on a slot
 
 Gad: "opening shape isnt clear that its an option, and the word shape is confusing

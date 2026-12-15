@@ -43,7 +43,7 @@ const take = (f, v) => ST.sound.pick(f, v);
 pB.addEventListener('click', e => {
   const r = e.target.closest('.sp-pr'); if (!r || S.mSel) return;
   if (model()) take('preset', +r.dataset.n);
-  else jumpPreset(ch(), +r.dataset.n);     // its own undo point, as the key's
+  else { jumpPreset(ch(), +r.dataset.n); ST.sound.hear(); }     // its own undo point, as the key's
 });
 eB.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) take('engine', b.dataset.v); });
 kB.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return;
@@ -57,7 +57,7 @@ const stepPre = d => {
   const p = S.presets[ch()], list = pool(); if (S.mSel || !p || !list.length) return;
   const at = atOf(p, list), n = at < 0 ? 0 : (at + d + list.length) % list.length;
   if (model()) { const desk = S.layer < 2; take('preset', n); if (desk) surface(); }
-  else jumpPreset(ch(), n);
+  else { jumpPreset(ch(), n); ST.sound.hear(); }
 };
 $('ss-pv').addEventListener('click', () => stepPre(-1));
 $('ss-nx').addEventListener('click', () => stepPre(1));
