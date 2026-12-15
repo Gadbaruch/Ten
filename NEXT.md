@@ -32,8 +32,8 @@ should clear automations", "a code sweep of ALL features ... create some system"
 - Export run from the new window: the mix, 10.50 s, peak 0.708; and per channel, the
   mix and a file each for ch 1 to 5 seen arriving before the probe stopped looking.
 - ⇧ click on 2, 3, 4 then /: those three changed and no other, one undo puts all back.
-- TRAP: `localhost:3033/` is the OLD face. Gad's link is `localhost:3033/?ui=studio`.
-  A restarted preview server opens the bare address ("hey old design is back?").
+- The new face is the DEFAULT on this branch (Gad, 2026-12-15): `localhost:3033/`. The
+  old one is at `?ui=old`. Merging to main makes it the default LIVE too.
 
 **QA, most likely wrong first:** the label beside the mouse: helpful or too much?
 ⌘S on a new set: pick a slot, return, and the keys play again. Loop + and −.

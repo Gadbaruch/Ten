@@ -2,8 +2,8 @@
 
 `index.html` is the engine and the old face. **On branch `web-daw` the new face
 lives in `ui/`** (Gad, 2026-12-14: "split into ui/ files") — plain classic
-scripts loaded by a few lines at the end of index.html when the URL has
-`?ui=studio`. Still no build step, no framework, no dependencies, and a
+scripts loaded by a few lines at the end of index.html (the default; the old
+face is at `?ui=old`). Still no build step, no framework, no dependencies, and a
 double-clicked index.html still works. `ui/` READS the engine's globals and
 never writes them; the keyboard handler in index.html owns every gesture.
 The mouse either dispatches the key (play, channel digits) or calls the SAME

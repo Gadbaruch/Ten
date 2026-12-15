@@ -5,9 +5,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TEN — keyboard groovebox</title>
 <script>
-/* with ?ui=studio the old face must never paint, not even for the frame before
+/* the old face (?ui=old) must never paint under the new one, not even for the frame before
    ui/studio.js arrives — the class goes on before the body exists */
-if(/[?&]ui=studio\b/.test(location.search))document.documentElement.className+=' studio-boot';
+if(!/[?&]ui=old\b/.test(location.search))document.documentElement.className+=' studio-boot';
 </script>
 <style>.studio-boot #screen{display:none}.studio-boot,.studio-boot body{background:#07080B}</style>
 <style>
@@ -1524,7 +1524,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-15.1727';
+const BUILD='2026-12-15.1855';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -31087,10 +31087,11 @@ setInterval(()=>{
 })(0);
 </script>
 <script>
-/* THE STUDIO FACE, one URL away: ?ui=studio. The new UI lives in ui/ as plain
+/* THE STUDIO FACE, and the default since 2026-12-15 (Gad). The old face is at
+   ?ui=old. The new UI lives in ui/ as plain
    classic scripts — no build, no modules — so a double-clicked index.html
    still works. It reads this page's globals and never writes them. */
-if(new URLSearchParams(location.search).get('ui')==='studio'){
+if(new URLSearchParams(location.search).get('ui')!=='old'){
   const s=document.createElement('script'); s.src='ui/studio.js'; document.body.appendChild(s);
 }
 </script>

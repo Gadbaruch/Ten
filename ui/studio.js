@@ -1,7 +1,7 @@
 "use strict";
 /* =====================================================================
    TEN · Studio — the new face, step 1: the shell and the transport bar.
-   Loaded only with ?ui=studio (see the loader at the end of index.html), so
+   Loaded unless the address says ?ui=old (see the loader at the end of index.html), so
    the old <pre> stays one URL away for comparison.
 
    It READS the engine's globals (T, S, CFG, LATCH, posNow, flashMsg…) — they
