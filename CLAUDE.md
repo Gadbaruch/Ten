@@ -199,7 +199,8 @@ Rearranged 2026-08-15 (Gad). Each one now means exactly one thing:
                                    instrument-wide setting. The
                                    instrument-wide settings:
                                    ⇧q quantize · ⇧o overdub · ⇧b tap tempo ·
-                                   ⇧m click · ⇧esc settings. `gblOf()`.
+                                   ⇧m click. `gblOf()`. Settings is plain esc
+                                   since 2026-12-15 (⇧esc still works).
     right shift  `KM.sr`           NAVIGATION and DIALS only — loop lengths,
                                    the coarse step, walking a rack. `rs()`.
     LEFT ⌘       `KM.tl` `HOLD.t`  TOOLS — c/x/v, z (⇧z redo), s, l, e, i, k, o,

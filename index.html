@@ -1526,7 +1526,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-15.1921';
+const BUILD='2026-12-15.1949';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -24157,9 +24157,12 @@ function escapeAction(e){
       flash('↩ back to your '+st.name);
     }
   }
-  if(rs(e))S.layer=1;
-  else if(h.state==='edit')h.state='on';
-  else surface();
+  if(h.state==='edit'&&!rs(e))h.state='on';
+  else if(S.layer>1){if(rs(e))S.layer=1; else surface();}
+  /* NOTHING LEFT TO BACK OUT OF: SETTINGS (Gad, 2026-12-15: "esc doesnt open
+     settings"). The studio is asked first, because it has windows of its own
+     that this press may just have closed. */
+  else if(S.layer===1&&!(window.STUDIO&&STUDIO.escSpent&&STUDIO.escSpent())){S.layer=-1; S.sessSel=null;}
   dirty=true;
 }
 const onKeyDown=e=>{

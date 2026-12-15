@@ -83,13 +83,13 @@ const PLAIN = [
   ['#st-rec', () => L('keep what you just played      tap tab. Or hold it while the loop runs, and play', { Tab: ['rec', 'tap: keep it', 'lay now'] }, '#FF8A80')],
   ['#st-bpm', () => L('the tempo      hold left ⇧ and tap B in time', { ...SH, KeyB: ['tap', 'in time', 'lay now'] })],
   ['#st-key', () => L('the scale your keys play      hold left ⌘, then K: on and off. Keep ⌘ down, ↑↓ key, ←→ scale', { ...OP, KeyK: ['scale', 'on, off', 'lay now'] })],
-  ['#st-nav-play', () => L('back to the notes      esc', { }, null)],
+  ['#st-nav-play', () => L('back to the notes      esc', { Escape: ['back', '', 'lay now'] })],
   ['#st-proj', () => L('your sets: open, save, start a new one      hold left ⌘, then S saves, L opens', { ...OP, KeyS: ['save', 'this set', 'lay now'], KeyL: ['load', 'a set', 'lay now'] })],
   ['#ss-lp', () => L('how long this channel’s loop is. ⇧ click: one step at a time      hold tab, then ↑↓', { Tab: ['hold', 'first', 'lay'], ArrowUD: ['length', '×2, half', 'lay now'] }, '#FF8A80')],
   ['#st-nav-find', () => L('search everything TEN can do      ⌘ F, or F1', { ...OP, KeyF: ['find', 'anything', 'lay now'] })],
   ['#sp-save', () => L('keep this sound as a preset of your own', {})],
   ['#st-nav-master', () => L('the whole mix      0', { Digit0: ['Master', 'the mix', 'lay now'] })],
-  ['#st-nav-set', () => L('settings      left ⇧ and esc', { ShiftLeft: ['hold', 'then esc', 'lay now'] })],
+  ['#st-nav-set', () => L('settings      esc', { Escape: ['settings', '', 'lay now'] })],
   ['.dz-t', el => { const m = el.dataset.mode; return m === 'var' ? L('a variation of what is there      /', { Slash: ['dice', 'vary it', 'lay now'] }, '#A88BFF') : m === 'fresh' ? L('something new, from nothing      hold right ⇧, then /', { ShiftRight: ['hold', 'first', 'lay'], Slash: ['dice', 'new', 'lay now'] }, '#A88BFF') : L('anything can happen      hold right ⇧ and ⌥, then /', { ShiftRight: ['hold', 'first', 'lay'], AltLeft: ['hold', 'too', 'lay'], Slash: ['dice', 'wild', 'lay now'] }, '#A88BFF'); }],
   ['.dz-a', el => { const a = el.dataset.aim; return a === 'sound' ? L('roll the sound      hold `, then /', { ...BS, Slash: ['dice', 'the sound', 'lay now'] }, '#A88BFF') : a === 'vel' ? L('roll how hard the notes play      ⌃ V, let go of ⌃, then /', { ControlLeft: ['hold', 'then let go', 'lay'], KeyV: ['feel', 'keep it down', 'lay'], Slash: ['dice', 'the feel', 'lay now'] }, '#A88BFF') : a === 'slot' ? L('roll only the part you have open      hold ⌃, then / in the editor', { ControlLeft: ['hold', 'first', 'lay'], Slash: ['dice', 'this part', 'lay now'] }, '#A88BFF') : a === 'song' ? L('a whole new song, over every channel      / in settings', { ShiftLeft: ['hold', 'then esc', 'lay'], Slash: ['dice', 'then this', 'lay now'] }, '#A88BFF') : L('roll the notes of this channel      /', { Slash: ['dice', 'vary it', 'lay now'] }, '#A88BFF'); }],
   ['#st-dice', () => isAudioCh(S.curPreset) && !S.mSel ? L('the dice have nothing to roll on a take. Pick another one instead      hold `, then [ ]', { ...BS, BracketLeft: ['take', 'previous', 'lay now'], BracketRight: ['take', 'next', 'lay now'] }, HUE[S.curPreset]) : L('the dice: new notes on this channel      /', { Slash: ['dice', 'vary it', 'lay now'] }, '#A88BFF')],
@@ -146,7 +146,7 @@ function lessonAt(t) {
   for (const [sel, f] of PLAIN) { const n = t.closest(sel); if (n) return f(n); }
   return null;
 }
-ST.lessonAt = t => safe(() => lessonAt(t));
+ST.lessonAt = t => safe(() => t.closest('.sg-keep .sg-gn span') ? L('put these notes in the loop      tab', { Tab: ['keep', 'these', 'lay now'] }, '#FF8A80') : lessonAt(t));
 
 let over = null, since = 0, on = false, pressed = null;
 addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; over = e.target; since = performance.now(); }, true);

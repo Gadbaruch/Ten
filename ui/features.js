@@ -133,7 +133,8 @@ window.STUDIO.FEATS = /*FEATS*/[
 {g:'Sets',id:'link',n:'Keep the set in a file as you work',k:['MetaLeft','ShiftLeft','KeyE'],at:'menu',sel:'#st-pm [data-a=link]',m:'the TEN menu, Keep in a file',w:'autosave disk backup'},
 
 {g:'Finding your way',id:'find',n:'Find anything',k:['MetaLeft','KeyF'],t:'or F1',sel:'#st-nav-find',m:'Find, at the top',w:'help search keys shortcuts manual'},
-{g:'Finding your way',id:'settings',n:'Settings',k:['ShiftLeft','Escape'],sel:'#st-nav-set',m:'Settings, at the top',run:1,w:'preferences options controller midi'},
+{g:'Finding your way',id:'settings',n:'Settings',k:['Escape'],t:'when nothing else is open',sel:'#st-nav-set',m:'Settings, at the top',run:1,w:'preferences options controller midi'},
+{g:'Finding your way',id:'firststeps',n:'First steps, one key at a time',s:'Start the beat, play, keep it, open the sound',at:'set',sel:'#pg-start',m:'Settings, Show me the first steps',w:'tutorial help learn how to start begin guide tour onboarding'},
 {g:'Settings',id:'look',n:'Change the look: Plum, Night, Bone, Tape, Bubblegum, Arcade',s:'Colours, keys and lettering. Nothing about the sound',at:'set',sel:'#pg-looks',m:'Settings, Look',t:'on the Settings page, ←→ to the Look row, then ↑↓',w:'theme colour color mode skin dark light pink brown neon appearance design'},
 {g:'Finding your way',id:'back',n:'Back out of anything',k:['Escape'],sel:'#ss-fold',at:'edit',m:'Close',run:1,w:'exit close leave'}
 ]/*END*/;

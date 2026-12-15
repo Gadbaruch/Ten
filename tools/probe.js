@@ -7818,7 +7818,7 @@ async function probeFeatures() {
     const lost = (S.mSel && at !== 'page') || (S.layer >= 2) !== (at === 'edit') || (S.layer === -1) !== (at === 'set');
     if (f === by[at][0] || only || lost || at === 'browse' || at === 'menu') await ST.goTo(at);
     if (f.sel) { mice++; if (!vis(f.sel)) rows.push({ feature: f.id, what: 'control not on screen', where: at + ' ' + f.sel }); }
-    if (f.k && !f.k.includes('Escape') && f.id !== 'find') { keys++;
+    if (f.k && !(f.k.includes('Escape') && (f.k.length > 1 || f.hold)) && f.id !== 'find') { keys++;
       if (at === 'menu' || at === 'browse') await ST.goTo('desk');
       const h = f.k.slice(0, -1), last = f.k[f.k.length - 1], L = /^Arrow(Up|Down)$/.test(last) ? 'ArrowUD' : last, fl = {};
       const play = /^(silence|erase)$/.test(f.id) && !T.playing; if (f.id === 'fold') { CHSEL.add(3); CHSEL.add(4); } if (f.id === 'walkmoves' || /^clearmove/.test(f.id)) continue;   // theirs needs a move on the channel: probe moves has one

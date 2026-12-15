@@ -339,8 +339,8 @@ function openMenu(c, i, anchor) {
   menuEl.addEventListener('click', e => { const o = e.target.closest('[data-o]'); if (!o) return; seek(c, i, +o.dataset.o); closeMenu(); });
   menuEl._k = c.key + i;
 }
-addEventListener('pointerdown', e => { if (menuEl && !e.target.closest('.ss-c.menu')) closeMenu(); });
-addEventListener('keydown', e => { if (menuEl && e.code === 'Escape') closeMenu(); }, true);
+addEventListener('pointerdown', e => { if (menuEl && !e.target.closest('.ss-c.menu,#sk-Escape')) closeMenu(); });
+addEventListener('keydown', e => { if (menuEl && e.code === 'Escape') { closeMenu(); ST.spendEsc(); } }, true);
 
 /* PICK A KIT PAD, and hear it */
 function pickPad(pc) { ST.enter(); focusPad(pc); hear(pc); }

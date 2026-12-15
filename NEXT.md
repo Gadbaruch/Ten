@@ -1,5 +1,30 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — 2026-12-14 (branch web-daw)
 
+## 2026-12-15, night 12 — esc, first steps, and what is not kept yet
+
+Gad: "there is no indication that tab will bring these notes to the loop, things like
+that" and "esc doesnt open settings".
+
+- **ESC ON THE DESK OPENS SETTINGS**, esc again closes. It still backs out first: one
+  press closes one thing. `escapeAction` does it, and asks `STUDIO.escSpent()` because
+  the studio has windows of its own. ANY NEW WINDOW in ui/ that esc closes must call
+  `ST.spendEsc()` or stop the event, or the same press opens Settings. Either ⇧ + esc
+  still works. A hold past 200ms is still the mic. The old face has it too.
+- **Esc is drawn on the board** (above the corner, no height taken) and says what it
+  will do now. Left ⇧ is called "options", since it said "settings" as well.
+- **Notes not kept yet** say so in four places, all red: a pill on the channel ("tab keeps 2",
+  click it), REC reads KEEP 2, the tab key is ringed, the line says it. When tab takes
+  them they flash.
+- **ui/start.js, First steps**: space, play, tab, another channel, dice, open the sound.
+  One line above the keys. A step is done when the ENGINE shows it. Once, then gone;
+  Settings brings it back ('ten-start' in localStorage, not in the set).
+- **States you can be stuck in name their way out** on the same line (`standing()` in
+  ui/keys.js): held notes, recording left on, open mic, picked channels, solo, mute.
+  LEFT ⌥ DOES NOT CLEAR MUTE OR SOLO any more, whatever CLAUDE.md's table suggests.
+- Checks: esc in 9 situations, the six steps walked, ui 73, strip 63, moves 22, hints 49,
+  teach 25, features 59+31+30 keys 0 wrong, keys 941 of 943, the rest at a dial's end
+  or the key left blank. Frames 8.3 ms. NOT tried: the open mic line (needs a mic).
+
 ## 2026-12-15, night 11 — six looks
 
 Gad: "i fucking love it, can you make this with a few color modes or general looks?"

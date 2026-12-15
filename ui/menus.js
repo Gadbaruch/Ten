@@ -22,7 +22,7 @@ const root = $('st'), top = $('st-top');
 /* ---------------- the tabs ---------------- */
 const nav = document.createElement('nav');
 nav.id = 'st-nav'; nav.setAttribute('aria-label', 'Pages');
-nav.innerHTML = '<button type="button" id="st-nav-play">Play</button><button type="button" id="st-nav-master">Master <span class="st-cap">0</span></button><button type="button" id="st-nav-set">Settings <span class="st-cap">⇧esc</span></button>';
+nav.innerHTML = '<button type="button" id="st-nav-play">Play</button><button type="button" id="st-nav-master">Master <span class="st-cap">0</span></button><button type="button" id="st-nav-set">Settings <span class="st-cap">esc</span></button>';
 top.insertBefore(nav, $('st-meter'));
 let page = 'play';                         // the face's own view; the engine's state is read, not kept
 const toSettings = on => { if ((S.layer === -1) !== on) ST.global('Escape'); };
@@ -31,12 +31,13 @@ const go = p => {
   else { toSettings(false); page = p; if (p === 'master' && !S.mSel) ST.tap('Digit0', { key: '0' }); }
   ST.moved();
 };
+addEventListener('click', e => { if (e.target.closest('#pg-start')) { go('play'); ST.firstSteps(true); } });
 $('st-nav-play').addEventListener('click', () => go('play'));
 $('st-nav-master').addEventListener('click', () => go(page === 'master' ? 'play' : 'master'));
 $('st-nav-set').addEventListener('click', () => go(S.layer === -1 ? 'play' : 'set'));
 /* esc leaves the master page the way it leaves everything — and still does
    its own work in the engine, which this does not stop */
-addEventListener('keyup', e => { if (e.code === 'Escape' && page === 'master' && !e.shiftKey) { page = 'play'; ST.moved(); } }, true);
+addEventListener('keyup', e => { if (e.code === 'Escape' && page === 'master' && !e.shiftKey) { page = 'play'; ST.spendEsc(); ST.moved(); } }, true);
 
 /* ---------------- PROJECT ---------------- */
 const proj = $('st-proj');
@@ -68,8 +69,8 @@ const askedTwice = (a, i) => {
 };
 const placePm = () => { const b = proj.getBoundingClientRect(); pm.style.left = b.left + 'px'; pm.style.top = (b.bottom + 8) + 'px'; };
 proj.addEventListener('click', e => { e.stopPropagation(); pmOpen = !pmOpen; confirmAt = null; placePm(); ST.moved(); });
-addEventListener('pointerdown', e => { if (pmOpen && !pm.contains(e.target) && !proj.contains(e.target)) { pmOpen = false; ST.moved(); } });
-addEventListener('keydown', e => { if (pmOpen && e.code === 'Escape') { pmOpen = false; ST.moved(); } }, true);
+addEventListener('pointerdown', e => { if (pmOpen && !pm.contains(e.target) && !proj.contains(e.target) && !e.target.closest('#sk-Escape')) { pmOpen = false; ST.moved(); } });
+addEventListener('keydown', e => { if (pmOpen && e.code === 'Escape') { pmOpen = false; ST.spendEsc(); ST.moved(); } }, true);
 pm.addEventListener('click', e => {
   const s = e.target.closest('.pm-slot'), b = e.target.closest('button[data-a]');
   if (s) {
@@ -134,7 +135,7 @@ pg.innerHTML = `
   </div>
 </div>
 <div id="pg-set" class="pg">
-  <div class="pg-t"><b>Settings</b><span>Click a row to change it, drag a number. Or ←→ to walk, ↑↓ to change, esc to go back.</span></div>
+  <div class="pg-t"><b>Settings</b><button type="button" id="pg-start">Show me the first steps</button><span>Click a row to change it, drag a number. Or ←→ to walk, ↑↓ to change, esc to go back.</span></div>
   <div class="pg-sheet" id="pg-sheet"></div>
 </div>`;
 root.appendChild(pg);

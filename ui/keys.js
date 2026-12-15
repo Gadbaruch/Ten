@@ -36,7 +36,7 @@ const ROWS = [
 const CTRL = {
   Tab: ['rec', 'tab', 'rec'], Space: ['play · stop', 'space', 'go'], Slash: ['dice', '/', 'dice'],
   Comma: ['oct −', ',', 'go'], Period: ['oct +', '.', 'go'], Enter: ['in', 'return', 'go'],
-  Backspace: ['', '⌫', 'plain'], ShiftLeft: ['settings', '⇧', 'mod'], ShiftRight: ['big steps', '⇧', 'mod'],
+  Backspace: ['', '⌫', 'plain'], ShiftLeft: ['options', '⇧', 'mod'], ShiftRight: ['big steps', '⇧', 'mod'],
   ControlLeft: ['parts', '⌃', 'mod'], AltLeft: ['latch', '⌥', 'mod'], MetaLeft: ['tools', '⌘', 'mod'], MetaRight: ['', '⌘', 'mod'],
   AltRight: ['', '⌥', 'mod'], CapsLock: ['', '⇪', 'plain'],
   ArrowLeft: ['', '←', 'arrow'], ArrowRight: ['', '→', 'arrow'], ArrowUD: ['', '↑↓', 'arrow']
@@ -44,7 +44,7 @@ const CTRL = {
 /* on the desk and inside a sound alike, these four are the channel's mix (the
    master's volume on 0), and ` (or \\) held is the sound scope */
 const MIX = { Minus: ['vol −', '-', 'mix'], Equal: ['vol +', '=', 'mix'], BracketLeft: ['pan L', '[', 'mix'], BracketRight: ['pan R', ']', 'mix'], Backquote: ['sound', 'presets', 'mix'], Backslash: ['sound', 'presets', 'mix'] };
-const CAP = { Tab: 'tab', Space: 'space', Backspace: '⌫', Enter: 'return', ShiftLeft: '⇧', ShiftRight: '⇧', ControlLeft: '⌃', AltLeft: '⌥', AltRight: '⌥', MetaLeft: '⌘', MetaRight: '⌘', CapsLock: '⇪', ArrowLeft: '←', ArrowRight: '→', ArrowUD: '↑↓' };
+const CAP = { Escape: 'esc', Tab: 'tab', Space: 'space', Backspace: '⌫', Enter: 'return', ShiftLeft: '⇧', ShiftRight: '⇧', ControlLeft: '⌃', AltLeft: '⌥', AltRight: '⌥', MetaLeft: '⌘', MetaRight: '⌘', CapsLock: '⇪', ArrowLeft: '←', ArrowRight: '→', ArrowUD: '↑↓' };
 const FALLBACK = { Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/' };
 let layout = null;   // the browser's code -> printed character, where it gives one
 if (navigator.keyboard && navigator.keyboard.getLayoutMap)
@@ -60,8 +60,12 @@ host.innerHTML = `<div class="sk-head"><span class="st-lbl">Your keyboard</span>
 <div class="sk-board">${ROWS.map(r => `<div class="sk-row">${r.map(([c, w]) =>
   `<div class="sk" id="sk-${c}" data-code="${c}" style="--w:${w}"><i></i><b></b><span></span></div>`).join('')}</div>`).join('')}</div>`;
 slot.replaceWith(host);
+/* ESC is not in the rows: it sits above the corner, where the line of text is, so
+   it costs the other keys no height */
+host.querySelector('.sk-board').insertAdjacentHTML('afterbegin', '<div class="sk" id="sk-Escape" data-code="Escape" style="--w:2"><i></i><b></b><span></span></div>');
+const ALL = [[['Escape', 2]], ...ROWS];
 const K = {};
-for (const r of ROWS) for (const [c] of r) { const n = document.getElementById('sk-' + c); K[c] = { n, cap: n.firstChild, top: n.children[1], sub: n.lastChild }; }
+for (const r of ALL) for (const [c] of r) { const n = document.getElementById('sk-' + c); K[c] = { n, cap: n.firstChild, top: n.children[1], sub: n.lastChild }; }
 const info = document.getElementById('sk-info');
 
 /* ---- what is physically down: read-only listeners, capture phase ---- */
@@ -82,7 +86,7 @@ let stuck = null;
 const mods = () => stuck ? { [STICK[stuck][1]]: true } : {};
 const unstick = () => { if (!stuck) return; const c = stuck; stuck = null; ST.keyUp(c, { key: STICK[c][0] }); down.delete(c); };
 const stick = c => { const was = stuck; unstick(); if (was === c) return; stuck = c; ST.keyDown(c, { key: STICK[c][0], [STICK[c][1]]: true }); };
-addEventListener('keydown', e => { if (stuck && e.isTrusted) unstick(); }, true);
+addEventListener('keydown', e => { if (stuck && e.isTrusted) { if (e.code === 'Escape') ST.spendEsc(); unstick(); } }, true);
 addEventListener('blur', unstick);
 let mouseKey = null;
 const codeAt = (node, e) => {
@@ -97,6 +101,7 @@ host.addEventListener('pointerdown', e => {
   const n = e.target.closest('.sk'); if (!n || e.button !== 0) return;
   if (STICK[n.dataset.code]) { e.preventDefault(); stick(n.dataset.code); return; }
   if (NOCLICK.test(n.dataset.code)) return;
+  if (stuck && n.dataset.code === 'Escape') { e.preventDefault(); unstick(); return; }
   e.preventDefault(); mDown(codeAt(n, e));
 });
 host.addEventListener('pointerover', e => {
@@ -133,7 +138,7 @@ const NOWIS = { snap: () => CFG.qOn ? 'on' : 'off', click: () => S.metro ? 'on' 
 /* ⌃'s other letters, from inside a scope: quieter, so the dials of the one you
    hold read first */
 const noOsc = c => !S.mSel && OPTRACK[c].id === 'osc' && (isAudioCh(focusCh()) || isCodeCh(focusCh()));
-const others = (out, kind) => { for (const c in OPTRACK) if (!out[c] && !noOsc(c)) out[c] = [scopeWord(OPTRACK[c]), printed(c), kind]; if (!out.KeyV) out.KeyV = ['feel', printed('KeyV'), kind]; if (!out.KeyN) out.KeyN = ['notes', printed('KeyN'), kind]; return out; };
+const others = (out, kind) => { for (const c in OPTRACK) if (!out[c] && !noOsc(c)) out[c] = [scopeWord(OPTRACK[c]), printed(c), kind]; if (kind === 'lay') for (const c in OPTRACK) if (noOsc(c)) out[c] = ['', '', 'dark']; if (!out.KeyV) out.KeyV = ['feel', printed('KeyV'), kind]; if (!out.KeyN) out.KeyN = ['notes', printed('KeyN'), kind]; return out; };
 const racks = out => { for (const c in OPTRACK) if (!out[c] && !noOsc(c)) out[c] = [scopeWord(OPTRACK[c]), printed(c), 'lay']; return out; };
 function scopeLayer(H) {
   const T2 = OPTRACK[H.c], out = {}, riding = ALTSUS.has(H.c), latched = HOLD.optLatched, hue = HUE[H.ch];
@@ -271,6 +276,35 @@ function onEnter() {
   } catch (_) { return 'close'; }
 }
 
+/* esc, in the order the engine and the windows take it: one press, one thing */
+function escDoes() {
+  if (PICK) return 'cancel';
+  if (LY && !stuck && !/^(shift|right|pads|note|dice)$/.test(LY.id)) return LY.id === 'sound' ? 'close' : '';      // under any other hold it does nothing
+  if (S.layer === -1) return 'close';
+  if (document.querySelector('#st-pm.open,.ss-menu')) return 'close';
+  if (stuck || CHSEL.size || SELALL != null) return 'let go';
+  if (S.layer === 3 && !S.mSel) return 'never mind';
+  if (S.layer >= 2 || (document.getElementById('st-page') || {}).className === 'master') return 'back';
+  return 'settings';
+}
+
+/* A STATE YOU CAN BE STUCK IN says its name and its way out, for as long as it
+   lasts. Recording first, then what is sounding, then what is silent. */
+const nm = i => (S.presets[i] && W().name(S.presets[i].name)) || 'ch ' + i;
+function standing() {
+  if (S.layer < 1) return '';
+  const p = S.patterns[S.editPat], ch = S.layer >= 2 ? S.editSnd : S.curPreset;
+  if (LATCH.on) return 'recording ' + nm(ch) + ' until you tap tab';
+  if (MIC.latched) return 'the microphone is open      hold esc for a moment to close it';
+  if (noteLatch.size) return noteLatch.size + (noteLatch.size === 1 ? ' note is' : ' notes are') + ' held for you      tap left ⌥ to let go';
+  if (CHSEL.size) return CHSEL.size + ' channels picked: dials, dice and presets go to all of them      esc lets go';
+  if (S.mSel || !p) return '';
+  const solo = CHANS().filter(i => i && p.lanes[i] && p.lanes[i].solo);
+  if (solo.length) return 'you only hear ' + solo.map(nm).join(', ') + "      left ⇧ and ' ends it" + (solo.includes(ch) ? '' : ', on ch ' + solo[0]);
+  if (p.lanes[ch] && p.lanes[ch].mute) return nm(ch) + ' is muted      left ⇧ and ' + ch + ' brings it back';
+  return '';
+}
+
 /* ---- text: what each key is, at ≤30 Hz, written only on change ---- */
 ST.texts.push(() => {
   layerTick();
@@ -281,7 +315,7 @@ ST.texts.push(() => {
   CTRL.Enter[0] = S.layer === 1 ? 'edit' : atSound ? 'presets' : S.layer === 3 ? 'keep it' : deep ? onEnter() : '';
   const trying = S.layer === 3 && !S.mSel, uk = ST.unkept && ST.unkept();
   CTRL.Tab[0] = uk && !LY ? 'keep' : 'rec'; CTRL.Tab[1] = uk && !LY ? uk.n + (uk.n === 1 ? ' note' : ' notes') : 'tab'; CTRL.Tab[2] = uk && !LY ? 'rec keep' : 'rec';
-  for (const r of ROWS) for (const [c] of r) {
+  for (const r of ALL) for (const [c] of r) {
     const k = K[c];
     let top = '', sub = printed(c), kind = 'plain', hue = '';
     if (isNote(c)) {
@@ -293,6 +327,7 @@ ST.texts.push(() => {
       const ln = i && S.patterns[S.editPat] && S.patterns[S.editPat].lanes[i];
       top = i ? (pr && W().name(pr.name).replace(/^(\w+) Snare$/, '$1 Snr')) || 'ch ' + i : 'Master'; sub = i ? (ln && ln.mute ? 'muted' : ln && ln.solo ? 'solo' : '') : '';
       kind = 'ch' + (top.length > 7 ? ' long' : '') + ((i === 0 ? S.mSel : i === S.curPreset && !S.mSel) ? ' sel' : ''); hue = HUE[i];
+    } else if (c === 'Escape') { top = escDoes(); sub = S.layer === 1 && !LY ? 'hold: mic' : ''; kind = 'go';
     } else if (CTRL[c]) { [top, sub, kind] = CTRL[c]; if (!top) { top = sub; sub = ''; } }
     else if (MIX[c] && S.layer >= 1 && !(S.mSel && /^Bracket/.test(c))) [top, sub, kind] = MIX[c];
     else { top = printed(c); sub = ''; }
@@ -309,7 +344,7 @@ ST.texts.push(() => {
     if (LY) {
       const a = LY.out[c];
       if (a) { [top, sub, kind] = a; hue = LY.hue || hue; }
-      else if (/^(Shift|Control|Alt|Meta)/.test(c) || (LY.keep && !/^Digit/.test(c) && !(LY.dead || '').includes(c)) || (LY.digits && /^Digit/.test(c)) || (LY.play && LY.play.test(c)) || (LY.desk && !isNote(c) && !(LY.dead || '').includes(c)) || /^(Space|Tab|Enter)$/.test(c)) { /* as it was */ }
+      else if (/^(Escape|Shift|Control|Alt|Meta)/.test(c) || (LY.keep && !/^Digit/.test(c) && !(LY.dead || '').includes(c)) || (LY.digits && /^Digit/.test(c)) || (LY.play && LY.play.test(c)) || (LY.desk && !isNote(c) && !(LY.dead || '').includes(c)) || /^(Space|Tab|Enter)$/.test(c)) { /* as it was */ }
       else { top = ''; sub = ''; kind = 'dark'; }
     }
     const cap = CAP[c] || printed(c);
@@ -320,7 +355,7 @@ ST.texts.push(() => {
     const t = !LY && TEACH && TEACH.out && TEACH.out[c]; if (t) { [top, sub, kind] = t; top = W().key(top); sub = sub || W().tip(top); hue = TEACH.hue || hue; }
     put(k.cap, cap, 'cap' + c);
     put(k.top, top, 'top' + c); put(k.sub, sub, 'sub' + c);
-    put(k.n, 'sk k-' + kind.split(' ').join(' k-') + (!LY && TEACH && TEACH.keys.includes(c) ? ' k-hint' : '') + (stuck === c ? ' k-stuck' : '') + (down.has(c) ? ' on' : '') + (noteLatch.has(c) ? ' held' : ''), 'class');
+    put(k.n, 'sk k-' + kind.split(' ').join(' k-') + (!LY && TEACH && TEACH.keys.includes(c) ? ' k-hint' : '') + (!LY && (c === 'Tab' && uk || ST.next && ST.next.includes(c)) ? ' k-next' : '') + (stuck === c ? ' k-stuck' : '') + (down.has(c) ? ' on' : '') + (noteLatch.has(c) ? ' held' : ''), 'class');
     if (hue && k.hue !== hue) { k.hue = hue; k.n.style.setProperty('--hue', hue); }
   }
   const o = S.oct | 0;
@@ -332,9 +367,10 @@ ST.texts.push(() => {
      until something else is said or held */
   if (flashMsg !== heard || flashUntil !== heardAt) { heard = flashMsg; heardAt = flashUntil; heardT = performance.now(); const w = W().flash(flashMsg); stay = w !== flashMsg && performance.now() < flashUntil ? performance.now() + 4500 : 0; }
   const said = (performance.now() < flashUntil || (performance.now() < stay && !LY && !TEACH)) && flashMsg !== quiet && !(LY && LY.id === 'loop' && heardT < HOLD.tabAt) ? (/ has no /.test(flashMsg) && flashMsg.split(' — ')[0]) || W().flash(flashMsg) : '';
-  put(info, said || (trying && !LY && !TEACH ? 'trying presets on ' + (W().name((S.presets[S.editSnd] || {}).name) || '') + '      ↑↓ the next one      return keeps it      esc goes back to yours' : '') || (TEACH && TEACH.text) || (stuck && LY ? LY.line + '      click ' + CAP[stuck] + ' again to let go' : '') || (LY && LY.line) || (kbFull() ? 'full keyboard' : 'piano layout') + ' · octave ' + (o > 0 ? '+' + o : o)
+  const held = standing();
+  put(info, said || (trying && !LY && !TEACH ? 'trying presets on ' + (W().name((S.presets[S.editSnd] || {}).name) || '') + '      ↑↓ the next one      return keeps it      esc goes back to yours' : '') || (TEACH && TEACH.text) || (stuck && LY ? LY.line + '      click ' + CAP[stuck] + ' again to let go' : '') || (LY && LY.line) || (LATCH.on && held) || (uk ? uk.n + (uk.n === 1 ? ' note is' : ' notes are') + ' not in the loop yet      tab keeps ' + (uk.n === 1 ? 'it' : 'them') : '') || held || (kbFull() ? 'full keyboard' : 'piano layout') + ' · octave ' + (o > 0 ? '+' + o : o)
     + (CFG.scaleOn ? ' · ' + KEYN[CFG.key | 0] + ' ' + SCALES[CFG.scale | 0][0] : ' · chromatic'));
-  put(info, said ? 'said' : LY || TEACH || trying ? 'lay' : '', 'class');
+  put(info, said ? 'said' : LY || TEACH || trying || uk || held ? 'lay' : '', 'class'); ST.idle = !said && !LY && !TEACH && !trying && (!held || !!uk && !LATCH.on);
   put(host, LY ? 'layer' : '', 'class');
 });
 

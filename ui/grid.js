@@ -54,7 +54,7 @@ const audible = i => { const l = lane(i); return !!l && !l.mute && (!soloing() |
 
 /* ---- text: names, presets, who is selected, who is silent, who records ---- */
 ST.texts.push(() => {
-  const p = pat(), rec = !!(p && p.state === 'rec');
+  const p = pat(), rec = !!(p && p.state === 'rec'), uk = !rec && !S.mSel && ST.unkept();
   /* which letter a channel is on is only news once a second one exists */
   const many = ORDER.some(i => i && (S.clipAt[i] || (S.clips && S.clips[i] && Object.keys(S.clips[i]).some(k => +k && S.clips[i][k]))));
   for (const i of ORDER) {
@@ -65,16 +65,20 @@ ST.texts.push(() => {
     put(document.getElementById('gn' + i), i === 0 ? 'Master' : (pr && ST.word.name(pr.name)) || 'Ch ' + i);
     const l = lane(i);
     const sub = i === 0 ? (!many && !S.sceneAt ? '' : 'scene ' + CLIPKEYS[S.sceneAt | 0].toUpperCase())
+      : uk && uk.pi === i ? 'tab keeps ' + uk.n
       : (rec && i === S.curPreset && !S.mSel ? '● REC ' + CLIPKEYS[S.clipAt[i] | 0].toUpperCase()
         : [many || S.clipAt[i] ? 'clip ' + CLIPKEYS[S.clipAt[i] | 0].toUpperCase() : '', l && l.mute ? 'muted' : l && l.solo ? 'solo' : ''].filter(Boolean).join(' · '));
     put(document.getElementById('gs' + i), DRAGA.on && i && i === dragTgt() ? 'drop here' : sub);
     const sel = i === 0 ? !!S.mSel : (i === S.curPreset && !S.mSel);
-    const cls = 'sg-gc' + (sel ? ' sg-sel' : '') + (sel && rec ? ' sg-rec' : '') + (!audible(i) && i ? ' sg-dim' : '')
+    const cls = 'sg-gc' + (sel ? ' sg-sel' : '') + (sel && rec ? ' sg-rec' : '') + (uk && uk.pi === i ? ' sg-keep' : '') + (!audible(i) && i ? ' sg-dim' : '')
       + (l && l.solo ? ' sg-solo' : '') + (CHSEL.has(i) ? ' sg-pick' : '')
       + (DRAGA.on && i && i === dragTgt() ? ' sg-drop' : '');
     put(document.getElementById('gc' + i), cls, 'class');
   }
 });
+
+/* the pill under the name is the key: a click on it keeps them too */
+addEventListener('pointerdown', e => { if (e.button || !e.target.closest('.sg-keep .sg-gn span')) return; e.preventDefault(); e.stopPropagation(); ST.tap('Tab', { key: 'Tab' }); }, true);
 
 /* ---- measure: where each lane and foot sits ---- */
 let R = {};
@@ -177,6 +181,21 @@ function ghosts(g, A, u, hue) {
   g.restore();
 }
 
+/* the moment tab takes them: the outlines fill, so the key and the notes are
+   seen to be one thing. Half a second, over the notes themselves. */
+let WAS = null, LAND = null;
+function landed(g, A, i, uk, l, hue) {
+  if (i !== S.curPreset) return;
+  const sum = l.events.length + '|' + (l.events[0] ? l.events[0].t : '');
+  if (uk) { WAS = { i, uk, sum }; return; }
+  if (WAS) { if (WAS.i === i && WAS.sum !== sum) LAND = { i, uk: WAS.uk, at: performance.now() }; WAS = null; }
+  if (!LAND || LAND.i !== i) return;
+  const t = (performance.now() - LAND.at) / 600; if (t > 1) { LAND = null; return; }
+  g.save(); g.globalAlpha = (1 - t) * 0.8; g.strokeStyle = '#FFFFFF'; g.lineWidth = 2; const s = t * 7;
+  for (const e of l.events) { const y = A.y + e.t / l.len * A.h; rr(g, A.x + 3 - s / 2, y - s, A.w - 6 + s, 6 + s * 2, 4); g.stroke(); }
+  g.restore();
+}
+
 /* ---- draw: every frame ---- */
 ST.draws.push((g, pos) => {
   levels(performance.now());
@@ -247,7 +266,7 @@ ST.draws.push((g, pos) => {
         }
         g.globalAlpha = 1;
       }
-      const uk = !rec && i === S.curPreset && ST.unkept(); if (uk && uk.pi === i && uk.notes.length) ghosts(g, A, uk, hue);
+      const uk = !rec && i === S.curPreset && ST.unkept(); if (uk && uk.pi === i && uk.notes.length) ghosts(g, A, uk, hue); landed(g, A, i, uk, l, hue);
       /* nothing here yet, and it is the one you are on: say how it starts */
       if (!uk && !tape && !l.events.length && !autoLanes(S.presets[i] || {}).length && i === S.curPreset && !S.mSel && H > 110 && A.w > 60) {
         const t = rec ? ['play', 'something'] : isAudioCh(i) ? ['no take yet', '', 'drop a file here', 'or hold esc + tab', 'to record'] : ['nothing yet', '', 'play, then tab'].concat(isGranCh(i) ? [] : 'or / rolls some');   // the dice cannot write for a cloud

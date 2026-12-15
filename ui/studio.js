@@ -52,7 +52,7 @@ root.innerHTML = `
   <div id="st-bpm"><span id="st-bpmv"></span><span>BPM</span></div>
   <span class="st-k" id="st-key"></span>
   <div id="st-flash"></div>
-  <div id="st-rec"><div class="ring"></div><span class="w">REC</span><span id="st-recwhat"></span>
+  <div id="st-rec"><div class="ring"></div><span class="w" id="st-recw">REC</span><span id="st-recwhat"></span>
     <span class="sep"></span><span id="st-mode"></span><span id="st-snap"></span></div>
   <span id="st-meter"></span>
 </header>
@@ -73,7 +73,7 @@ const g = cv.getContext('2d');
 
 const $ = id => document.getElementById(id);
 const el = { set: $('st-set'), play: $('st-play'), pos: $('st-pos'), bpm: $('st-bpmv'), key: $('st-key'),
-  flash: $('st-flash'), rec: $('st-rec'), recwhat: $('st-recwhat'), mode: $('st-mode'), snap: $('st-snap'),
+  flash: $('st-flash'), rec: $('st-rec'), recwhat: $('st-recwhat'), recw: $('st-recw'), mode: $('st-mode'), snap: $('st-snap'),
   meter: $('st-meter'), beats: $('st-beats') };
 const ringEl = el.rec.querySelector('.ring');
 
@@ -140,6 +140,10 @@ STUDIO.dial($('st-bpm'), { px: 4, step: (d, e) => { setBpm(Math.round(T.bpm) + d
 /* write a DOM string only when it changed: the whole point of the split */
 const last = new Map();
 let moved = true;                 // a string changed size: the canvas must re-read where things are
+/* one esc closes one thing. A window of ours that went with this press says so,
+   or the engine, which sees nothing left open, would go on to the settings */
+let spent = false; STUDIO.spendEsc = () => { spent = true; }; STUDIO.escSpent = () => spent;
+addEventListener('keydown', e => { if (e.code === 'Escape' && !e.repeat) spent = false; }, true);
 STUDIO.put = put; STUDIO.moved = () => { moved = true; };
 /* a part that REBUILDS its nodes must forget what it wrote into the old ones,
    or put() sees the same id and the same string and leaves the new node blank */
@@ -165,7 +169,8 @@ function text() {
   const sc = SCALES[CFG.scale | 0], scn = sc ? (SCN[sc[0]] || sc[0]) : '';
   put(el.key, CFG.scaleOn ? KEYN[CFG.key | 0] + ' ' + scn : 'no scale');
   const pat = S.patterns && S.patterns[S.editPat], rec = !!(pat && pat.state === 'rec');
-  put(el.rec, rec ? 'on' : '', 'class');
+  const uk = !rec && STUDIO.unkept && STUDIO.unkept();
+  put(el.rec, rec ? 'on' : uk ? 'keep' : '', 'class'); put(el.recw, uk ? 'KEEP ' + uk.n : 'REC');
   const ch = S.curPreset;
   put(el.recwhat, rec ? 'ch ' + ch + ' · clip ' + LETTER(S.clipAt[ch]) + (LATCH.on ? ' · latched' : '') : 'play, then tab');
   put(el.mode, ['Replace', 'Layer', 'Duck'][CFG.overdub | 0] + ' ⇧O');
@@ -244,7 +249,7 @@ function frame(t) {
 requestAnimationFrame(frame);
 
 /* the parts, in order — plain classic scripts, each one hooks into STUDIO */
-['ui/looks.js', 'ui/words.js', 'ui/draw.js', 'ui/strip.js', 'ui/moves.js', 'ui/grid.js', 'ui/keys.js', 'ui/teach.js', 'ui/dice.js', 'ui/panels.js', 'ui/menus.js', 'ui/features.js', 'ui/find.js'].reduce((p, src) => p.then(() => new Promise(ok => {
+['ui/looks.js', 'ui/words.js', 'ui/draw.js', 'ui/strip.js', 'ui/moves.js', 'ui/grid.js', 'ui/keys.js', 'ui/teach.js', 'ui/start.js', 'ui/dice.js', 'ui/panels.js', 'ui/menus.js', 'ui/features.js', 'ui/find.js'].reduce((p, src) => p.then(() => new Promise(ok => {
   const s = document.createElement('script'); s.src = src;
   s.onload = s.onerror = () => { layout(); ok(); };
   document.body.appendChild(s);
