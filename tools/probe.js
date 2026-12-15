@@ -7321,6 +7321,7 @@ async function probeStrip() {
     /* a kit with no pad: the pads card picks one, then every rack has cards */
     const pc = cards().find(c => c.pads);
     if (pc) {
+      face(pc.key);
       const pb = document.querySelector('.ss-pads [data-pad="4"]');
       if (!pb) bad('pads', 'pads', 'NO PADS', 'kit with no pad, and no pad buttons');
       else { click(pb); sync(); if (S.prepFocus == null || pcOf(S.prepFocus) !== 4) bad('pad E', 'pads', 'NOT PICKED', 'prepFocus ' + S.prepFocus); else tally.ok++; }
@@ -7488,6 +7489,34 @@ async function probeUi() {
             const c = kind ? ST.stripCards().find(x => x.key === kind) : ST.stripCards().find(x => !x.prst && !x.pads && x.rm); if (c) dragRow(c.key, pi);
             unstash(pi, s3); }
           mouseFocus('ch', CH); sync();
+          /* A HELD SCOPE OPENS THE EDITOR on its slot, and letting go folds it —
+             without the engine's layer or cursor moving */
+          { const ctl = d => (d ? ST.keyDown : ST.keyUp)('ControlLeft', { key: 'Control', ctrlKey: d }), K = (c, d) => (d ? ST.keyDown : ST.keyUp)(c, { ctrlKey: true });
+            const s4 = stash(CH), cur0 = [S.curMod, S.curSlot, S.editSnd].join('/'), on = () => ST.stripCards().find(c => c.on), lens = () => (($('ss-lens').querySelector('.sc-pic,.ss-d') || {}).id || '').split('-')[1];
+            for (const [c, rid] of [['KeyF', 'flt'], ['KeyE', 'mod'], ['KeyL', 'mod'], ['KeyD', 'fx'], ['KeyO', 'osc'], ['KeyA', 'ply']]) {
+              ctl(true); K(c, true); sync(); const o = on(), a = at();
+              const good = is('shape', 1) && o && o.rid === rid && lens() === o.key && $('ss-lens').offsetHeight > 60;
+              const f0 = o && o.foc, t0 = o && o.dials[f0] && o.dials[f0].txt; ST.tap('ArrowUp', { ctrlKey: true }); sync(); const o2 = on(), turned = o2 && o2.dials[f0] && o2.dials[f0].txt !== t0;
+              ST.tap('ArrowDown', { ctrlKey: true }); sync();
+              K(c, false); ctl(false); sync();
+              row('held ⌃' + c.slice(3) + ' opens the editor on its ' + rid + ', letting go folds', good && is('play', 1), a + ' on ' + (o && o.key) + ' lens ' + lens() + ' then ' + at());
+              row('held ⌃' + c.slice(3) + ': the lit param is the one ↑ turns', turned, 'param ' + (o && o.dials[f0] && o.dials[f0].lbl) + ' ' + t0);
+              if (c === 'KeyA') { unstash(CH, s4); sync(); } }
+            ctl(true); K('KeyF', true); K('KeyF', false); sync(); const ride = at(); K('KeyE', true); sync(); const sw = on() && on().rid; K('KeyE', false); ctl(false); sync();
+            row('a riding scope keeps it open, the next letter moves it, ⌃ up folds', /shape/.test(ride) && sw === 'mod' && is('play', 1), ride + ' then ' + sw + ' then ' + at());
+            /* the mouse under a held scope turns the dial it is on, not the scope's */
+            ctl(true); K('KeyF', true); sync(); { const o = on(), i = o.dials.findIndex(d => d.lbl === 'reso'), a = o.dials.map(d => d.txt); wheel($('ss-' + o.key + '-d' + i), -60); sync();
+              const b = on().dials, mv = b.filter((d, k) => d.txt !== a[k]).map(d => d.lbl); row('held ⌃F: the wheel on reso turns reso only', mv.join() === 'reso' && is('shape', 1), 'moved ' + mv.join() + ' ' + at());
+              const oc = ST.stripCards().find(c => c.rid === 'osc'); if (oc) { const p0 = JSON.stringify(presetData(S.presets[CH])); drag(oc.key, 40, -40); row('held ⌃F: a drag on another tile turns nothing', JSON.stringify(presetData(S.presets[CH])) === p0 && is('shape', 1), at()); } }
+            K('KeyF', false); ctl(false); sync();
+            row('a held scope moves no cursor', [S.curMod, S.curSlot, S.editSnd].join('/') === cur0, cur0 + ' → ' + [S.curMod, S.curSlot, S.editSnd].join('/'));
+            ctl(true); K('KeyF', true); sync(); click($('ss-fold')); sync(); K('KeyF', false); ctl(false); sync(); row('Keep open keeps it', is('shape', 2) && MODULES[S.curMod].id === 'flt', at()); desk();
+            unstash(CH, s4); sync();
+            /* a kit with no pad picked has nothing for ⌃F to edit: the pads open */
+            const kt = CHANS().find(i => isKit(S.presets[i])); if (kt) { const pf = S.prepFocus; mouseFocus('ch', kt); S.prepFocus = null; sync(); ctl(true); K('KeyF', true); sync();
+              row('held ⌃F on a kit with no pad shows the pads', is('shape', 1) && !!document.querySelector('#ss-lens .ss-pads'), at());
+              const pad = () => { click(document.querySelector('#ss-lens [data-pad="4"]')); sync(); }; pad(); K('KeyF', false); ctl(false); sync(); pad();
+              row('…clicked, they stay open, and the next click picks', is('shape', 2) && S.prepFocus != null && pcOf(S.prepFocus) === 4, 'prepFocus ' + S.prepFocus + ' ' + at()); desk(); S.prepFocus = pf; mouseFocus('ch', CH); sync(); } }
           const t = ST.stripCards().find(c => c.rid === 'flt') || ST.stripCards().find(c => !c.prst); { const el = $('ss-' + t.key + '-c'); for (const n of ['pointerdown', 'pointerup']) el.dispatchEvent(new PointerEvent(n, { bubbles: true, cancelable: true, pointerId: 9, button: 0 })); click(el); } sync(); row('play: a click on a tile opens shape on it', is('shape', 2) && S.curMod === t.mi, at() + ' curMod ' + S.curMod);
           desk(); const nm = S.presets[CH].name; click($('ss-nx')); sync(); const nm2 = S.presets[CH].name; click($('ss-pv')); sync();
           row('play: › then ‹ walks the presets', nm2 !== nm && is('play', 1), nm + ' → ' + nm2 + ' → ' + S.presets[CH].name);

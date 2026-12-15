@@ -58,18 +58,30 @@ Gad: "go, build play / shape".
   never opened rebuilds the chain, and a drag on a replaced tile dies.
 - `‹ ›` beside the name step the presets (`jumpPreset`), since the list folds.
 
+- **A held scope opens the editor** (Gad: "holding scope should open the
+  editor"). `scope()` reads `HOLD.opt`; on the desk the strip shows that channel,
+  slot and param while the scope lives (held, riding on ⌃, latched) and folds
+  when it goes. View only: layer and cursor do not move. The fold button reads
+  **Keep open** meanwhile and leaves you in Shape on that slot.
+  The scope owns the arrows and the mouse turns params through them, so
+  `focusP` aims the scope (`magAim`) on its own slot and refuses any other slot
+  with a flash; before, a dial drag under a held scope turned the scope's param.
+  Only rack scopes (the OPTRACK letters): feel ⌃V and notes ⌃N have no slot.
+  A kit with no pad picked opens on its pads.
+
 Mixer height, Shape → Play: 208 → 359 px at 1512×860, 168 → 322 at 1280×800,
 319 → 522 at 1920×1080. Playing, switching every 300 ms: median 8.3 ms, max
 9.4 ms, 0 of 731 frames over 12 ms. Sweeps: ch 1 / 6 / 5 (at 1280) 543 / 0,
 kit 606 / 0, proc 155 / 0, master 23 / 0, audio 663 / 4 (the known four), ui
-44 / 0 at 1280 and 1512. Trusted mouse drag: freq 1150 → 2542, reso 6 → 6.6, the body never
+62 / 0 at 1512, 61 / 0 at 1280 (44 / 0 before held scopes). Trusted mouse drag: freq 1150 → 2542, reso 6 → 6.6, the body never
 left `play`. Probe trap: run `ui` on a FRESH page; after sweeps the undo stack
 is full at 60 and its "stack +1" rows read WRONG.
 
 **QA:** 1. Loop playing, drag a filter tile: the sound moves, the view does not.
 *Speed still not felt by hand.* 2. `return` / `esc` a few times: the tiles must
-not move. 3. Is the editor above the tiles right? 4. Hold a ctrl+letter scope
-in Play: is the tile's one number enough feedback? *Not tested.* 5. `‹ ›`.
+not move. 3. Is the editor above the tiles right? 4. Hold ⌃F in Play: the
+editor opens on the filter, ↑↓ turns the lit dial, letting go folds. 5. A quick
+⌃ tap flashes the editor open and shut: is that too jumpy? 6. `‹ ›`.
 
 ## PRESETS AND SOUND INSIDE THE STRIP, XY TILES, LINKS (2026-12-15, second pass)
 
