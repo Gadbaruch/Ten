@@ -111,8 +111,9 @@ function keyLesson(code) {
 function lessonAt(t) {
   if (!t || !t.closest) return null;
   const key = t.closest('.sk'); if (key) return keyLesson(key.dataset.code);
-  if (t.closest('.mv-rec,.mv-arm')) return L('record a dial moving: turn it while the loop plays and it repeats      keys: inside a sound, hold left ⌥ and tap tab, ↑↓ turns, tab ends it', { AltLeft: ['hold', 'first', 'lay'], Tab: ['rec', 'tap it', 'lay now'], ArrowUD: ['turn', 'the dial', 'lay'] }, '#FF8A80');
+  if (t.closest('.lz-rec,.mv-arm')) return L('press, turn a dial, let go: the move loops      or hold tab and drag a dial. All keys: ⌥ + tab, ↑↓ turns, tab ends it', { AltLeft: ['hold', 'first', 'lay'], Tab: ['rec', 'tap it', 'lay now'], ArrowUD: ['turn', 'the dial', 'lay'] }, '#FF8A80');
   if (t.closest('.ss-by')) return L('what moves this dial: add, change or remove it      or hold ⌃, then M', { ControlLeft: ['hold', 'first', 'lay'], KeyM: ['mod', 'move it', 'lay now'] }, HUE[S.curPreset]);
+  if (t.closest('.tl-mv')) return L('a recorded move on this part: click to open its dial', {}, '#FF8A80');
   if (t.closest('.lz-aim')) return L('let this modulator move one more dial: press, then click the dial', {}, HUE[S.curPreset]);
   const el = t.closest('[id^="ss-"]') && t.closest('#st-strip');
   if (el) for (let n = t; n && n !== el; n = n.parentElement) {

@@ -1,5 +1,45 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — 2026-12-14 (branch web-daw)
 
+## 2026-12-15, night 3 — recording a move, rebuilt; Record leaves the slots
+
+Gad: "the automations recording is glitchy and im not sure about putting the rec
+button in the slots but nice idea maybe can improve it".
+
+- **A move is one PASS** (`autoPass` / `autoLay` / `autoHands` in index.html),
+  kept in song time from the first step to the release, then laid over what the
+  lane was. Same gesture, before → after: held still for 0.8 s the dial moved by
+  0.100 of its range → 0.000; playback against the hand, mean 0.051 → 0.005, max
+  0.166 → 0.028; after letting go it drifted by 0.104 → 0.000.
+- **After the move the dial goes back** to where it was (or to the old curve),
+  where it used to glide from the end of the move to its start. A BEHAVIOUR
+  CHANGE. To leave a dial at a new place, turn it without recording.
+- **Recorded effect dials rebuilt the channel 125 times a second** (drive, reverb
+  size, crush, duck, grain …; a recorded filter type too, standing still). Now 8
+  a second, and none when the value has not moved. Likely the audible part.
+- **Hold tab + drag a dial** stretched the loop and recorded nothing: `mouseBump`
+  sent an arrow, and tab's arrows are the length. Now it records.
+- Playback leaves a recorded dial alone while the mouse is down on it, recording
+  or not. Space ends an armed recording. Removing a move puts the dial where the
+  loop begins.
+- **Rec dial sits by the channel's name**, same place for every part, on the desk
+  and in Shape. The tiles are gone: the curve is inside the dial, the slot has a
+  red mark (click opens the dial), and the lane keeps its line.
+- No save-format change: same points, more of them (35 for that gesture, was 13).
+  Moves recorded before this play as they were recorded.
+- STILL SO: effect dials that rebuild are stepped at 8 a second; reworking them to
+  turn live is one applier each in `fxLive`. Kit drums, a model's own dials and
+  the master cannot record.
+- Checks: moves 22/22 on 5, 8, 3 (four new: held still, plays what the hand did,
+  nothing outside, point count); ui ch5 0 wrong at two sizes; walk 0 wrong 5, 4, 3;
+  strip 0 wrong 5 (536), 4 (101); hints 37/37; mods 46/46; teach 0 wrong; keys ch5 1
+  false of 923 (dial at its stop); frames 8.3 ms median, 9.4 max. Not listened to.
+- TRAP: one probe at a time. Two in the same browse window break each other and
+  read as bugs.
+
+**QA, most likely wrong first:** Rec dial → drag the cutoff, pause, go on, let go;
+listen to the loop come round. The same on a drive or reverb size. Hold tab and
+drag. Grab a recorded dial while it plays.
+
 ## 2026-12-15, night 2 — played it, and smoothed what interrupted
 
 Gad: "try to use it and find inconsistancies to smooth out, make the keys layout

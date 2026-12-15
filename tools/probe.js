@@ -7718,10 +7718,20 @@ async function probeMoves() {
     const drag = async l => { const d = cell(l).el, B = d.getBoundingClientRect(), up = X.lens().dials[di(l)].n < 0.5 ? -1 : 1; let y = B.y + 30; P(d, 'pointerdown', B.x + 20, y); for (let n = 0; n < 16; n++) { y += (n < 8 ? 7 : -7) * up; P(d, 'pointermove', B.x + 20, y); await z(70); } const same = cell(l).el === d; P(d, 'pointerup', B.x + 20, y); await z(200); return same; };
     const us = UNDO.stack.length; chip('freq').click(); await z(120); q('.mv-arm').click(); await z(400); const same = await drag('freq'), ln = () => autoLanes(S.presets[CH]);
     row('recorded, and the dial stayed under the hand', ln().length === 1 && ln()[0].pts.length > 3 && same, ln().length + ' ' + same); row('letting go stops it', S.presets[CH].modLoop.state === 'on', S.presets[CH].modLoop.state); row('one undo', UNDO.stack.length === us + 1, UNDO.stack.length - us);
-    const seen = new Set(); for (let n = 0; n < 25; n++) { seen.add(X.lens().dials[di('freq')].txt); await z(90); } row('it plays back', seen.size > 3, seen.size); row('it is a tile', document.querySelectorAll('.tl.mv').length === 1, document.querySelectorAll('.tl.mv').length); X.mv.close();
-    q('.tl.mv .sc-x').click(); await z(200); row('× removes it', !ln().length, ln().length); doUndo(); await z(250); row('undo brings it back', ln().length === 1, ln().length);
-    q('.mv-rec').click(); await z(300); await drag('reso'); row('Record in the chain takes any dial', ln().length === 2, ln().length);
-    X.tap('Escape', { key: 'Escape' }); await z(150); q('.tl.mv').click(); await z(400); row('a tile opens its dial', S.layer === 2 && !!q('#mv-p'), S.layer); X.tap('Escape', { key: 'Escape' }); row('esc closes the panel only', !q('#mv-p') && S.layer === 2, S.layer);
+    const seen = new Set(); for (let n = 0; n < 50; n++) { seen.add(X.lens().dials[di("freq")].txt); await z(90); } row('it plays back', seen.size > 3, seen.size); row('its slot is marked', !!q('.tl-mv'), '');
+    if (!q('#mv-p')) { chip('freq').click(); await z(120); } q('.mv-clr').click(); await z(200); row('remove in the panel', !ln().length, ln().length); doUndo(); await z(250); row('undo brings it back', ln().length === 1, ln().length);
+    X.mv.close(); q('#ss-rec').click(); await z(300); await drag('reso'); row('Rec dial by the name takes any dial', ln().length === 2, ln().length);
+    { /* the pass comes back as it was made: held still it stays, and outside it nothing moves */
+      const sl = () => S.presets[CH].flt[0], sp = paramsFor(fm, sl()).find(x => x.lbl === 'freq'), val = () => spanPos(sp, sl()[sp.key]), ml = S.presets[CH].modLoop; ml.clear(); applyParam(CH, fm, 0, paramsFor(fm, sl()).indexOf(sp) < 0 ? paramsFor(fm, sl()).findIndex(x => x.lbl === 'freq') : 0, spanVal(sp, 0.3)); await z(100);
+      const log = []; let run = 1; (async () => { while (run) { log.push([posNow(), val()]); await z(8); } })(); const at = p => { let v = null; for (const e of log) if (e[0] <= p) v = e[1]; return v; };
+      const base = val(); q('#ss-rec').click(); while (fmod(posNow(), 8) < 1.1 || fmod(posNow(), 8) > 1.6) await z(5);
+      const d = cell('freq').el, B = d.getBoundingClientRect(); let y = B.y + 30; const mv = async (n, s) => { for (let k = 0; k < n; k++) { y += s; P(d, 'pointermove', B.x + 20, y); await z(16); } };
+      const t0 = posNow(); P(d, 'pointerdown', B.x + 20, y); await mv(30, -5); const h0 = posNow(), hv = val(); await z(800); const h1 = posNow(); await mv(30, 5); await mv(8, -12); await mv(8, 12); const t1 = posNow(); P(d, 'pointerup', B.x + 20, y);
+      while (posNow() < t0 + 16.2) await z(50); run = 0; let held = 0, err = 0, n = 0, off = 0;
+      for (const e of log) if (e[0] > h0 + 0.05 && e[0] < h1 - 0.02) held = Math.max(held, Math.abs(e[1] - hv));
+      for (let p = t0 + 0.1; p < t1 - 0.05; p += 0.02) { err += Math.abs(at(p) - at(p + 8)); n++; } for (let p = t1 + 0.3; p < t0 + 7.9; p += 0.05) off = Math.max(off, Math.abs(at(p) - base), Math.abs(at(p + 8) - base));
+      row('held still, it stays in the hand', held < 0.005, held.toFixed(3)); row('it plays back what the hand did', err / n < 0.015, (err / n).toFixed(3)); row('outside the move nothing moves', off < 0.01, off.toFixed(3)); row('no more points than the shape needs', ml.events.length < 60, ml.events.length); }
+    X.tap('Escape', { key: 'Escape' }); await z(150); q('.tl-mv').click(); await z(400); row('the mark opens its dial', S.layer === 2 && !!q('#mv-p'), S.layer); X.tap('Escape', { key: 'Escape' }); row('esc closes the panel only', !q('#mv-p') && S.layer === 2, S.layer);
   } catch (e) { rows.push({ k: 'threw', res: 'WRONG', note: e.stack }); }
   Element.prototype.setPointerCapture = cap; Element.prototype.releasePointerCapture = rel; if (T.playing) X.tap('Space', { key: ' ' }); gn.disconnect();
   return { cols: ['k', 'res', 'note'], rows, notes: ['ok ' + ok + ' · wrong ' + rows.length + ' · ch ' + CH] };

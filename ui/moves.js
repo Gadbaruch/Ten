@@ -4,7 +4,7 @@
    One door, on the dial itself: its chip opens a panel with everything that
    moves it. Modulators and the recorded move side by side, because from the
    dial they are the same question. The arc shows how far it is moved and where
-   it is now; a recorded move is a tile in the chain and a line in the lane.
+   it is now; a recorded move is a curve inside the dial and a line in the lane.
    The writing is index.html's (moverAdd, moverAmt, moveRec …), one undo each. */
 (() => {
 const ST = window.STUDIO, W = ST.word, HUE = ST.HUE, $ = id => document.getElementById(id);
@@ -51,7 +51,7 @@ function chip(c, i, cell) {
       if (AIM) { const A = AIM; AIM = null; moverAim(A.pi, A.si, a); return; } open(c, i); }); }
   box.className = 'ss-by' + (want ? ' has' : '') + (aim ? ' aim' : '');
   box.title = aim ? 'move this one too' : want ? 'what moves this: change or remove it' : 'make this move by itself';
-  box.innerHTML = aim ? 'aim here' : want ? (m.lane ? '<i></i>' : '') + esc(names.slice(0, 2).join(' ') + (names.length > 2 ? ' +' + (names.length - 2) : '')) || '' : '+<u> move</u>';
+  box.innerHTML = aim ? 'aim here' : want ? (m.lane ? '<i></i>' : '') + (esc(names.slice(0, 2).join(' ') + (names.length > 2 ? ' +' + (names.length - 2) : '')) || 'loop') : '+<u> move</u>';
 }
 
 /* ---- the arc: how far it is moved, and where it is now ---- */
@@ -74,11 +74,12 @@ function arc(g, c, i, cx, cy, rad, A0, SW, hue) {
     g.lineWidth = 2; g.strokeStyle = hue + '77'; g.beginPath(); g.arc(cx, cy, r, A0 + SW * lo, A0 + SW * hi + 0.0001); g.stroke();
     const t = A0 + SW * v; g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(cx + Math.cos(t) * r, cy + Math.sin(t) * r, 2.6, 0, 6.2832); g.fill();
   }
-  if (m.lane) { g.fillStyle = '#FF6B61'; g.beginPath(); g.arc(cx, cy, 2.6, 0, 6.2832); g.fill(); }
+  /* the recorded move, inside the dial it moves */
+  if (m.lane) { const w = rad * 1.16, h = rad * 0.74; across(g, { x: cx - w / 2, y: cy - h / 2, w, h }, c.pi, m.lane, '#FF8A80', true); }
 }
 
 /* ---- a recorded curve, sampled once per take ---- */
-const CURVE = new WeakMap(), NS = 96;
+const CURVE = new WeakMap(), NS = 192;
 function curve(pi, l) {
   const ml = pre(pi).modLoop, k = (ml._rev | 0) + '/' + ml.len; let c = CURVE.get(l);
   if (c && c.k === k) return c.y;
@@ -89,11 +90,11 @@ function curve(pi, l) {
 }
 const phase = ml => T.playing ? ((posNow() % ml.len) + ml.len) % ml.len / ml.len : -1;
 /* across: time left to right. Used by a tile and by the panel */
-function across(g, B, pi, l, hue) {
+function across(g, B, pi, l, hue, small) {
   const y = curve(pi, l); if (!y) return; const ml = pre(pi).modLoop;
   g.beginPath(); for (let n = 0; n <= NS; n++) g[n ? 'lineTo' : 'moveTo'](B.x + n / NS * B.w, B.y + 2 + (1 - y[n % NS]) * (B.h - 4));
-  g.strokeStyle = hue; g.lineWidth = 1.8; g.stroke(); g.lineTo(B.x + B.w, B.y + B.h); g.lineTo(B.x, B.y + B.h); g.fillStyle = hue + '1C'; g.fill();
-  const p = phase(ml); if (p >= 0) { g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(B.x + p * B.w, B.y + 2 + (1 - y[Math.floor(p * NS) % NS]) * (B.h - 4), 3, 0, 6.2832); g.fill(); }
+  g.strokeStyle = hue; g.lineWidth = small ? 1.4 : 1.8; g.stroke(); if (!small) { g.lineTo(B.x + B.w, B.y + B.h); g.lineTo(B.x, B.y + B.h); g.fillStyle = hue + '1C'; g.fill(); }
+  const p = phase(ml); if (p >= 0) { g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(B.x + p * B.w, B.y + 2 + (1 - y[Math.floor(p * NS) % NS]) * (B.h - 4), small ? 2 : 3, 0, 6.2832); g.fill(); }
 }
 /* down the channel's lane, over its notes: up in value is right */
 function down(g, A, pi, len) {
@@ -104,41 +105,42 @@ function down(g, A, pi, len) {
     g.strokeStyle = '#FF8A80AA'; g.lineWidth = 1.4; g.stroke(); }
 }
 
-/* ---- recorded moves as tiles in the chain ---- */
+/* ---- RECORDED MOVES, WHERE THEY HAPPEN. They had tiles of their own in the
+   chain, with the Record button among them: a button that looked like a slot,
+   and a tile that was not a part of the sound (Gad, 2026-12-15: "im not sure
+   about putting the rec button in the slots"). A move belongs to a dial, so it
+   is drawn inside that dial; the slot that owns the dial is marked; and Record
+   sits by the channel's name, in the same place whatever is open. ---- */
 const pn = a => { const M = MODULES.find(x => x && x.id === a.rack); return W.param(a.lbl, a.rack) + (M && M.slot && +a.slot > 0 ? ' ' + (+a.slot + 1) : ''); };
-const lanes = v => v && !v.master && pre(v.pi) ? autoLanes(pre(v.pi)) : [];
-const sig = v => v.master ? '' : lanes(v).map(l => l.k).join(',') + (recOn(v.pi) ? 'R' : '');
-let TILES = [];
-function group(v) {
-  return v.master ? '' : `<div class="sg mv-g"><div class="ss-rk mv-h">Recorded moves</div><div class="sg-t" id="mv-t"></div></div>`;
+const lanes = pi => pre(pi) && pre(pi).modLoop ? autoLanes(pre(pi)) : [];
+const isOf = (c, l) => { if (l.a.rack === 'aud' || l.a.rack === 'grn') return c.key === 'aud'; const w = autoWhere(pre(c.pi), l.a); return !!w && w.mi === c.mi && (c.si < 0 || w.si === c.si); };
+/* the mark is added to a tile that is already there, never through the chain's
+   rebuild: a rebuild while a dial is under the mouse takes the dial away */
+function marks() {
+  const v = ST.view(); if (!v) return; const ls = v.master ? [] : lanes(v.pi);
+  for (const c of ST.stripCards()) { if (!c.el || c.prst) continue;
+    const mine = v.master ? [] : ls.filter(l => isOf(c, l)); c.mvs = mine; let b = c.el.querySelector('.tl-mv');
+    if (!mine.length) { if (b) b.remove(); continue; }
+    if (!b) { b = document.createElement('button'); b.type = 'button'; b.className = 'tl-mv'; c.el.appendChild(b); b.addEventListener('pointerdown', e => e.stopPropagation());
+      b.addEventListener('click', e => { e.stopPropagation(); const l = c.mvs && c.mvs[0]; if (l && ST.toDial(l.a)) WANT = l.a; }); }
+    const say = mine.map(l => pn(l.a)).join(', '); if (b.title !== say) { b.title = say; b.setAttribute('aria-label', 'recorded move: ' + say); b.textContent = mine.length > 1 ? mine.length : ''; } }
 }
-/* filled on its own, never through the strip's rebuild: the first recorded point
-   lands while a dial is under the mouse, and a rebuild would take it away */
-function tiles(v) {
-  const ls = lanes(v), on = recOn(v.pi);
-  return ls.map(l => `<div class="tl mv" data-k="${esc(l.k)}" title="a recorded move: click to open it"><i class="tl-p"></i><div class="tl-h"><span class="sc-t">${esc(pn(l.a))}</span></div><button type="button" class="sc-x" title="remove this recorded move (undo brings it back)">×</button></div>`).join('')
-    + `<button type="button" class="tl mv-rec${on ? ' on' : ''}" title="turn any dial while the loop plays: the move is kept and loops"><b></b>${on ? 'Stop' : 'Record'}<small>${on ? 'turn any dial' : 'a dial moving'}</small></button>`;
+/* RECORD, by the channel's name: the loop of moves is the channel's, so the
+   button is too, and it stays put whatever part is open */
+function header() {
+  const b = $('ss-rec'), v = ST.view(); if (!b || !v) return; const on = !v.master && recOn(v.pi);
+  ST.put(b, 'lz-rec' + (on ? ' on' : '') + (v.master ? ' gone' : ''), 'class'); ST.put(b.lastChild, on ? 'Stop' : 'Rec dial');
 }
-function wire() {
-  const host = $('mv-t'), v = ST.view(); TILES = []; if (!host || !v || v.master) return;
-  const s = sig(v); if (host._s === s) { TILES = host._t; return; } host._s = s; host.innerHTML = tiles(v);
-  for (const el of host.querySelectorAll('.tl.mv')) {
-    const k = el.dataset.k; TILES.push({ el: el.querySelector('.tl-p'), k, B: null });
-    el.querySelector('.sc-x').addEventListener('click', e => { e.stopPropagation(); moveClear(ST.view().pi, k); });
-    el.addEventListener('click', () => { const v = ST.view(), l = lanes(v).find(x => x.k === k), at = l && ST.toDial(l.a); if (at) WANT = l.a; });
-  }
-  const r = host.querySelector('.mv-rec'); if (r) r.addEventListener('click', () => { const v = ST.view(); arm(v.pi, !recOn(v.pi), true); });
-  host._t = TILES; ST.moved();
-}
+$('ss-rec').addEventListener('click', () => { const v = ST.view(); if (v && !v.master) arm(v.pi, !recOn(v.pi), true); });
 let WANT = null;                                     // a dial the editor is on its way to
 
 /* ---- RECORD. Press it, turn a dial, let go: it loops. ---- */
-let R0 = 0, RA = null;
+let R0 = 0, RA = null, RT = 0;
 function arm(pi, on, inside) {
   if (on) {
     if (inside && S.layer < 2) ST.enter();
     if (!T.playing) ST.tap('Space', { key: ' ' });
-    moveRec(pi, true); R0 = pre(pi).modLoop._rev | 0;
+    moveRec(pi, true); RT = performance.now(); R0 = pre(pi).modLoop._rev | 0;
     flash('recording moves: turn ' + (RA ? 'it' : 'any dial') + ' while the loop plays, let go and it loops');
   } else { const ml = pre(pi).modLoop, got = (ml._rev | 0) !== R0; if (MREC.pi === pi) moveRec(pi, false); else ml.state = 'on'; RA = null;
     flash(got ? 'the move is kept: it repeats every ' + bars(ml) : 'nothing was turned, so nothing was recorded'); }
@@ -222,21 +224,20 @@ document.getElementById('ss-lens').addEventListener('click', e => { if (!e.targe
   AIM = { pi: L.pi, si: L.si }; flash('now open any sound part and click “aim here” on a dial      esc cancels'); });
 
 ST.texts.push(() => {
-  wire();
+  marks(); header();
   if (MREC.pi >= 0 && !recOn(MREC.pi)) { MREC.pi = -1; RA = null; }     // an undo or a stop put the loop back by itself
+  if (MREC.pi >= 0 && !T.playing && performance.now() - RT > 1500) arm(MREC.pi, false);     // the loop was stopped: so is the recording
   if (AIM && (S.mSel || chOf() !== AIM.pi || S.layer < 2)) AIM = null;
   if (WANT) { const L = ST.lens(), i = L && L.cells ? L.cells.findIndex(c => c && c.mv && sameAddr(c.mv.a, WANT)) : -1; if (i >= 0) { const w = WANT; WANT = null; if (!P || !sameAddr(P.a, w)) open(L, i); } else if (S.layer < 2) WANT = null; }
   if (P) draw();
 });
-ST.measures.push(r => { for (const t of TILES) t.B = r(t.el); const at = P && dial(); if (at) place(at); });
+ST.measures.push(r => { const at = P && dial(); if (at) place(at); });
 ST.draws.push(g => {
-  const v = ST.view(); if (!v || v.master) return; const cl = ST.clip && ST.clip();
-  if (cl && TILES.length) { const ls = lanes(v); g.save(); g.beginPath(); g.rect(cl.x, cl.y, cl.w, cl.h); g.clip(); for (const t of TILES) { const l = ls.find(x => x.k === t.k); if (l && t.B && t.B.w > 8) across(g, t.B, v.pi, l, '#FF8A80'); } g.restore(); }
   const cv = P && $('mv-c'); if (!cv) return;
   const dp = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * dp)) { cv.width = Math.round(w * dp); cv.height = Math.round(h * dp); }
   const q = cv.getContext('2d'); q.setTransform(dp, 0, 0, dp, 0, 0); q.clearRect(0, 0, w, h);
   const ml = pre(P.pi).modLoop, l = laneOf(P.pi, P.a), nb = Math.round(ml.len); q.fillStyle = '#1A1E27'; for (let n = 1; n < nb && nb <= 64; n++) q.fillRect(n / nb * w, 0, n % 4 ? 0.5 : 1.5, h);
   if (l) across(q, { x: 0, y: 4, w, h: h - 8 }, P.pi, l, '#FF8A80'); else { const p = phase(ml); if (p >= 0) { q.fillStyle = '#FF8A80'; q.fillRect(p * w, 0, 1.5, h); } }
 });
-ST.mv = { chip, arc, group, wire, sig, down, open, close, addr, arm, get panel() { return P; } };
+ST.mv = { chip, arc, down, open, close, addr, arm, get panel() { return P; } };
 })();

@@ -261,7 +261,7 @@ ST.texts.push(() => {
     } else if (/^Digit\d$/.test(c)) {
       const i = +c.slice(5), pr = i ? S.presets[i] : null;
       const ln = i && S.patterns[S.editPat] && S.patterns[S.editPat].lanes[i];
-      top = i ? (pr && W().name(pr.name)) || 'ch ' + i : 'Master'; sub = i ? (ln && ln.mute ? 'muted' : ln && ln.solo ? 'solo' : 'channel') : 'the mix';
+      top = i ? (pr && W().name(pr.name).replace(/^(\w+) Snare$/, '$1 Snr')) || 'ch ' + i : 'Master'; sub = i ? (ln && ln.mute ? 'muted' : ln && ln.solo ? 'solo' : 'channel') : 'the mix';
       kind = 'ch' + (top.length > 7 ? ' long' : '') + ((i === 0 ? S.mSel : i === S.curPreset && !S.mSel) ? ' sel' : ''); hue = HUE[i];
     } else if (CTRL[c]) { [top, sub, kind] = CTRL[c]; if (!top) { top = sub; sub = ''; } }
     else if (MIX[c] && S.layer >= 1 && !(S.mSel && /^Bracket/.test(c))) [top, sub, kind] = MIX[c];

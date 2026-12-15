@@ -39,7 +39,7 @@ const host = document.getElementById('st-strip');
 host.className = ''; host.textContent = '';
 host.innerHTML = `<div class="ss-pre"><div class="st-slot" data-p="0"></div>
   <div class="ss-id"><span class="ss-key" id="ss-key"></span><b id="ss-title"></b><span class="ss-sub" id="ss-sub"></span>
-    <div class="ss-go"><button type="button" id="ss-pv" title="previous preset" aria-label="Previous preset">‹</button><button type="button" id="ss-nx" title="next preset" aria-label="Next preset">›</button><button type="button" id="ss-fold"></button></div></div></div>
+    <button type="button" id="ss-rec" class="lz-rec"><b></b><span>Rec dial</span></button><div class="ss-go"><button type="button" id="ss-pv" title="previous preset" aria-label="Previous preset">‹</button><button type="button" id="ss-nx" title="next preset" aria-label="Next preset">›</button><button type="button" id="ss-fold"></button></div></div></div>
   <div class="ss-main"><div id="ss-lens"></div><div class="ss-cells" id="ss-cells"></div></div>`;
 const bodyEl = document.getElementById('st-body');
 const lensEl = document.getElementById('ss-lens');
@@ -517,11 +517,10 @@ function build(v) {
   CARDS = allCards(v); CARDS.forEach(prep);
   const head = (j, name, add) => `<div class="ss-rk" data-j="${j}" id="ss-rk${j}">${esc(name)}${add ? `<button type="button" class="ss-rk-add" data-g="${j}" title="add a ${esc(name.toLowerCase())} slot" aria-label="add to ${esc(name.toLowerCase())}">+</button>` : ''}</div>`;
   cellsEl.innerHTML = (v.prst ? `<div class="sg" id="ss-gp">${head('p', 'Sound', false)}<div class="sg-t">${tileHtml(v.prst)}</div></div>` : '')
-    + v.groups.map((g, gi) => (g.key === 'mod' && ST.mv ? ST.mv.group(v) : '') + `<div class="sg" id="ss-g${gi}">${head(gi, ST.word.rack(g.name), g.add)}<div class="sg-t">`
+    + v.groups.map((g, gi) => `<div class="sg" id="ss-g${gi}">${head(gi, ST.word.rack(g.name), g.add)}<div class="sg-t">`
       + g.cards.map(c => tileHtml(c)).join('')
       + (!g.cards.length ? (g.add ? `<button type="button" class="tl sg-add" data-g="${gi}">+</button>` : `<div class="tl wait">${g.wait ? 'per pad' : '—'}</div>`) : '')
       + `</div></div>`).join('');
-  if (ST.mv) ST.mv.wire(cellsEl);
   /* a long chain gets narrower tiles before it starts to scroll */
   cellsEl.className = 'ss-cells'; if (cellsEl.scrollWidth > cellsEl.clientWidth) cellsEl.className = 'ss-cells tight';
   CARDS.forEach(wireTile);

@@ -1524,7 +1524,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-15.1412';
+const BUILD='2026-12-15.1450';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -4196,49 +4196,85 @@ function optSlot(ch,c,make){
    change made while playing is a change worth keeping, so it goes through the
    same door as every other param move and lands in the mod loop when REC is
    armed. */
-/* ONE HELD KEY IS ONE GESTURE, and it overwrites the span it crosses. Writing
-   a point only where the new move happens to land on the capture grid left the
-   old points in the gaps, so re-recording a sweep interleaved with the sweep it
-   was meant to replace and the two fought on playback. Everything between the
-   last write and this one goes — computed forward, so a gesture that crosses
-   the loop point erases the right side of it rather than the whole middle. */
-const AUTOW={};
-/* the audio page's own recorder: the address is the rack and the dial, with
-   no module or slot to resolve, and the overwrite rules are the ones every
-   other lane already uses */
-function recAutoAud(pi,pre,rack,spec,nv){
+/* A MOVE IS ONE PASS OF THE HAND (Gad, 2026-12-15: "the automations recording
+   is glitchy"). Three things were wrong with writing points straight into the
+   loop. They landed on a 1/16 grid, so a quick move came back as a different
+   one. Playback was kept off a dial for 400ms after its last step, so a dial
+   held still was taken out of the hand. And what lay outside the move was
+   joined end to start, so a one-beat move in a two-bar loop kept the dial
+   drifting for the seven beats after you let go.
+   Now a pass is kept whole, in song time, from the first step to the release,
+   and the lane is rebuilt as: what it was before, with the pass laid over it.
+   Outside the pass nothing changes: a fresh lane rests where the dial was.
+   A pass ends when the mouse lets go if the mouse is turning it, otherwise
+   when recording stops. While it is open playback does not touch the dial. */
+const AUTOW={}, AUTOT={}, AUTOWAS={k:null,v:0};
+let AUTOHAND=false, AUTODOWN=0;
+addEventListener('pointerdown',()=>{AUTOHAND=true; AUTODOWN=performance.now();},true);
+for(const n9 of ['pointerup','pointercancel','blur'])addEventListener(n9,()=>{AUTOHAND=false;},true);
+const AUTOEDGE=0.04;                     // beats: the seam either side of a pass, 20ms at 120
+/* what the dial read before the hand's write; every writer says so first */
+const autoWas=(pi,a,v)=>{if(!a)return; const k=pi+'|'+addrKey(a); AUTOWAS.k=k; AUTOWAS.v=v; AUTOT[k]=performance.now();};
+/* is a hand on this dial? then playback leaves it alone, recording or not */
+const autoHeld=k=>!!AUTOW[k]||(AUTOT[k]!==undefined&&(performance.now()-AUTOT[k]<400||(AUTOHAND&&AUTOT[k]>=AUTODOWN)));
+function autoPass(pi,pre,a,spec,nv){
   const ml=pre&&pre.modLoop;
-  if(!ml||ml.state!=='rec'||!T.playing)return;
-  const L=ml.len; if(L<=0)return;
-  const a={rack,slot:0,key:spec.key,lbl:spec.lbl};
-  const t=fmod(qz(fmod(posNow(),L),0.25),L);
-  const k=pi+'|'+addrKey(a), now=performance.now(), prev=AUTOW[k];
-  const mine=ev=>sameAddr(evAddr(pre,ev),a);
-  const d=prev?fmod(t-prev.t,L):-1;
-  if(prev&&now-prev.at<400&&d>1e-9&&d<L/2)
-    ml.clear(ev=>{ if(!mine(ev))return false;
-                   const dd=fmod(ev.t-prev.t,L); return dd>1e-9&&dd<=d+1e-9; });
-  else ml.clear(ev=>mine(ev)&&Math.abs(ev.t-t)<1e-6);
-  ml.events.push({t,a,v:nv});
-  ml._rev=(ml._rev|0)+1;
-  AUTOW[k]={t,at:now};
+  if(!ml||ml.state!=='rec'||!T.playing||!a||!spec||!(ml.len>0))return;
+  const k=pi+'|'+addrKey(a), pos=posNow(), L=ml.len, hold=stepSpec(spec);
+  let W=AUTOW[k];
+  if(W&&W.ml!==ml)W=null;
+  if(!W){
+    const own=autoLanes(pre).find(l=>sameAddr(l.a,a));
+    W=AUTOW[k]={pi,pre,ml,a,spec,hold,from:pos,run:[],hand:AUTOHAND,drawn:0,
+      old:own?own.pts.filter(p9=>p9.t<L-1e-9).map(p9=>({...p9})):[], home:AUTOWAS.k===k?AUTOWAS.v:nv};
+  }
+  const last=W.run[W.run.length-1];
+  if(last&&!hold&&pos-last.p>0.5)W.run.push({p:pos-AUTOEDGE,v:last.v});   // it was held still: a shelf, not a slope
+  if(last&&pos-last.p<0.008)last.v=nv; else W.run.push({p:pos,v:nv});
+  if(!W.drawn)autoLay(W,pos,false);
 }
+function autoLay(W,end,done){
+  const {ml,spec,old,hold}=W, L=ml.len, at=p9=>old.length?autoValueAt(spec,old,fmod(p9,L),L):W.home;
+  const full=end-W.from>=L-2*AUTOEDGE, from=full?end-L:W.from;
+  let run=W.run.filter(r9=>r9.p>=from-1e-9), before=W.run.filter(r9=>r9.p<from-1e-9).pop();
+  if(before)run.unshift({p:from,v:before.v});
+  const v1=W.run[W.run.length-1].v;
+  if(!run.length||end-run[run.length-1].p>0.01)run.push({p:end,v:v1});
+  if(done&&!hold)run=autoThin(spec,run);
+  const out=[], put=(p9,v,st)=>{let t=fmod(p9,L); if(t>=L-1e-6)t=0; out.push(st?{t,a:W.a,v,st:1}:{t,a:W.a,v});};
+  if(!full){
+    put(from-AUTOEDGE,at(from-AUTOEDGE),hold); put(end+AUTOEDGE,at(end+AUTOEDGE),hold);
+    const span=end-from+2*AUTOEDGE;
+    for(const o9 of old)if(fmod(o9.t-(from-AUTOEDGE),L)>span+1e-6)out.push({...o9});
+  }
+  for(const r9 of run)put(full&&r9.p>=from+L-1e-6?from+L-0.002:r9.p,r9.v,hold);
+  ml.events=ml.events.filter(ev=>!sameAddr(evAddr(W.pre,ev),W.a)).concat(out);
+  ml._rev=(ml._rev|0)+1; W.drawn=performance.now(); dirty=true; dirtySave=true;
+}
+/* keep the points that make the shape: a drag is a hundred, its curve is ten */
+function autoThin(spec,run){
+  if(run.length<3)return run;
+  const u=run.map(r9=>spanPos(spec,r9.v)), keep=new Set([0,run.length-1]), todo=[[0,run.length-1]];
+  while(todo.length){const [i,j]=todo.pop(); let m=0,at=-1;
+    for(let n=i+1;n<j;n++){const e=Math.abs(u[n]-(u[i]+(u[j]-u[i])*(run[n].p-run[i].p)/Math.max(1e-9,run[j].p-run[i].p))); if(e>m){m=e;at=n;}}
+    if(m>0.004){keep.add(at); todo.push([i,at],[at,j]);}}
+  return run.filter((r9,n)=>keep.has(n));
+}
+/* every control tick: close what the hand has left, draw what it is still on */
+function autoHands(){
+  for(const k in AUTOW){const W=AUTOW[k], now=performance.now();
+    if(S.presets[W.pi]!==W.pre||W.pre.modLoop!==W.ml){delete AUTOW[k]; continue;}   // undone, or another sound loaded
+    const pos=posNow();
+    if(!T.playing||W.ml.state!=='rec'||(W.hand&&!AUTOHAND)){
+      autoLay(W,T.playing?pos:W.run[W.run.length-1].p,true); delete AUTOW[k]; delete AUTOT[k]; }
+    else if(now-W.drawn>60)autoLay(W,pos,false);
+  }
+}
+/* the audio page's dials have no module or slot: the address is rack and dial */
+function recAutoAud(pi,pre,rack,spec,nv){ autoPass(pi,pre,{rack,slot:0,key:spec.key,lbl:spec.lbl},spec,nv); }
 function recAuto(pi,pre,mi,si,px,nv){
-  const ml=pre&&pre.modLoop;
-  if(!ml||ml.state!=='rec'||!T.playing)return;
-  const L=ml.len; if(L<=0)return;
-  const a=autoAddr(pre,mi,si,px); if(!a)return;
-  const t=fmod(qz(fmod(posNow(),L),0.25),L);
-  const k=pi+'|'+addrKey(a), now=performance.now(), prev=AUTOW[k];
-  const mine=ev=>sameAddr(evAddr(pre,ev),a);
-  const d=prev?fmod(t-prev.t,L):-1;
-  if(prev&&now-prev.at<400&&d>1e-9&&d<L/2)
-    ml.clear(ev=>{ if(!mine(ev))return false;
-                   const dd=fmod(ev.t-prev.t,L); return dd>1e-9&&dd<=d+1e-9; });
-  else ml.clear(ev=>mine(ev)&&Math.abs(ev.t-t)<1e-6);
-  ml.events.push({t,a,m:mi,s:si,p:px,v:nv});   // m/s/p kept for one version
-  ml._rev=(ml._rev|0)+1;
-  AUTOW[k]={t,at:now};
+  const ml=pre&&pre.modLoop; if(!ml||ml.state!=='rec'||!T.playing)return;
+  const a=autoAddr(pre,mi,si,px), w=a&&autoWhere(pre,a); if(w)autoPass(pi,pre,a,w.spec,nv);
 }
 function optWrite(ch,c,pKey,nv){
   const T2=OPTRACK[c], pre=S.presets[ch];
@@ -11139,6 +11175,8 @@ class Engine{
      honest rate for this: these are knob positions, not waveforms, and most of
      them have no AudioParam to ramp anyway. */
   autoTick(){
+    autoHands();
+    this._arb=this._arb||{};
     if(!T.playing)return;
     const pos=posNow();
     for(let pi=0;pi<10;pi++){
@@ -11153,14 +11191,30 @@ class Engine{
         /* WRITE BEATS READ. While your hand is on a knob, playback must not
            also be writing it — otherwise every 8ms the curve puts the value
            back and your keypress only ever nudges one step off whatever
-           playback just wrote, so recording over existing automation records
-           the automation you were trying to replace. */
-        const wr=AUTOW[pi+'|'+lane.k];
-        if(wr&&performance.now()-wr.at<400)continue;
+           playback just wrote. For as long as the hand is there, not 400ms. */
+        if(autoHeld(pi+'|'+lane.k))continue;
         const w=autoWhere(pre,lane.a); if(!w)continue;
         const pts=lane.pts.filter(p=>p.t<L-1e-9); if(!pts.length)continue;
         const v=autoValueAt(w.spec,pts,ph,L);
         if(v==null)continue;
+        /* ALREADY THERE, NOTHING TO DO. A recorded filter TYPE was set again
+           every 8ms, and setting a type rebuilds the channel: 125 rebuilds a
+           second for a value that had not moved. */
+        const is=w.rack?(st9=>st9?(w.spec.get?w.spec.get(st9):st9[w.spec.key]):undefined)(w.rack==='grn'?pre.gr:pre.au):getV(pre,w.mi,w.si,w.spec);
+        /* SOME EFFECT DIALS CANNOT BE TURNED LIVE: a drive curve, a reverb's
+           size. Moving one builds the chain again, and at this rate that was 125
+           rebuilds a second under a moving curve. The dial still follows every
+           tick; the chain catches up eight times a second, and once more when
+           the curve stops. */
+        const rk9=pi+'|'+lane.k, due=this._arb[rk9], now9=performance.now();
+        const same=is!=null&&(is===v||(stepSpec(w.spec)&&Math.round(is)===Math.round(v)));
+        if(!w.rack&&MODULES[w.mi].id==='fx'&&!stepSpec(w.spec)){
+          if(!same){setV(pre,w.mi,w.si,w.spec,v); if(engine.fxLive(pi,w.si,w.spec.key))continue;
+            this._arb[rk9]={at:due?due.at:0,on:1};}
+          const q9=this._arb[rk9];
+          if(q9&&q9.on&&now9-q9.at>=125){q9.on=0; q9.at=now9; engine.rebuildRack(pi);}
+          continue;}
+        if(same)continue;
         if(w.rack)applyAudParam(pi,w.rack,w.spec,v); else applyParam(pi,w.mi,w.si,w.px,v);
       }
     }
@@ -14105,7 +14159,10 @@ function writeParam(pi,mi,si,px,v){
   const p=S.presets[pi], M=MODULES[mi]; if(!M||!M.id||M.prs)return;
   PSLOT[pslotKey(pi,mi,si)]=px;          // the param you touched LAST is the slot's memory
   const holder=modHolder(p,M.id);
-  if(holder===p){applyParam(pi,mi,si,px,v);return;}
+  if(holder===p){
+    if(p.modLoop&&(p.modLoop.state==='rec'||p.modLoop.events.length)){
+      const a9=autoAddr(p,mi,si,px), w9=a9&&autoWhere(p,a9); if(w9)autoWas(pi,a9,getV(p,mi,si,w9.spec));}
+    applyParam(pi,mi,si,px,v);return;}
   const slot=M.flat?null:holder[M.id][si];
   const spec=paramsFor(mi,slot)[px]; if(!spec)return;
   setV(holder,mi,si,spec,v);      // layer voice-modules read fresh on the next note — no rebuild
@@ -18139,7 +18196,7 @@ function audAction(d,m){
     const GD={pos:0,spray:0.05,size:0.12,dens:20,semis:0,jit:0,shape:0.5,rev:0.1,
       width:0.5,scan:1,gain:0.8,fade:0.06,flow:0.5,dif:0,live:0,frz:0,fb:0,pmode:0};
     const cur0=spec.get?spec.get(pre.gr):pre.gr[spec.key]??GD[spec.key];
-    const nv0=adjust(spec,cur0,d,m);
+    const nv0=adjust(spec,cur0,d,m); autoWas(S.editSnd,{rack:'grn',slot:0,key:spec.key},cur0);
     if(spec.set)spec.set(pre.gr,nv0); else pre.gr[spec.key]=nv0;
     if(spec.key==='size')syncCmode(pre);      // the mode field follows the dial
     engine.granNode(S.editSnd); engine.granCfg(S.editSnd);
@@ -18148,7 +18205,7 @@ function audAction(d,m){
     dirty=true; dirtySave=true; return;
   }
   const cur=spec.get?spec.get(pre.au):pre.au[spec.key]??AUDDEF[spec.key]??0;
-  const nv=adjust(spec,cur,d,m);
+  const nv=adjust(spec,cur,d,m); autoWas(S.editSnd,{rack:'aud',slot:0,key:spec.key},cur);
   if(spec.set)spec.set(pre.au,nv); else pre.au[spec.key]=nv;
   /* NO CLAMPING THE TWO AGAINST EACH OTHER ANY MORE. They used to be absolute
      positions that could cross, so each one had to be held off the other —
@@ -18306,6 +18363,9 @@ function moveRec(pi,on){
 function moveClear(pi,k){
   const pre=S.presets[pi], L=autoLanes(pre).find(x=>x.k===k); if(!L)return;
   pushUndo('remove a recorded move'); UNDO.lastLabel='';
+  /* the dial goes to where the loop begins, not to wherever the move had it */
+  {const w=autoWhere(pre,L.a), ml=pre.modLoop, v=w&&autoValueAt(w.spec,L.pts.filter(p=>p.t<ml.len-1e-9),0,ml.len);
+   if(v!=null){if(w.rack)applyAudParam(pi,w.rack,w.spec,v); else applyParam(pi,w.mi,w.si,w.px,v);}}
   pre.modLoop.clear(ev=>sameAddr(evAddr(pre,ev),L.a)); flash('recorded move removed: '+destLabel(L.a)); dirty=true; dirtySave=true;
 }
 function moveLen(pi,d){ const ml=S.presets[pi].modLoop; pushUndo('move length'); if(d>0)ml.double(true); else if(ml.len>1)ml.halve(); ml._rev=(ml._rev|0)+1; dirty=true; dirtySave=true; }
@@ -28338,7 +28398,12 @@ function mouseArrow(code,o){
     repeat:false,preventDefault(){},...o});
 }
 function mouseBump(dir,shift,alt){
+  /* TAB HELD MAKES THE ARROWS THE LOOP'S LENGTH, and a dial under the mouse is
+     turned by arrows — so holding rec and dragging a dial, the plainest way to
+     record a move, stretched the loop and recorded nothing. */
+  const tab=HOLD.tab&&S.layer>=2; if(tab){HOLD.tab=false; HOLD.tabUsed=true;}
   mouseArrow(dir>0?'ArrowUp':'ArrowDown',{shiftKey:!!shift,altKey:!!alt});
+  if(tab)HOLD.tab=true;
 }
 const hitOf=t=>{
   for(let n=t;n&&n!==screen;n=n.parentElement){
