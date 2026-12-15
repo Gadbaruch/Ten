@@ -9,11 +9,17 @@
      the CHAIN      one line of quiet tiles in the order ⇧←→ walks them: a
                     picture, a name, one number. Every active slot is there,
                     always, the same size; a drag on a tile turns that number.
-     the LENS       ONE editor under it, always in the same place and size, for
+     the LENS       ONE editor above it, always in the same place and size, for
                     the lit slot: its picture, its choices as a line of words
                     (wave, dest, route…), its amounts in a row — the order ←→
                     walks them, turned by ↑↓. Moving to another slot changes
                     what is in the lens and moves nothing.
+     PLAY / SHAPE   the engine's own two depths and nothing else. On the desk
+                    (layer 1) the lens is folded and the mixer has its room;
+                    inside a sound (`return`, or a click on a tile) the lens
+                    stands ON the chain. The chain, the channel's name and the
+                    keyboard sit in the same place in both. A drag on a tile
+                    plays it without leaving the desk.
      PRESETS        the strip's left end (filled by ui/panels.js): the strip is
                     what is INSIDE the preset, so picking one lives on it
      SOUND          PRST, the engine's first rack, is the chain's first tile
@@ -30,10 +36,11 @@
 const ST = window.STUDIO, put = ST.put, HUE = ST.HUE;
 const host = document.getElementById('st-strip');
 host.className = ''; host.textContent = '';
-host.innerHTML = `<div class="ss-pre"><div class="ss-id"><span class="ss-key" id="ss-key"></span><b id="ss-title"></b><span class="ss-sub" id="ss-sub"></span></div>
-  <div class="st-slot" data-p="0"></div></div>
-  <div class="ss-main"><div class="ss-cells" id="ss-cells"></div>
-  <div id="ss-lens"></div></div>`;
+host.innerHTML = `<div class="ss-pre"><div class="st-slot" data-p="0"></div>
+  <div class="ss-id"><span class="ss-key" id="ss-key"></span><b id="ss-title"></b><span class="ss-sub" id="ss-sub"></span>
+    <div class="ss-go"><button type="button" id="ss-pv" title="previous preset" aria-label="Previous preset">‹</button><button type="button" id="ss-nx" title="next preset" aria-label="Next preset">›</button><button type="button" id="ss-fold"></button></div></div></div>
+  <div class="ss-main"><div id="ss-lens"></div><div class="ss-cells" id="ss-cells"></div></div>`;
+const bodyEl = document.getElementById('st-body');
 const lensEl = document.getElementById('ss-lens');
 const cellsEl = document.getElementById('ss-cells');
 const $ = id => document.getElementById(id);
@@ -273,7 +280,19 @@ function addTo(g) {
   if (last >= 0) mouseFocus('sl', last);        // the new one goes after the last, not after the first
   addSlotHere();
 }
-function removeCard(c) { goCard(c); removeSlotHere(); }
+function removeCard(c) { const desk = S.layer < 2; goCard(c); removeSlotHere(); if (desk) leave(); }
+
+/* ---- PLAY / SHAPE. Which one you are in IS the engine's layer, so there is
+   no mode here to be in the wrong one of. The only thing kept is DRAG: turning
+   a param goes through the arrows, the arrows need the sound layer, so a drag
+   that began on the desk goes in for as long as it lasts and comes back out
+   the way escape does — and the lens stays folded while it does. ---- */
+let DRAG = null;                        // { key, desk, x, y, ax, ay, on }
+const shaping = () => S.layer >= 2 && !(DRAG && DRAG.desk);
+/* out of the sound: escape's own last line. The library (layer 3) goes through
+   escape itself, which puts back the sound you were auditioning over. */
+function leave() { if (S.layer === 3) ST.tap('Escape'); if (S.layer === 2) surface(); }
+$('ss-fold').addEventListener('click', () => { if (S.layer >= 2) leave(); else ST.enter(); });
 
 /* ---- DOM, rebuilt only when the SHAPE changes: which cards, their params,
    their picture. Values are written on change; the arcs and pictures are
@@ -350,13 +369,42 @@ function wireTile(c) {
   c.el = el;
   const x = el.querySelector('.sc-x');
   if (x) { x.addEventListener('pointerdown', e => e.stopPropagation()); x.addEventListener('click', e => { e.stopPropagation(); removeCard(c); }); }
-  /* a press goes to the slot and leaves its param cursor alone; only a DRAG
-     takes the tile's own number. The wheel is the row's: it scrolls. */
-  el.addEventListener('click', () => goCard(c));
+  el.addEventListener('click', () => { if (dragged) return; goCard(c); });
   el.addEventListener('pointerenter', () => { hoverT = c.key; }); el.addEventListener('pointerleave', () => { if (hoverT === c.key) hoverT = ''; });
-  if (!c.pads && !c.closed && !c.prst) ST.dial(el, { wheel: false, axes: 'yx', px: 5, down: () => goCard(c), up: () => { XY = null; },
-    step: (d, e, ax) => { const i = xyOf(c)[ax]; if (i < 0) return; XY = c.key; focusP(c, i); mouseBump(d, e.shiftKey, e.altKey); } });
 }
+/* THE TILE AS A PAD. A press goes to the slot (a click, above); only a DRAG
+   takes the tile's two params. The hands are on the ROW, not on the tile:
+   entering a channel can rebuild the chain, and a drag wired to a tile that
+   was just replaced is a drag that dies under your finger. */
+const PADPX = 5;
+let dragged = false;
+cellsEl.addEventListener('pointerdown', e => {
+  dragged = false;
+  if (e.button !== 0 || e.target.closest('button')) return;
+  const t = e.target.closest('.tl'), c = t && CARDS.find(x => x.el === t);
+  if (!c || c.pads || c.prst) return;
+  e.preventDefault();
+  DRAG = { key: c.key, id: e.pointerId, desk: S.layer < 2, x: e.clientX, y: e.clientY, ax: 0, ay: 0, on: false };
+});
+addEventListener('pointermove', e => {
+  const D = DRAG; if (!D || e.pointerId !== D.id) return;
+  D.ax += e.clientX - D.x; D.ay += D.y - e.clientY; D.x = e.clientX; D.y = e.clientY;
+  for (const [ax, k] of [['y', 'ay'], ['x', 'ax']]) while (Math.abs(D[k]) >= PADPX) { const d = D[k] > 0 ? 1 : -1; D[k] -= d * PADPX; padStep(D, d, ax, e); }
+});
+function padStep(D, d, ax, e) {
+  let c = CARDS.find(x => x.key === D.key); if (!c) return;
+  if (!D.on) { D.on = dragged = true; goCard(c); try { cellsEl.setPointerCapture(D.id); } catch (_) {} }
+  /* a take or a model shows its params only from inside: read them now */
+  if (c.closed) { c = fresh(c); prep(c); }
+  const i = xyOf(c)[ax]; if (i < 0) return;
+  XY = c.key; focusP(c, i); mouseBump(d, e.shiftKey, e.altKey);
+}
+const padEnd = e => {
+  const D = DRAG; if (!D || e.pointerId !== D.id) return;
+  DRAG = null; XY = null;
+  if (D.on) { try { cellsEl.releasePointerCapture(D.id); } catch (_) {} if (D.desk) leave(); setTimeout(() => { dragged = false; }, 0); }
+};
+addEventListener('pointerup', padEnd); addEventListener('pointercancel', padEnd);
 /* put a card in the lens: the one place the editor is built */
 function showLens(c) {
   closeMenu();
@@ -494,17 +542,20 @@ ST.texts.push(() => {
   put($('ss-key'), v.master ? '0' : String(v.pi));
   host.style.setProperty('--hue', v.hue);
   put($('ss-title'), v.title);
-  put($('ss-sub'), v.editing ? v.sub : '↵ return opens it');
+  put($('ss-sub'), v.sub);
+  const shape = shaping();
+  if (put(bodyEl, shape ? 'shape' : 'play', 'class') && !shape) closeMenu();
+  put($('ss-fold'), shape ? 'Done esc' : 'Shape ↵');
   put($('ss-lz-t'), L ? L.title || '' : '');
-  put(host, (v.live ? 'live' : '') + (v.editing ? '' : ' closed'), 'class');
+  put(host, shape ? 'live' : '', 'class');
   if (v.prst) put($('ss-rkp'), 'ss-rk' + (v.prst.on ? ' on' : ''), 'class');
   v.groups.forEach((g, gi) => { /* past a slot's last param the arrows stop on the engine's '+' (↑ opens
        a new slot there): light the rack's own + so the cursor is never nowhere */
     const plus = g.add && g.cards.some(c => c.on && c.dials.length && c.foc >= c.dials.length);
     put($('ss-rk' + gi), 'ss-rk' + (g.on ? ' on' : '') + (plus ? ' plus' : ''), 'class'); });
-  const tied = v.master ? new Set() : links(v);
+  const tied = v.master || !shape ? new Set() : links(v);
   for (const c of CARDS) {
-    put($(ID(c, 'c')), 'tl' + (c.on ? ' on' : '') + (c.off ? ' off' : '') + (c === L ? ' lens' : '') + (tied.has(c.key) ? ' tied' : ''), 'class');
+    put($(ID(c, 'c')), 'tl' + (c.on ? ' on' : '') + (c.off ? ' off' : '') + (c === L && shape ? ' lens' : '') + (tied.has(c.key) ? ' tied' : ''), 'class');
     { /* at rest: its name and its one number. Under a drag: both params, by name */
       const q = xyOf(c), m = c.dials[mainOf(c)], dx = c.dials[q.x], dy = c.dials[q.y], pad = XY === c.key;
       put($(ID(c, 'mv')), pad ? (dy ? dy.lbl + ' ' + dy.txt : '') : m ? m.txt : '');
@@ -651,7 +702,7 @@ function peakAmp(an) {
   return p;
 }
 /* a rolling level history for the gate and the ducker, one sample a frame, per card */
-function ring(c, v, mini) { const R = c.ring || (c.ring = { buf: new Float32Array(120), at: 0 }); if (mini && c === L) return R; /* the lens already wrote this frame's */ R.buf[R.at] = Math.min(1, v); R.at = (R.at + 1) % R.buf.length; return R; }
+function ring(c, v, mini) { const R = c.ring || (c.ring = { buf: new Float32Array(120), at: 0 }); if (mini && c === L && c.PB && c.PB.w > 20) return R; /* the lens already wrote this frame's */ R.buf[R.at] = Math.min(1, v); R.at = (R.at + 1) % R.buf.length; return R; }
 function peakDb(an) { const p = peakAmp(an); return p > 0 ? 20 * Math.log10(p) : null; }
 const clipTo = (g, B) => { g.save(); g.beginPath(); g.rect(B.x, B.y, B.w, B.h); g.clip(); };
 ST.draws.push(g => {

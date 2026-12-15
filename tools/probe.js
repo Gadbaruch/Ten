@@ -7462,6 +7462,37 @@ async function probeUi() {
               sync(); const a = snap(); ev('pointerdown', 100, 100); ev('pointermove', 100 + dx, 100 + dy); ev('pointerup', 100 + dx, 100 + dy); sync();
               const b = snap(), mv = c0().dials.filter((d, i) => a[i] !== b[i]).map(d => d.lbl);
               row('strip: filter tile ' + ax + ' turns ' + lbl, mv.length === 1 && mv[0] === lbl, 'moved ' + (mv.join(',') || 'nothing')); } } }
+        /* PLAY / SHAPE: the view is the layer. The chain does not move between
+           them, a drag on the desk turns the param and stays on the desk, and a
+           channel never opened before can be dragged the first time */
+        { const body = $('st-body'), top = id => Math.round($(id).getBoundingClientRect().top), gh = () => Math.round($('st-grid').getBoundingClientRect().height);
+          const is = (w, l) => body.className === w && S.layer === l, at = () => body.className + ' layer ' + S.layer;
+          const desk = () => { for (let n = 0; n < 3 && S.layer !== 1; n++) { ST.tap('Escape'); sync(); } };
+          desk(); const g1 = gh(), y1 = top('ss-cells'), n1 = top('ss-title'), k1 = top('st-keys'); row('escape folds to play', is('play', 1), at());
+          ST.tap('Enter'); sync(); const g2 = gh(); row('return opens shape', is('shape', 2), at());
+          row('the chain, the name and the keyboard do not move', top('ss-cells') === y1 && top('ss-title') === n1 && top('st-keys') === k1, y1 + '→' + top('ss-cells') + ' · ' + n1 + '→' + top('ss-title') + ' · ' + k1 + '→' + top('st-keys'));
+          row('the mixer is taller in play', g1 > g2 + 100, g2 + ' → ' + g1);
+          click($('ss-fold')); sync(); row('Done folds', is('play', 1), at());
+          click($('ss-fold')); sync(); row('Shape opens', is('shape', 2), at());
+          desk();
+          const drag = (key, dx, dy) => { const el = $('ss-' + key + '-c'), b = el.getBoundingClientRect(), x = b.x + 20, y = b.y + 20;
+            const ev = (n, t, X, Y) => t.dispatchEvent(new PointerEvent(n, { bubbles: true, cancelable: true, pointerId: 9, button: 0, clientX: X, clientY: Y }));
+            ev('pointerdown', el, x, y); ev('pointermove', $('ss-cells'), x + dx / 2, y + dy / 2); sync(); const mid = body.className, lit = $('ss-' + key + '-c').classList.contains('on');
+            ev('pointermove', $('ss-cells'), x + dx, y + dy); ev('pointerup', $('ss-cells'), x + dx, y + dy); sync(); return { mid, lit }; };
+          const dragRow = (k, pi) => { const c = ST.stripCards().find(x => x.key === k); const a = JSON.stringify(presetData(S.presets[pi])), nU = UNDO.stack.length;
+            const m = drag(k, 60, -60), b = JSON.stringify(presetData(S.presets[pi]));
+            row('play: a drag on ch ' + pi + ' ' + k + ' turns it and stays on the desk', a !== b && m.mid === 'play' && m.lit && is('play', 1), 'changed ' + (a !== b) + ' mid ' + m.mid + ' lit ' + m.lit + ' end ' + at() + ' undo +' + (UNDO.stack.length - nU)); };
+          const f = ST.stripCards().find(c => c.rid === 'flt' && c.rm); if (f) dragRow(f.key, CH);
+          for (const pi of CHANS()) { if (pi === CH) continue; const kind = isCodeCh(pi) ? 'code' : isAudioCh(pi) || isGranCh(pi) ? 'aud' : null; if (!kind && pi !== (CH % 9) + 1) continue;
+            const s3 = stash(pi); mouseFocus('ch', pi); sync(); desk(); S.editSnd = CH; sync();
+            const c = kind ? ST.stripCards().find(x => x.key === kind) : ST.stripCards().find(x => !x.prst && !x.pads && x.rm); if (c) dragRow(c.key, pi);
+            unstash(pi, s3); }
+          mouseFocus('ch', CH); sync();
+          const t = ST.stripCards().find(c => c.rid === 'flt') || ST.stripCards().find(c => !c.prst); { const el = $('ss-' + t.key + '-c'); for (const n of ['pointerdown', 'pointerup']) el.dispatchEvent(new PointerEvent(n, { bubbles: true, cancelable: true, pointerId: 9, button: 0 })); click(el); } sync(); row('play: a click on a tile opens shape on it', is('shape', 2) && S.curMod === t.mi, at() + ' curMod ' + S.curMod);
+          desk(); const nm = S.presets[CH].name; click($('ss-nx')); sync(); const nm2 = S.presets[CH].name; click($('ss-pv')); sync();
+          row('play: › then ‹ walks the presets', nm2 !== nm && is('play', 1), nm + ' → ' + nm2 + ' → ' + S.presets[CH].name);
+          const rm = ST.stripCards().find(c => c.rm); if (rm) { const n = ST.stripCards().length; click(document.querySelector('#ss-' + rm.key + '-c .sc-x')); sync(); row('play: × removes and stays on the desk', ST.stripCards().length < n && is('play', 1), n + '→' + ST.stripCards().length + ' ' + at()); }
+        }
         const cl = document.getElementById('ss-cells');
         if (cl.scrollWidth > cl.clientWidth) { cl.scrollLeft = 0; wheel(cl, 120); row('strip: the wheel scrolls sideways', cl.scrollLeft > 0, 'scrollLeft ' + cl.scrollLeft); cl.scrollLeft = 0; }
       } finally { unstash(CH, st2); sync(); }

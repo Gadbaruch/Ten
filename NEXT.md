@@ -38,6 +38,39 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## PLAY / SHAPE (2026-12-15, third pass)
+
+Gad: "go, build play / shape".
+
+- **The view IS the engine's layer** (`shaping()` in ui/strip.js): layer 1 =
+  Play (chain only, tall mixer), layer 2+ = Shape (the lens and the preset list
+  open). No mode of its own, nothing saved: `return` / `esc` switch it, and so
+  does the Shape / Done button by the channel's name.
+- **The lens moved ABOVE the chain**, and the channel's name below the preset
+  list. Cost: Shape looks different from the pass before. Reason: the strip is
+  pinned to the keyboard, so chain, name and keyboard do not move by one pixel
+  between the views; only the mixer gives up the room. It snaps, on purpose.
+- **A drag on a tile in Play stays in Play.** The arrows need layer 2, so the
+  drag goes in for as long as it lasts (`DRAG.desk`) and `leave()` comes back
+  out through the engine's `surface()`. A click opens Shape on that tile.
+  × stays in Play; + opens Shape on the new slot.
+- **The drag is wired to the row, not the tile.** Entering a channel that was
+  never opened rebuilds the chain, and a drag on a replaced tile dies.
+- `‹ ›` beside the name step the presets (`jumpPreset`), since the list folds.
+
+Mixer height, Shape → Play: 208 → 359 px at 1512×860, 168 → 322 at 1280×800,
+319 → 522 at 1920×1080. Playing, switching every 300 ms: median 8.3 ms, max
+9.4 ms, 0 of 731 frames over 12 ms. Sweeps: ch 1 / 6 / 5 (at 1280) 543 / 0,
+kit 606 / 0, proc 155 / 0, master 23 / 0, audio 663 / 4 (the known four), ui
+44 / 0 at 1280 and 1512. Trusted mouse drag: freq 1150 → 2542, reso 6 → 6.6, the body never
+left `play`. Probe trap: run `ui` on a FRESH page; after sweeps the undo stack
+is full at 60 and its "stack +1" rows read WRONG.
+
+**QA:** 1. Loop playing, drag a filter tile: the sound moves, the view does not.
+*Speed still not felt by hand.* 2. `return` / `esc` a few times: the tiles must
+not move. 3. Is the editor above the tiles right? 4. Hold a ctrl+letter scope
+in Play: is the tile's one number enough feedback? *Not tested.* 5. `‹ ›`.
+
 ## PRESETS AND SOUND INSIDE THE STRIP, XY TILES, LINKS (2026-12-15, second pass)
 
 Gad: "its great … bring back sound and presets inside of it … since the strip
@@ -120,8 +153,7 @@ QA, most likely wrong first:
 5. Sound panel: voices readable, nothing overlaps.
 6. Is an amount you use a lot ever off-screen in a long chain?
 
-**Proposed, not built (his call):** (1) Play / Shape — on the desk the lens
-folds and the grid doubles, return opens it; (2) live modulation on the dials,
+**Proposed, not built (his call):** (1) Play / Shape — BUILT, see above; (2) live modulation on the dials,
 and hovering a mod lights what it moves; (3) the drawn keyboard shrinks to a
 hint line once you know it; (4) presets you can hear and star. NOT macros: on
 ice, his words.

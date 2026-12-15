@@ -39,6 +39,14 @@ pB.addEventListener('click', e => {
   jumpPreset(ch(), +r.dataset.n);          // its own undo point, as the key's
 });
 $('sp-save').addEventListener('click', () => { if (!S.mSel) saveToLib(ch()); });
+/* ‹ › by the channel's name: the list is folded away while you play */
+const stepPre = d => {
+  const p = S.presets[ch()], list = pool(); if (S.mSel || !p || !list.length) return;
+  const at = list.findIndex(en => en.name === p.name);
+  jumpPreset(ch(), at < 0 ? 0 : (at + d + list.length) % list.length);
+};
+$('ss-pv').addEventListener('click', () => stepPre(-1));
+$('ss-nx').addEventListener('click', () => stepPre(1));
 ST.texts.push(() => {
   const p = S.presets[ch()], list = S.mSel || !p ? [] : pool();
   const sig = (S.mSel ? 'm' : ch() + ':' + (p && p.cat)) + ':' + list.length;
