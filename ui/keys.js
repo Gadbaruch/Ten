@@ -235,7 +235,7 @@ function layerNow() {
   if (S.mSel) { const out = {}; for (const c in DJCODE) out[c] = [W().pad(djName(DJCODE[c])).replace('High-pass', 'Hi‑pass').replace('Low-pass', 'Lo‑pass').replace('Build-up', 'Build'), djName(DJCODE[c]) === 'roll' ? ST.padName(DJCODE[c]).slice(5) : printed(c), 'lay pad' + (djHeld[DJCODE[c]] || djLatch[DJCODE[c]] ? ' now' : '')];
     for (const c in GMCODE) out[c] = [W().trick(GMFX[GMCODE[c]].n).replace('Any pitch', 'Pitch'), W().tip(GMFX[GMCODE[c]].n), 'lay pad' + (gmHeld[GMCODE[c]] || gmLatch[GMCODE[c]] ? ' now' : '')];
     out.Enter = S.layer >= 2 ? [onEnter(), onEnter() === 'close' ? 'back to the desk' : 'an effect', 'lay'] : ['edit', 'the effects', 'lay'];
-    return { id: 'pads', desk: true, dead: 'Backquote Backslash', play: /^Key[QWERTYUIOP]$/, out, hue: '#E8EAF0', stay: true, line: 'hold a pad: effects on the home row, note tricks under it' }; }
+    return { id: 'pads', desk: true, dead: 'Backquote Backslash', play: /^Key[QWERTYUIOP]$/, out, hue: '#F7F4FF', stay: true, line: 'hold a pad: effects on the home row, note tricks under it' }; }
   return null;
 }
 /* for tools/probe.js: the legend as it would be drawn right now */
@@ -372,7 +372,7 @@ ST.draws.push(g => {
   for (const [c, t0] of glow) {
     const a = 1 - (now - t0) / 450, B = R[c];
     if (a <= 0 || !B) { if (!down.has(c)) glow.delete(c); continue; }
-    const col = /^Digit/.test(c) ? HUE[+c.slice(5)] : c === 'Tab' ? '#FF5A50' : c === 'Slash' ? '#A88BFF' : '#4FD8F0';
+    const col = /^Digit/.test(c) ? HUE[+c.slice(5)] : c === 'Tab' ? '#FF5A50' : c === 'Slash' ? '#A88BFF' : '#FF7A6B';
     const cx = B.x + B.w / 2, cy = B.y + B.h / 2, rad = Math.max(B.w, B.h) * (0.7 + 0.5 * (1 - a));
     const gr = g.createRadialGradient(cx, cy, 0, cx, cy, rad);
     gr.addColorStop(0, col + Math.round(a * 120).toString(16).padStart(2, '0')); gr.addColorStop(1, col + '00');

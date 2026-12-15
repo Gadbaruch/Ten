@@ -236,7 +236,7 @@ ST.draws.push(g => {
   const cv = P && $('mv-c'); if (!cv) return;
   const dp = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * dp)) { cv.width = Math.round(w * dp); cv.height = Math.round(h * dp); }
   const q = cv.getContext('2d'); q.setTransform(dp, 0, 0, dp, 0, 0); q.clearRect(0, 0, w, h);
-  const ml = pre(P.pi).modLoop, l = laneOf(P.pi, P.a), nb = Math.round(ml.len); q.fillStyle = '#1A1E27'; for (let n = 1; n < nb && nb <= 64; n++) q.fillRect(n / nb * w, 0, n % 4 ? 0.5 : 1.5, h);
+  const ml = pre(P.pi).modLoop, l = laneOf(P.pi, P.a), nb = Math.round(ml.len); q.fillStyle = '#3D375A'; for (let n = 1; n < nb && nb <= 64; n++) q.fillRect(n / nb * w, 0, n % 4 ? 0.5 : 1.5, h);
   if (l) across(q, { x: 0, y: 4, w, h: h - 8 }, P.pi, l, '#FF8A80'); else { const p = phase(ml); if (p >= 0) { q.fillStyle = '#FF8A80'; q.fillRect(p * w, 0, 1.5, h); } }
 });
 ST.mv = { chip, arc, down, open, close, addr, arm, get panel() { return P; } };

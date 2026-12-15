@@ -9,7 +9,7 @@
    ui/studio.js arrives — the class goes on before the body exists */
 if(!/[?&]ui=old\b/.test(location.search))document.documentElement.className+=' studio-boot';
 </script>
-<style>.studio-boot #screen{display:none}.studio-boot,.studio-boot body{background:#07080B}</style>
+<style>.studio-boot #screen{display:none}.studio-boot,.studio-boot body{background:#332F49}</style>
 <style>
   :root{
     /* GREYSCALE. Hue was carrying meaning that brightness can carry on its
@@ -1524,7 +1524,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-15.1855';
+const BUILD='2026-12-15.1903';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');

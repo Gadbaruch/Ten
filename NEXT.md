@@ -1,5 +1,29 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — 2026-12-14 (branch web-daw)
 
+## 2026-12-15, night 10 — the look: a plum plastic box
+
+Gad: "a bit less dark, a bit more 3D and funky". First pass, he wants to iterate.
+
+- **Palette**: every grey moved as one ramp from near-black to plum (body #332F49 to
+  #4A4369, screens #211D33). Channel hues unchanged.
+- **Form**, last block of ui/studio.css ("THE BOX"): three heights only. RAISED is what
+  you press, FLAT the body, SUNK what shows something. A press goes down. All shadows
+  are in the page, none added to the canvas except the knob caps (cached gradient).
+- Keys: cream notes, amber home, coral while held. Channel keys in their own colour.
+  Dials are knobs with a pointer. Master pads are coloured. Fredoka (Google Fonts, as
+  Inter is) for names, key words and the tempo; offline it falls back.
+- The open channel's plate takes its hue over near-black, NOT over the plum: lime and
+  plum are opposites and mixed to grey.
+- The lane backgrounds are css now; the canvas draws only what is in them.
+- Text contrast measured over the page: what is left under 4.5 to 1 is 3.8 or more,
+  except keys that do nothing just now and dice choices that are off.
+- Fixed: the Dice card opened by a reload under a still mouse had lanes drawn over it.
+- Checks: ui 74, strip 67, moves 22, hints 49, teach 25, features 0 wrong, frames
+  8.3 ms median, 9.4 max (the same as before the look).
+
+**QA:** is it light enough, or should the body go up another step? Cream keys: too
+loud next to the lanes? Fredoka: fun or childish? Each is one value to change.
+
 ## 2026-12-15, night 9 — the feature list, Find, and keys taught where you click
 
 Gad: "need more connection to teach key command everywhere", "long press on delete

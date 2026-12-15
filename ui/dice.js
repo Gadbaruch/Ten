@@ -80,6 +80,7 @@ let cardOpen = false, cardR = null;
 const pop = host.querySelector('.dz-pop'), look = () => requestAnimationFrame(() => { cardOpen = getComputedStyle(pop).display !== 'none'; ST.moved(); });
 for (const ev of ['pointerenter', 'pointerleave', 'focusin', 'focusout']) host.addEventListener(ev, look);
 ST.measures.push(r => { cardR = cardOpen ? r(pop) : null; });
+ST.texts.push(() => { if (host.matches(':hover,:focus-within') !== cardOpen) look(); });      // a page loaded under a still mouse sends no event
 ST.draws.push(g => { if (cardOpen && cardR) g.clearRect(cardR.x, cardR.y, cardR.w, cardR.h); });
 /* a throw spins the die and flashes the bar, on the canvas-free path: one
    transform for 600ms, nothing rebuilt */

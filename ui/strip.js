@@ -746,7 +746,7 @@ function drawEditor(g, B, c, mini) {
   if (!Dw || (!sl && EK !== 'aud')) return;
   const H0 = []; if (!mini) c.H = H0;
   const H = (id, x, y, x_, y_, xpx, ypx, w_) => { const h = { id, x, y, x_, y_, xpx, ypx, w_ }; H0.push(h); return h; };
-  const dot = h => { const on = (grab && grab.c === c && grab.h.id === h.id) || hoverH === c.key + h.id; g.fillStyle = on ? '#FFFFFF' : '#0A0D11'; g.strokeStyle = on ? '#FFFFFF' : hue; g.lineWidth = 2; g.beginPath(); g.arc(h.x, h.y, on ? 6 : 4.5, 0, 6.2832); g.fill(); g.stroke(); };
+  const dot = h => { const on = (grab && grab.c === c && grab.h.id === h.id) || hoverH === c.key + h.id; g.fillStyle = on ? '#FFFFFF' : '#1B1730'; g.strokeStyle = on ? '#FFFFFF' : hue; g.lineWidth = 2; g.beginPath(); g.arc(h.x, h.y, on ? 6 : 4.5, 0, 6.2832); g.fill(); g.stroke(); };
   const m = mini ? 0 : 8;        // the lens's picture is inset by 9: room for a handle on its edge
   g.save(); g.beginPath(); g.rect(B.x - m, B.y - m, B.w + m * 2, B.h + m * 2); g.clip();
   if (EK === 'aud') {
@@ -754,7 +754,7 @@ function drawEditor(g, B, c, mini) {
        never reached is dim. Drag the two edges; the letters are where each key
        jumps to; the white lines are every cursor reading it right now. */
     const pi = c.pi, pre = S.presets[pi], au = pre.au || {}, buf = engine.audBuf[pi] || (engine.granBuf || [])[pi];
-    if (!buf) { if (!mini) { g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#C5CAD6'; g.font = '600 13px Inter, sans-serif'; g.fillText('no take yet', B.x + B.w / 2, B.y + B.h / 2 - 10); g.fillStyle = '#8A90A0'; g.font = '500 12px Inter, sans-serif'; g.fillText('drop a file here, or hold esc + tab to record', B.x + B.w / 2, B.y + B.h / 2 + 10, B.w - 12); g.textAlign = 'start'; g.textBaseline = 'alphabetic'; } g.restore(); return; }
+    if (!buf) { if (!mini) { g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#E3DEF2'; g.font = '600 13px Inter, sans-serif'; g.fillText('no take yet', B.x + B.w / 2, B.y + B.h / 2 - 10); g.fillStyle = '#BDB6D8'; g.font = '500 12px Inter, sans-serif'; g.fillText('drop a file here, or hold esc + tab to record', B.x + B.w / 2, B.y + B.h / 2 + 10, B.w - 12); g.textAlign = 'start'; g.textBaseline = 'alphabetic'; } g.restore(); return; }
     const W = audWin(au), l = S.patterns[S.editPat].lanes[pi], L = (l && l.len) || 4, X = f => B.x + f * B.w, gain = Math.max(0, Math.min(1, au.gain ?? 0.9));
     const semis = Math.round(au.pmode || 0) ? 0 : (au.semis || 0), rate = Math.abs(audRate(au, (W.hi - W.lo) * buf.duration, L * spb())) * Math.pow(2, semis / 12) || 1;
     const back = (audSpd(au) < 0) !== W.rev, beat = spb() * rate / buf.duration, end = L * beat;         // how much of the take one loop gets through
@@ -770,7 +770,7 @@ function drawEditor(g, B, c, mini) {
       /* the keys: which letter jumps where. Only as many as there is room to read */
       if (!kmodeOf(pre)) { const cuts = safe(() => engine.audCuts(pi), []) || []; g.font = '600 10px "JetBrains Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; let last = -99;
         const down = new Set(); for (const k in (AUD.gk || {})) { const h = AUD.gk[k]; if (h && h.pi === pi && h.sl != null) down.add(h.sl); }
-        cuts.forEach((_, k) => { const x = X(cutAt(pi, k)), on = down.has(k); g.fillStyle = on ? '#FFFFFF' : '#FFFFFF22'; g.fillRect(x, T9.y, 1, on ? T9.h : 5); if (x - last < 11 && !on) return; last = x; g.fillStyle = on ? '#FFFFFF' : '#A9B0BF'; if (KBSEQ[k]) g.fillText(KBSEQ[k].slice(3), Math.max(B.x + 4, x), B.y + 9); }); g.textAlign = 'start'; }
+        cuts.forEach((_, k) => { const x = X(cutAt(pi, k)), on = down.has(k); g.fillStyle = on ? '#FFFFFF' : '#FFFFFF22'; g.fillRect(x, T9.y, 1, on ? T9.h : 5); if (x - last < 11 && !on) return; last = x; g.fillStyle = on ? '#FFFFFF' : '#CFC9E4'; if (KBSEQ[k]) g.fillText(KBSEQ[k].slice(3), Math.max(B.x + 4, x), B.y + 9); }); g.textAlign = 'start'; }
       g.fillStyle = '#FFFFFF'; g.shadowColor = hue; g.shadowBlur = 8;
       for (const p of (engine.tapeViz && engine.tapeViz[pi]) || []) g.fillRect(X(p) - 0.75, T9.y, 1.5, T9.h);
       g.shadowBlur = 0; const gam = (st && st.gam) || [];
@@ -779,12 +779,12 @@ function drawEditor(g, B, c, mini) {
       const s9 = au.en ?? 1, one = B.w / 100, mid = T9.y + T9.h / 2;
       for (const f of [W.a, W.far]) { g.fillStyle = hue; g.fillRect(X(f) - 1, T9.y, 2, T9.h); }
       dot(H('s', X(W.a), mid, 'start', null, one)); dot(H('e', X(W.far), mid, 'length', null, Math.max(1, one * (s9 >= 0 ? 1 - W.a : W.a))));
-      const sec = v => v.toFixed(v < 10 ? 2 : 1) + ' s'; g.font = '500 11px Inter, sans-serif'; g.fillStyle = '#A9B0BF'; g.textBaseline = 'alphabetic';
+      const sec = v => v.toFixed(v < 10 ? 2 : 1) + ' s'; g.font = '500 11px Inter, sans-serif'; g.fillStyle = '#CFC9E4'; g.textBaseline = 'alphabetic';
       g.fillText(sec(buf.duration) + ' take' + (dur9(W) ? ', plays ' + sec((hi - lo) * buf.duration) : '') + (back ? ', backwards' : '') + (run ? '' : ', only when you play it'), B.x, B.y + B.h - 1, B.w);
     }
   } else if (EK === 'flt') {
     if (!mini) Dw.grid(g, B);
-    if (c.on && !mini) Dw.spectrum(g, B, an, '#8A90A0', 0.35);
+    if (c.on && !mini) Dw.spectrum(g, B, an, '#BDB6D8', 0.35);
     const two = Math.round(sl.pol || 0) === 1;
     Dw.curve(g, B, Dw.response(FTW(sl), sl.frq || 1000, sl.q ?? 1, sl.gn || 0, two), hue, true);
     const x = Dw.freqX(B, sl.frq || 1000), shelf = /peaking|shelf/.test(FTW(sl));
@@ -817,7 +817,7 @@ function drawEditor(g, B, c, mini) {
     const p = Dw.comp(g, inset(B, 3), thr, ratio, knee, hue, pk, cp ? cp.reduction : 0);
     const lb = XTYPES[sl.typ] === 'comp';
     H('c', p.x, p.y, lb ? 'thresh' : 'ceil', lb ? 'ratio' : null, 4, 5);
-    if (cp) { const gr = Math.min(24, -cp.reduction), bx = B.x + B.w - 7; g.fillStyle = '#1A1E27'; g.fillRect(bx, B.y + 3, 4, B.h - 6); g.fillStyle = '#FFB547'; g.fillRect(bx, B.y + 3, 4, (B.h - 6) * gr / 24); }
+    if (cp) { const gr = Math.min(24, -cp.reduction), bx = B.x + B.w - 7; g.fillStyle = '#3D375A'; g.fillRect(bx, B.y + 3, 4, B.h - 6); g.fillStyle = '#FFB547'; g.fillRect(bx, B.y + 3, 4, (B.h - 6) * gr / 24); }
   } else if (EK === 'dly') {
     const sec = 0.02 + (sl.p1 ?? 0.3) * 1.3, pong = Math.round(sl.p3 || 0) >= 2;
     const p = Dw.echo(g, B, sec, sl.p2 ?? 0.4, pong, sl.mix ?? 0.5, sl.p5 || 0, hue);
@@ -836,12 +836,12 @@ function drawEditor(g, B, c, mini) {
     H('w', p.x, p.y, 'rate', t === 'fla' ? 'fdbk' : 'depth', 5, 3);
   } else if (EK === 'gate') {
     const h = ring(c, an ? peakAmp(an) / 0.5 : 0, mini);
-    const p = Dw.history(g, B, h.buf, h.at, hue, (sl.p1 ?? 0.3) * 0.25 / 0.5, '#2A2F3A');
+    const p = Dw.history(g, B, h.buf, h.at, hue, (sl.p1 ?? 0.3) * 0.25 / 0.5, '#3D375A');
     if (p) H('g', p.x, p.y, null, 'thresh', 0, 3);
   } else if (EK === 'duck') {
     const fch = Math.round(dialNum(c, 'follow', 1)), fan = bus(fch), amt = sl.p2 ?? 0.5;
     const lv = fan ? Math.min(1, peakAmp(fan) * 2) : 0, h = ring(c, lv, mini);
-    Dw.history(g, B, h.buf, h.at, '#3A404D');
+    Dw.history(g, B, h.buf, h.at, '#8E85B4');
     g.strokeStyle = hue; g.lineWidth = 2; g.beginPath();
     for (let i = 0; i < h.buf.length; i++) { const v = h.buf[(h.at + i) % h.buf.length], gn = 1 - amt * v, x = B.x + i / (h.buf.length - 1) * B.w, y = B.y + 3 + (1 - gn) * (B.h - 6); i ? g.lineTo(x, y) : g.moveTo(x, y); }
     g.stroke();
@@ -851,7 +851,7 @@ function drawEditor(g, B, c, mini) {
        to the target, low to high */
     const i = c.dials.findIndex(d => d.lbl === 'amt'), n = i < 0 || c.dials[i].n == null ? 0.5 : c.dials[i].n, v = c.dials[i] && c.dials[i].bi ? n * 2 - 1 : n;
     const y0 = B.y + B.h / 2, y1 = y0 - v * (B.h / 2 - 6);
-    g.strokeStyle = '#232833'; g.lineWidth = 1; g.beginPath(); g.moveTo(B.x, y0); g.lineTo(B.x + B.w, y0); g.stroke();
+    g.strokeStyle = '#3D375A'; g.lineWidth = 1; g.beginPath(); g.moveTo(B.x, y0); g.lineTo(B.x + B.w, y0); g.stroke();
     g.fillStyle = hue + '22'; g.beginPath(); g.moveTo(B.x, y0); g.lineTo(B.x + B.w - 8, y1); g.lineTo(B.x + B.w - 8, y0); g.fill();
     g.strokeStyle = hue; g.lineWidth = 2; g.beginPath(); g.moveTo(B.x, y0); g.lineTo(B.x + B.w - 8, y1); g.stroke();
     H('v', B.x + B.w - 8, y1, null, 'amt', 0, 3);
@@ -862,7 +862,7 @@ function drawEditor(g, B, c, mini) {
     const pt = PTYPES[sl.typ], p = Dw.play(g, B, pt, sl, hue, plyX()), hd = PLYH[pt];
     if (p && hd) { const h = H('y', p.x, p.y, hd[0], hd[1], hd[2], hd[3], hd[4]); h.xinv = !!hd[5]; h.yinv = !!hd[6]; }
   } else if (EK === 'osc') {
-    if (c.on && !mini) Dw.trace(g, B, an, '#8A90A066', 3);
+    if (c.on && !mini) Dw.trace(g, B, an, '#BDB6D866', 3);
     Dw.wave(g, B, WAVES[sl.wav | 0], sl.amt, hue, 2);
     /* the handle sits on the wave's own first peak, whatever its shape */
     let pk = 0, at = 8; for (let i = 0; i <= 32; i++) { const v = Dw.waveAt(WAVES[sl.wav | 0], i / 64 * 2); if (v == null) break; if (v > pk + 0.001) { pk = v; at = i; } }
@@ -881,6 +881,13 @@ function peakAmp(an) {
 function ring(c, v, mini) { const R = c.ring || (c.ring = { buf: new Float32Array(120), at: 0 }); if (mini && c === L && c.PB && c.PB.w > 20) return R; /* the lens already wrote this frame's */ R.buf[R.at] = Math.min(1, v); R.at = (R.at + 1) % R.buf.length; return R; }
 function peakDb(an) { const p = peakAmp(an); return p > 0 ? 20 * Math.log10(p) : null; }
 const clipTo = (g, B) => { g.save(); g.beginPath(); g.rect(B.x, B.y, B.w, B.h); g.clip(); };
+/* the cap's light, made once per place and size: a gradient a frame per dial is waste */
+const KNOB = new Map();
+function knob(g, x, y, r) {
+  const k = x.toFixed(1) + ',' + y.toFixed(1) + ',' + r.toFixed(1); let f = KNOB.get(k); if (f) return f;
+  if (KNOB.size > 200) KNOB.clear();
+  f = g.createRadialGradient(x - r * 0.35, y - r * 0.5, r * 0.1, x, y, r * 1.15); f.addColorStop(0, '#8C82B8'); f.addColorStop(0.55, '#645B8B'); f.addColorStop(1, '#443D62'); KNOB.set(k, f); return f;
+}
 ST.draws.push(g => {
   if (!V) return;
   const hue = V.hue;
@@ -896,16 +903,22 @@ ST.draws.push(g => {
       const foc = c.on && i === c.foc, lv = foc && V.live;
       const cx = B.x + B.w / 2, cy = B.y + B.h / 2, rad = Math.min(B.w, B.h) / 2 - 4;
       if (rad < 3) return;
-      g.lineCap = 'round'; g.lineWidth = lv ? 4 : 3;
-      g.strokeStyle = '#1A1E27';
+      const kr = rad - 6;
+      if (kr > 5) {
+        g.fillStyle = '#1B173066'; g.beginPath(); g.arc(cx, cy + 3, kr + 1, 0, 6.2832); g.fill();
+        g.fillStyle = knob(g, cx, cy, kr); g.beginPath(); g.arc(cx, cy, kr, 0, 6.2832); g.fill();
+        g.lineWidth = 1; g.strokeStyle = '#FFFFFF30'; g.beginPath(); g.arc(cx, cy, kr - 0.5, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
+      }
+      g.lineCap = 'round'; g.lineWidth = lv ? 5 : 4;
+      g.strokeStyle = '#3D375A';
       g.beginPath(); g.arc(cx, cy, rad, A0, A0 + SW); g.stroke();
       const from = d.bi ? A0 + SW / 2 : A0, to = A0 + SW * cell.cur;
       g.strokeStyle = lv ? hue : foc ? hue + 'CC' : hue + '88';
       if (lv) { g.shadowColor = hue; g.shadowBlur = 12; }
       g.beginPath(); g.arc(cx, cy, rad, Math.min(from, to), Math.max(from, to) + 0.0001); g.stroke();
       g.shadowBlur = 0;
-      g.fillStyle = lv ? '#FFFFFF' : '#C3C8D4';
-      g.beginPath(); g.arc(cx + Math.cos(to) * rad, cy + Math.sin(to) * rad, lv ? 3 : 2, 0, 6.2832); g.fill();
+      if (kr > 5) { g.strokeStyle = lv ? '#FFFFFF' : '#F7F4FF'; g.lineWidth = Math.max(2, kr * 0.13); g.beginPath(); g.moveTo(cx + Math.cos(to) * kr * 0.42, cy + Math.sin(to) * kr * 0.42); g.lineTo(cx + Math.cos(to) * kr * 0.84, cy + Math.sin(to) * kr * 0.84); g.stroke(); }
+      else { g.fillStyle = lv ? '#FFFFFF' : '#E3DEF2'; g.beginPath(); g.arc(cx + Math.cos(to) * rad, cy + Math.sin(to) * rad, lv ? 3 : 2, 0, 6.2832); g.fill(); }
       if (ST.mv) ST.mv.arc(g, c, i, cx, cy, rad, A0, SW, hue);
     });
     g.lineCap = 'butt';
@@ -926,7 +939,7 @@ ST.draws.push(g => {
     const an = bus(V.master ? 0 : V.pi), B = inset(SC, 6);
     if (an) {
       Dw.spectrum(g, B, an, hue, 0.55);
-      const pk = Dw.trace(g, B, an, '#E8EAF0', 1.5);
+      const pk = Dw.trace(g, B, an, '#F7F4FF', 1.5);
       pkHold = Math.max(pk || 0, pkHold * 0.96);
     }
   }

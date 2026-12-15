@@ -164,7 +164,7 @@ for (const box of [$('pg-pads'), $('pg-notes')]) box.addEventListener('pointerdo
 let mixSig = '';
 function buildMix() {
   const chs = CHANS();
-  $('pg-mix').innerHTML = chs.concat([0]).map(i => `<div class="pg-fd" id="pg-fd${i}" style="--hue:${HUE[i] || '#E8EAF0'}"><div class="pg-ft" id="pg-ft${i}"><i></i></div><span class="pg-fv" id="pg-fv${i}"></span><span class="pg-fk">${i === 0 ? 'M' : i}</span><span class="pg-fn" id="pg-fn${i}"></span></div>`).join('');
+  $('pg-mix').innerHTML = chs.concat([0]).map(i => `<div class="pg-fd" id="pg-fd${i}" style="--hue:${HUE[i] || '#F7F4FF'}"><div class="pg-ft" id="pg-ft${i}"><i></i></div><span class="pg-fv" id="pg-fv${i}"></span><span class="pg-fk">${i === 0 ? 'M' : i}</span><span class="pg-fn" id="pg-fn${i}"></span></div>`).join('');
   for (const i of chs.concat([0])) {
     const el = $('pg-ft' + i);
     ST.dial(el, { px: 3,

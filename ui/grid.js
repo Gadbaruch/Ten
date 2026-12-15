@@ -189,7 +189,6 @@ ST.draws.push((g, pos) => {
     if (i === 0) {
       /* the master has no steps of its own: its column is the whole mix, as level */
       const lv = Math.pow(Math.min(1, PK[0] || 0), 0.5), bw = (A.w - 6) / 2;
-      g.fillStyle = '#10131A'; rr(g, A.x, A.y, A.w, A.h, 5); g.fill();
       for (let k = 0; k < 2; k++) {
         const v = lv * (k ? 0.94 : 1), x = A.x + 2 + k * (bw + 2), h = (A.h - 4) * v;
         if (h < 1) continue;
@@ -209,11 +208,10 @@ ST.draws.push((g, pos) => {
       const cur = ph >= 0 ? Math.floor(ph / grid) : -1;
       const H = A.h, ch = H / n;
       /* the rows: one per step, beats a shade lighter, the playhead row lit */
-      g.fillStyle = '#0D1015'; rr(g, A.x, A.y, A.w, H, 5); g.fill();
-      if (ch >= 3) for (let s = 0; s < n; s++) {
+            if (ch >= 3) for (let s = 0; s < n; s++) {
         const here = s === cur;
         if (!here && s % 4) continue;
-        g.fillStyle = here ? (rec && i === S.curPreset ? '#3A1416' : '#1E232D') : '#12161D';
+        g.fillStyle = here ? (rec && i === S.curPreset ? '#5E2238' : '#4A4370') : '#2A2542';
         g.fillRect(A.x, A.y + s * ch, A.w, Math.max(1, ch - 1));
       }
       const tape = isAudioCh(i) || isGranCh(i) ? takeLane(g, A, i, l, hue) : false;
@@ -238,7 +236,8 @@ ST.draws.push((g, pos) => {
           if (on) { g.shadowColor = hue; g.shadowBlur = 14; }
           /* a note held past the loop point re-enters at the top, where it is heard */
           const h1 = Math.min(full, H - top);
-          rr(g, x, A.y + top, nw, h1, Math.min(3, nw / 2)); g.fill();
+          rr(g, x, A.y + top, nw, h1, Math.min(4, nw / 2)); g.fill();
+          if (nw > 5 && h1 > 4) { g.fillStyle = '#FFFFFF59'; g.fillRect(x + 2, A.y + top + 1, nw - 4, 1.5); g.fillStyle = '#1B173059'; g.fillRect(x + 2, A.y + top + h1 - 2, nw - 4, 2); g.fillStyle = on ? '#FFFFFF' : hue; }
           let over = full - h1;
           for (let k = 0; over > 0.5 && k < 4; k++) { const hh = Math.min(over, H); rr(g, x, A.y, nw, hh, Math.min(3, nw / 2)); g.fill(); over -= H; }
           g.shadowBlur = 0;
@@ -253,7 +252,7 @@ ST.draws.push((g, pos) => {
       if (!uk && !tape && !l.events.length && !autoLanes(S.presets[i] || {}).length && i === S.curPreset && !S.mSel && H > 110 && A.w > 60) {
         const t = rec ? ['play', 'something'] : isAudioCh(i) ? ['no take yet', '', 'drop a file here', 'or hold esc + tab', 'to record'] : ['nothing yet', '', 'play, then tab'].concat(isGranCh(i) ? [] : 'or / rolls some');   // the dice cannot write for a cloud
         g.textAlign = 'center'; g.textBaseline = 'middle';
-        t.forEach((w, n) => { g.font = (n ? '500 ' : '600 ') + '11px Inter, sans-serif'; g.fillStyle = n ? '#8A90A0' : '#C5CAD6'; g.fillText(w, A.x + A.w / 2, A.y + H / 2 + (n - (t.length - 1) / 2) * 16, A.w - 6); });
+        t.forEach((w, n) => { g.font = (n ? '500 ' : '600 ') + '11px Inter, sans-serif'; g.fillStyle = n ? '#BDB6D8' : '#E3DEF2'; g.fillText(w, A.x + A.w / 2, A.y + H / 2 + (n - (t.length - 1) / 2) * 16, A.w - 6); });
         g.textAlign = 'start'; g.textBaseline = 'alphabetic';
       }
       if (ph >= 0) { g.fillStyle = rec && i === S.curPreset ? '#FF5A50' : '#FFFFFF55'; g.fillRect(A.x, A.y + ph / len * H, A.w, 1.5); }
@@ -263,7 +262,6 @@ ST.draws.push((g, pos) => {
     if (F && F.h > 6) {
       const lv = Math.pow(Math.min(1, PK[i] || 0), 0.5), mh = F.h - 8;
       const bw = (F.w - 3) / 2;
-      g.fillStyle = '#12151B'; g.fillRect(F.x, F.y, F.w, mh);
       if (lv > 0.003) {
         const gr = g.createLinearGradient(0, F.y + mh, 0, F.y); gr.addColorStop(0, hue + '55'); gr.addColorStop(1, hue);
         g.fillStyle = gr;
@@ -271,10 +269,10 @@ ST.draws.push((g, pos) => {
         g.fillRect(F.x + bw + 3, F.y + mh * (1 - lv * 0.94), bw, mh * lv * 0.94);
       }
       const mx = i === 0 ? { lvl: S.mLvl ?? 0.8, pan: 0 } : ((S.presets[i] && S.presets[i].mix) || { lvl: 0.8, pan: 0 });
-      g.fillStyle = '#1A1E27'; g.fillRect(F.x, F.y + F.h - 3, F.w, 3);
+      g.fillStyle = '#3D375A'; g.fillRect(F.x, F.y + F.h - 3, F.w, 3);
       g.fillStyle = hue; g.fillRect(F.x, F.y + F.h - 3, F.w * Math.min(1, mx.lvl ?? 0.8), 3);
       const px = F.x + F.w * (0.5 + 0.5 * Math.max(-1, Math.min(1, mx.pan || 0)));
-      g.fillStyle = '#E8EAF0'; g.fillRect(px - 1, F.y + F.h - 6, 2, 9);
+      g.fillStyle = '#F7F4FF'; g.fillRect(px - 1, F.y + F.h - 6, 2, 9);
     }
   }
   g.globalAlpha = 1;

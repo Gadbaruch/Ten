@@ -20,7 +20,7 @@ const STUDIO = window.STUDIO = { fps: 0, frames: 0,
      something may have moved, draw every frame */
   texts: [], measures: [], draws: [],
   /* the channel colours, 1–9 and the master on 0 — every part reads these */
-  HUE: { 0: '#E8EAF0', 1: '#FF7A6B', 2: '#FFB547', 3: '#C7F25A', 4: '#5CF0B5', 5: '#4FD8F0', 6: '#6C9BFF', 7: '#A88BFF', 8: '#F27BD8', 9: '#E8D5A8' } };
+  HUE: { 0: '#F7F4FF', 1: '#FF7A6B', 2: '#FFB547', 3: '#C7F25A', 4: '#5CF0B5', 5: '#4FD8F0', 6: '#6C9BFF', 7: '#A88BFF', 8: '#F27BD8', 9: '#E8D5A8' } };
 /* each part runs on its own: one that throws must not blank the others, and
    it says so once rather than sixty times a second */
 const failed = new Set();
@@ -33,7 +33,7 @@ css.onload = () => layout();
 document.head.appendChild(css);
 const font = document.createElement('link');
 font.rel = 'stylesheet';
-font.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap';
+font.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap';
 document.head.appendChild(font);
 
 const root = document.createElement('div');
@@ -41,7 +41,7 @@ root.id = 'st';
 root.innerHTML = `
 <header id="st-top">
   <button id="st-proj" type="button" aria-label="Projects menu"><b>TEN</b><i></i><span id="st-set">set</span>
-    <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="#8A90A0" stroke-width="1.5"/></svg></button>
+    <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="#BDB6D8" stroke-width="1.5"/></svg></button>
   <div style="display:flex;align-items:center;gap:10px">
     <button id="st-play" type="button" aria-label="Play or stop"></button>
     <div id="st-beats"></div>
@@ -76,7 +76,7 @@ const el = { set: $('st-set'), play: $('st-play'), pos: $('st-pos'), bpm: $('st-
 const ringEl = el.rec.querySelector('.ring');
 
 /* the play glyph is two shapes, swapped by class — never rebuilt per frame */
-el.play.innerHTML = '<svg width="11" height="13" viewBox="0 0 12 14" aria-hidden="true"><path class="pl" d="M1 1l10 6-10 6z" fill="#07080B"/></svg>';
+el.play.innerHTML = '<svg width="11" height="13" viewBox="0 0 12 14" aria-hidden="true"><path class="pl" d="M1 1l10 6-10 6z" fill="#1B1730"/></svg>';
 /* ---- THE MOUSE, for every part (Gad, 2026-12-14: "ALL UI must be usable
    with a mouse as well"). Two ways in and only two: press the KEY through the
    real handler, or call the engine's own mouse layer (mouseFocus, mouseBump,
@@ -214,10 +214,10 @@ function draw() {
     const pat = S.patterns && S.patterns[S.editPat], rec = !!(pat && pat.state === 'rec');
     const cx = R.x + R.w / 2, cy = R.y + R.h / 2;
     g.lineWidth = 4;
-    g.strokeStyle = rec ? '#3A1416' : '#1A1E27';
+    g.strokeStyle = rec ? '#5E2238' : '#3D375A';
     g.beginPath(); g.arc(cx, cy, 11, 0, 6.2832); g.stroke();
     if (T.playing) {
-      g.strokeStyle = rec ? '#FF5A50' : '#3A404D';
+      g.strokeStyle = rec ? '#FF5A50' : '#8E85B4';
       g.beginPath(); g.arc(cx, cy, 11, -1.5708, -1.5708 + 6.2832 * (inBar / 4)); g.stroke();
     }
     if (rec) { g.fillStyle = '#FF5A50'; g.beginPath(); g.arc(cx, cy, 4, 0, 6.2832); g.fill(); }
