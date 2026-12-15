@@ -19,12 +19,18 @@ const KIND = {
 };
 /* …and what each one DOES, in two or three words: a new slot shows them all */
 const DOES = {
-  osc: { sin: 'pure and round', tri: 'soft', saw: 'bright, buzzy', sqr: 'hollow', nse: 'plain hiss', org: 'organ', bel: 'bell tone', vox: 'like a voice', mtl: 'clangy', smp: 'a recording', pink: 'softer hiss', brwn: 'deep rumble', blue: 'thin hiss', dust: 'crackle', wt: 'a wave that morphs' },
+  osc: { sin: 'pure and round', tri: 'soft', saw: 'bright, buzzy', sqr: 'hollow', nse: 'plain hiss', org: 'like an organ', bel: 'bell tone', vox: 'like a voice', mtl: 'clangy', smp: 'a recording', pink: 'softer hiss', brwn: 'deep rumble', blue: 'thin hiss', dust: 'crackle', wt: 'a wave that morphs' },
   flt: { lp: 'darker', hp: 'thinner', bp: 'only the middle', ntc: 'cuts a hole', peq: 'lifts one spot', lsh: 'more or less bass', hsh: 'more or less top', fmnt: 'like a throat', vowl: 'a e i o u', twin: 'two peaks', trip: 'a chord of peaks', comb: 'rings like a pipe', rake: 'peaks fanning up' },
   mod: { env: 'one move per note', lfo: 'round and round', vel: 'how hard you play', key: 'low to high notes', rnd: 'jumps about', press: 'how deep you press', flw: 'follows a channel', macro: 'one dial, many moves' },
   fx: { dly: 'echoes', phase: 'swirl', verb: 'a room', comp: 'evens it out', send: 'to the master room', amix: 'mixes for you', sat: 'warmth, then grit', grain: 'a cloud of pieces', filt: 'darker or thinner', qual: 'lo-fi', buf: 'catches and repeats', duck: 'dips with a channel', limit: 'stops overloads', gate: 'chops it', tape: 'wears it', bld: 'rises', hp: 'thinner', lp: 'darker', roll: 'loops a moment' },
   ply: { chord: 'one key, a chord', arp: 'a chord, note by note', grv: 'swings the timing', prep: 'each key its own', rev: 'plays backwards', rndp: 'surprise notes', vel: 'uneven loudness', chc: 'skips some notes', euc: 'even rhythms', hmnz: 'loose timing', flam: 'a double hit', rpit: 'a little off pitch', len: 'shorter or longer', rtc: 'one note, a burst', cyc: 'loops your timing', spry: 'a cloud of notes', nudge: 'early or late' }
 };
+const DIAL = { fx: 'which effect it is', type: 'which kind it is', source: 'what does the moving', moves: 'the dial it moves', route: 'one part can move several dials: which of them you are on', mode: 'how it works', into: 'the oscillator it works on', trigger: 'whether the wave starts over with every note', slope: 'how steeply it cuts', follow: 'the channel it listens to', gain: 'up or down, how much',
+  'osc wave': 'its raw tone', 'osc ratio': 'its pitch against the note: ×2 is an octave up, ×0.5 an octave down', 'osc fine': 'a little out of tune, for a thicker sound', 'osc width': 'the wave leans to one side: the tone changes', phase: 'where in the wave it starts', 'flt route': 'one after the other, or side by side',
+  'fx ratio': 'how hard it holds back what is too loud', 'fx route': 'on the sound itself, or on what channels send to it', 'fx time': 'how far apart the repeats are', 'fx width': 'how far left and right it spreads', 'pre-delay': 'a gap before the room answers', 'fx freq': 'where it cuts: low is dark, high is bright', ceiling: 'it never gets louder than this', react: 'how quickly it reacts',
+  'mod amount': 'how far it moves the dial. Below zero it goes the other way', 'mod time': 'stretches the whole shape, longer or shorter', curve: 'how the movement bends', skew: 'the shape leans to one side', glide: 'how long it takes to slide to the next note', voices: 'one note at a time, or many', unison: 'copies of the sound on every note', spread: 'how far the copies are out of tune', wide: 'how far left and right the copies sit', slop: 'small mistakes, like an old synth',
+  start: 'where in the take it begins', length: 'how much of it plays', pitch: 'up or down in semitones', speed: 'how fast it runs through the take', spray: 'how far the pieces scatter', detune: 'every piece a little out of tune', shape: 'soft or sharp pieces', reverse: 'how many pieces play backwards', loosen: 'how freely it drifts', smear: 'blurs it', fades: 'softens the edges', 'ply amount': 'how much of it', chance: 'how often it happens', sync: 'follows the tempo, or its own clock' };
+const OPDO = { add: 'heard as it is', fm: 'bends another one: bells, growls', ring: 'multiplies another one: metal', sync: 'restarts with another one: a hard edge', pm: 'bends another one, gently', scan: 'reads through a wave' };
 /* where a modulator points: 'flt1·freq', and the old short ones */
 const PLACE = { osc: 'osc', flt: 'filter', fx: 'effect', mod: 'mod', ply: 'play' }, OLDP = { filt: 'cutoff', amp: 'volume', off: 'nothing yet' };
 const place = (s, short) => { s = String(s || '').replace(/^\?/, ''); const m = /^([a-z]+)(\d*)·(.+)$/.exec(s); if (!m) return OLDP[s] || s;
@@ -34,7 +40,7 @@ const SRC = { env: 'Env', lfo: 'LFO', vel: 'Vel', key: 'Key', rnd: 'Rnd', press:
 /* what a param is called */
 const PARAM = { dsync: 'in time', jit: 'detune', dif: 'smear', fb: 'feedback', fade: 'fades', rev: 'reverse', flow: 'loosen', chan: 'channels', auto: 'loops by itself', slices: 'key grid', 'keys mode': 'keys play', amt: 'amount', atk: 'attack', dec: 'decay', sus: 'sustain', rel: 'release', sprd: 'spread', uni: 'unison', fdbk: 'feedback', thresh: 'threshold', div: 'division',
   inv: 'inversion', ext: 'extension', prst: 'preset', pre: 'pre-delay', pat: 'pattern', ceil: 'ceiling', bnce: 'bounce', 'fm eng': 'fm engine', rand: 'random', trig: 'trigger',
-  src: 'source', dest: 'moves', reso: 'resonance', freq: 'cutoff', strum: 'strum', rico: 'ricochet', dens: 'density', snap: 'snap' };
+  bus: 'goes to', src: 'source', dest: 'moves', reso: 'resonance', freq: 'cutoff', strum: 'strum', rico: 'ricochet', dens: 'density', snap: 'snap' };
 /* an option in a menu or on its button, by the param that owns it */
 const OPT = { sync: { sync: 'to the loop', free: 'own speed' }, dsync: { sync: 'on', free: 'off' }, trig: { rtrg: 'retrig' }, route: { ser: 'in line', par: 'parallel' } };
 const optKind = (rid, lbl) => lbl === 'wave' ? 'osc' : lbl === 'src' && rid === 'mod' ? 'mod' : (lbl === 'type' || lbl === 'fx') && KIND[rid] && rid !== 'osc' && rid !== 'mod' ? rid : null;
@@ -154,9 +160,11 @@ ST.word = {
   rack: n => RACK[n] || n,
   set: n => (SETW[n] || [n])[0], setSay: n => (SETW[n] || ['', ''])[1] || '', setVal: (n, v) => n === 'defLen' ? String(v).replace(/(\d+) ?bar/, (m, k) => k + (k === '1' ? ' bar' : ' bars')) : (SETV[n] && SETV[n][v]) || v,
   tip: w => (TIP[w] || [''])[0], say: w => (TIP[w] || ['', ''])[1],
+  /* a dial, for the line above the keys: what it means on THIS kind of part first */
+  dial: (rid, w) => DIAL[rid + ' ' + w] || DIAL[w] || (TIP[w] || ['', ''])[1] || '',
   /* …and the few params too long for one */
   key: w => ({ resonance: 'reso', feedback: 'repeat', threshold: 'thresh', saturation: 'sat' })[w] || w,
-  does: (rid, lbl, s) => { const k = optKind(rid, lbl); return (k && DOES[k] && DOES[k][s]) || ''; }, place,
+  does: (rid, lbl, s) => { if (rid === 'osc' && lbl === 'mode') return OPDO[s] || ''; const k = optKind(rid, lbl); return (k && DOES[k] && DOES[k][s]) || ''; }, place,
   /* a pad's name on a key: one word, one line */
   pad: s => KIND.fx[s] || s,
   kind: (rid, s) => (KIND[rid] && KIND[rid][s]) || s,
@@ -164,6 +172,6 @@ ST.word = {
   title: (rid, s, full) => { s = String(s || ''); const i = s.indexOf('→'); if (rid === 'mod' && i > 0) { const a = s.slice(0, i); return ((full ? KIND.mod : SRC)[a] || a) + ' → ' + s.slice(i + 1); } return (KIND[rid] && KIND[rid][s]) || s; },
   /* a shelf or a peak turns its own `freq`, which is not a cutoff */
   param: (s, rid) => s === 'freq' && rid !== 'flt' ? 'freq' : s === 'dest' && rid === 'osc' ? 'into' : PARAM[s] || s,
-  opt: (rid, lbl, s) => { const k = optKind(rid, lbl); return (k && KIND[k][s]) || (OPT[lbl] && OPT[lbl][s]) || s; }
+  opt: (rid, lbl, s) => { if (rid === 'osc' && lbl === 'dest') return s === 'prev' ? 'previous' : s.replace(/^op/, 'osc '); const k = optKind(rid, lbl); return (k && KIND[k][s]) || (OPT[lbl] && OPT[lbl][s]) || s; }
 };
 })();

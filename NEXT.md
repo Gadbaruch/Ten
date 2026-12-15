@@ -1,5 +1,31 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — 2026-12-14 (branch web-daw)
 
+## 2026-12-16, night 14 — the strip is a channel strip
+
+Gad: "keep going, make it even more intuitive! channel strip especially".
+
+- **Folded: Mute, Solo, Volume, Pan, by name**, then Loop and Edit sound. They were two
+  unlabelled lines under a channel, and mute had no mouse of its own. A press on a bar goes
+  where you press; double click on Pan is the middle; with channels picked, all of them
+  move. Through msToggle / meterNudge / masterNudge, so undo is the engine's. The text
+  "2 oscillators, 1 filter" made room. The master's line has Volume only.
+- **Open: Mute and Solo stay** where "ch 5 · Synth" was. Volume and pan are not there.
+- **Every slot says what it does beside its name**, from its own numbers (`tell` in
+  ui/strip.js): "the harder you play, the higher the cutoff", "makes room: dips every time
+  Kick plays", "silent: its level is at 0", "not heard by itself: it bends the one before".
+- The slot's name is on one row and its choices on the next for EVERY kind, so the dials
+  stay put from slot to slot. Cost: an oscillator's or effect's dials are a little smaller.
+- **The line above the keys names the dial the arrows are on and what it means**
+  (`word.dial`), where it said "full keyboard · octave 0".
+- Duck and Follow name the channel, Send names the master's effect, `into` says osc 2.
+- Checks on the copy: ui 73, strip 66, moves 22, hints 49, teach 17, labels, features: 0
+  wrong. Real mouse: volume, pan, mute, solo, and mute and volume while playing. Seen at
+  1440x900 and 1280x760, and in Plum, Bone, Bubblegum, Arcade.
+- Not tested: mute landing on the beat line when it has to wait (it landed at once here).
+
+QA: 1. Play, then Mute and Solo on the strip. 2. Drag Volume and Pan. 3. Return, walk → and
+read the sentences. 4. Pick two channels (right ⇧ + digits), drag Volume: both move.
+
 ## 2026-12-15, night 13 — notes by mouse, and three faults a newcomer would hit
 
 Gad: "keep going, make it even more intuitive". Played past the first steps.

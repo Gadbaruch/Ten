@@ -100,10 +100,10 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 
 | What | Keys | Mouse |
 |---|---|---|
-| Volume | = and - | drag the bar under a channel |
-| Pan | ] and [ | drag that bar sideways |
-| Mute this channel | left ⇧ + ; or left ⇧ and its digit | click left ⇧, then the key |
-| Solo this channel | left ⇧ + ' keep it down, and digits solo others | click left ⇧, then the key |
+| Volume | = and - | the Volume bar on the strip, or the line under a channel |
+| Pan | ] and [ | the Pan bar beside it |
+| Mute this channel | left ⇧ + ; or left ⇧ and its digit | Mute on the strip |
+| Solo this channel | left ⇧ + ' keep it down, and digits solo others | Solo on the strip |
 
 ## Master
 

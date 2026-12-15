@@ -153,7 +153,7 @@ function put(node, s, prop) {
   const k = node.id + (prop || '');
   if (last.get(k) === s) return false;
   last.set(k, s); moved = true;
-  if (prop === 'class') node.className = s; else node.textContent = s;
+  if (prop === 'class') node.className = s; else if (prop === 'style') node.style.cssText = s; else node.textContent = s;
   return true;
 }
 

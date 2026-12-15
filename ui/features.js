@@ -95,10 +95,10 @@ window.STUDIO.FEATS = /*FEATS*/[
 
 {g:'Movement',id:'walkmoves',n:'Go to the next recorded dial',k:['ControlLeft','Backquote'],t:'with caps lock on',at:'edit',sel:'.tl-mv, .ss-by',m:'click the red dot on a part',w:'automation'},
 
-{g:'Mix',id:'vol',n:'Volume',k:['Equal'],t:'and -',sel:'.sg-gf',m:'drag the bar under a channel',w:'level louder quieter gain fader'},
-{g:'Mix',id:'pan',n:'Pan',k:['BracketRight'],t:'and [',sel:'.sg-gf',m:'drag that bar sideways',w:'stereo left right'},
-{g:'Mix',id:'mute',n:'Mute this channel',k:['ShiftLeft','Semicolon'],t:'or left ⇧ and its digit',sel:'#sk-ShiftLeft',m:'click left ⇧, then the key',run:1,w:'silence off'},
-{g:'Mix',id:'solo',n:'Solo this channel',k:['ShiftLeft','Quote'],t:'keep it down, and digits solo others',sel:'#sk-ShiftLeft',m:'click left ⇧, then the key',run:1,w:'listen alone'},
+{g:'Mix',id:'vol',n:'Volume',k:['Equal'],t:'and -',sel:'#ss-vol',m:'the Volume bar on the strip, or the line under a channel',w:'level louder quieter gain fader'},
+{g:'Mix',id:'pan',n:'Pan',k:['BracketRight'],t:'and [',sel:'#ss-pan',m:'the Pan bar beside it',w:'stereo left right'},
+{g:'Mix',id:'mute',n:'Mute this channel',k:['ShiftLeft','Semicolon'],t:'or left ⇧ and its digit',sel:'#ss-mute',m:'Mute on the strip',run:1,w:'silence off'},
+{g:'Mix',id:'solo',n:'Solo this channel',k:['ShiftLeft','Quote'],t:'keep it down, and digits solo others',sel:'#ss-solo',m:'Solo on the strip',run:1,w:'listen alone'},
 
 {g:'Master',id:'master',n:'Go to the master',k:['Digit0'],sel:'#st-nav-master',m:'Master, at the top',run:1,w:'mix bus'},
 {g:'Master',id:'pads',n:'Performance effects',s:'They last as long as you hold them. Left ⌥ keeps one on',k:['Digit0'],t:'then hold A to ;',at:'page',sel:'#pg-pads > *',m:'hold a pad on the Master page',w:'dj filter sweep roll stutter'},

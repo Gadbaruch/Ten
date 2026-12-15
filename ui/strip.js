@@ -35,7 +35,7 @@ const word = ST.word;
 const host = document.getElementById('st-strip');
 host.className = ''; host.textContent = '';
 host.innerHTML = `<div class="ss-snd"><div class="ss-brw" id="ss-brw"><div class="sb-e" id="sb-e"></div><div class="sb-two"><div class="sp-b" id="sb-k"></div><div class="sp-b" id="sp-pre-b"></div></div></div>
-  <div class="ss-id"><span class="ss-key" id="ss-key"></span><b id="ss-title"></b><span class="ss-sub" id="ss-sub"></span><span class="ss-in" id="ss-in"></span><span class="ss-lp" id="ss-lp">Loop <button type="button" id="ss-lp1" aria-label="Loop half as long">−</button><b id="ss-lpv"></b><button type="button" id="ss-lp2" aria-label="Loop twice as long">+</button></span>
+  <div class="ss-id"><span class="ss-key" id="ss-key"></span><b id="ss-title"></b><span class="ss-sub" id="ss-sub"></span><span class="ss-mx" id="ss-mx"><button type="button" id="ss-mute">Mute</button><button type="button" id="ss-solo">Solo</button><span class="mx" id="ss-vol"><i>Volume</i><u><b id="ss-volb"></b></u><em id="ss-volv"></em></span><span class="mx" id="ss-pan"><i>Pan</i><u class="c"><b id="ss-panb"></b></u><em id="ss-panv"></em></span></span><span class="ss-lp" id="ss-lp">Loop <button type="button" id="ss-lp1" aria-label="Loop half as long">−</button><b id="ss-lpv"></b><button type="button" id="ss-lp2" aria-label="Loop twice as long">+</button></span>
     <button type="button" id="ss-rec" class="lz-rec"><b></b><span>Rec dial</span><i>tab</i></button><div class="ss-go"><button type="button" id="ss-pv" title="previous preset" aria-label="Previous preset">‹</button><button type="button" id="ss-nx" title="next preset" aria-label="Next preset">›</button><button type="button" id="sp-save" title="save this sound to the library">save</button><button type="button" id="ss-fold"></button></div></div></div>
   <div class="ss-main"><div class="ss-cells" id="ss-cells"></div><div id="ss-lens"></div></div>`;
 const bodyEl = document.getElementById('st-body');
@@ -222,9 +222,57 @@ function model() {
   }
   return out;
 }
-/* folded, the line under the name says what Edit opens */
-const COUNT = { osc: ['oscillator', 'oscillators'], flt: ['filter', 'filters'], fx: ['effect', 'effects'] };
-const inside = v => v.groups.map(g => { const n = g.cards.filter(c => c.rm || c.si < 0).length, w = COUNT[g.key]; return !w || !n || g.wait ? '' : g.cards[0].si < 0 ? (g.cards[0].pads ? '12 drums' : g.cards[0].key === 'code' ? g.cards[0].title + ' model' : 'a take') : n + ' ' + w[n > 1 ? 1 : 0]; }).filter(Boolean).join(', ') || v.sub;
+/* ---- WHAT A SLOT DOES, IN ONE SENTENCE, beside its name (Gad, 2026-12-15:
+   "even more intuitive, channel strip especially"). From the slot's own numbers,
+   so it is about THIS slot: which way it moves, where it cuts, who it listens to.
+   A slot that cannot be heard says that first: that is the question it raises. ---- */
+const chName = t => { const m = /^ch(\d)$/.exec(t), p = m && S.presets[+m[1]]; return p ? word.name(p.name) || t : t; };
+const FXSAY = { dly: 'repeats what you play', dub: 'repeats that get darker', tec: 'repeats, like old tape', res: 'rings like a string', wob: 'a delay that wobbles', roll: 'loops the last moment', phase: 'thickens, like a few at once', fla: 'a sweep, like a jet passing', pha: 'a slow swirl', trm: 'the volume goes up and down', verb: 'puts it in a room',
+  comp: 'evens out the loud and the quiet', limit: 'stops it getting too loud', clip: 'cuts the loudest peaks off', sat: 'warmth first, then distortion', tape: 'wears it, like tape', grain: 'breaks it into a cloud of pieces', qual: 'wears the sound down', buf: 'catches what just played and repeats it', amix: 'turns down what gets loud or harsh', send: 'sends some of it to the master’s effects', gate: 'cuts the quiet parts out', grs8: 'chops it in rhythm', bld: 'thins, echoes and swells' };
+function tell(c) {
+  if (!c || c.prst || c.pads || c.closed || isNew(c)) return '';
+  if (c.off) return 'turned off';
+  const at = l => c.dials.find(d => d.lbl === l), txt = l => (at(l) || {}).txt || '', sl = c.slot;
+  if (c.key === 'code') return 'a real instrument, worked out as you play';
+  if (c.key === 'aud') return '';
+  if (c.rid === 'osc') {
+    if (!(sl.amt > 0.001)) return 'silent: its level is at 0';
+    const m = OPMODE[sl.mode | 0], to = Math.round(sl.dst || 0), who = to ? 'osc ' + to : 'the one before it';
+    if (c.si > 0 && m === 'ring') return 'not heard by itself: it multiplies ' + who + ', for a metal tone';
+    if (c.si > 0 && (m === 'fm' || m === 'pm')) return 'not heard by itself: it bends ' + who + ', for bells and growls';
+    return word.does('osc', 'wave', c.title);
+  }
+  if (c.rid === 'flt') { const f = txt('freq').replace(/^• /, '').replace(/(k?)$/, (m, k) => k ? ' kHz' : ' Hz').replace(/ (kHz|Hz) (kHz|Hz)$/, ' $1').replace(/hz Hz$/i, 'Hz');
+    return ({ lp: 'lets through what is below ' + f, hp: 'lets through what is above ' + f, bp: 'lets through only what is around ' + f, ntc: 'cuts a hole at ' + f, peq: 'lifts or dips around ' + f, lsh: 'more or less bass', hsh: 'more or less top' })[c.title] || word.does('flt', 'type', c.title); }
+  if (c.rid === 'mod') {
+    const R = (sl.routes || []).filter(r => r && r.addr), d = txt('dest'), a = at('amt'), amt = a ? +a.raw || 0 : 0; if (!d || /^\??off$/.test(d)) return 'moves nothing yet';
+    if (!amt) return 'does nothing while amount is at 0';
+    const vol = word.place(d) === 'volume', T9 = word.place(d, true) + (R.length > 1 ? ' and ' + (R.length - 1) + ' more' : ''), hi = amt > 0, way = vol ? (hi ? 'the louder it gets' : 'the quieter it gets') : 'the ' + (hi ? 'higher' : 'lower') + ' the ' + T9;
+    switch (MSRC[sl.src | 0]) {
+      case 'env': return vol ? 'how each note starts, holds and dies away' : 'every note pushes the ' + T9 + (hi ? ' up' : ' down') + ', then lets go';
+      case 'lfo': return 'the ' + T9 + (R.length > 1 ? ' go' : ' goes') + ' up and down by itself';
+      case 'vel': return 'the harder you play, ' + way;
+      case 'key': return 'the higher you play, ' + way;
+      case 'press': return 'the deeper you press, ' + way;
+      case 'rnd': return 'the ' + T9 + (R.length > 1 ? ' jump' : ' jumps') + ' about';
+      case 'flw': return 'the louder ' + chName(txt('follow')) + ' is, the ' + (vol ? (hi ? 'louder this gets' : 'quieter this gets') : (hi ? 'higher' : 'lower') + ' the ' + T9);
+      case 'macro': return 'one dial that moves the ' + T9;
+    }
+    return '';
+  }
+  if (c.rid === 'fx') { const t = XTYPES[sl.typ], mix = at('mix'), am = at('amt');
+    if (mix && mix.n === 0) return 'not heard while mix is at 0';
+    if (t === 'send') return 'feeds the master’s ' + busName(txt('bus')) + (am && am.n === 0 ? ', but amount is at 0' : '');
+    if (t === 'duck') return am && am.n === 0 ? 'does nothing while amount is at 0' : 'makes room: dips every time ' + chName(txt('follow')) + ' plays';
+    return FXSAY[t] || word.does('fx', 'fx', t); }
+  if (c.rid === 'vox') { const n = parseInt(txt('uni')) || 1; return (({ poly: 'plays every note you hold', mono: 'one note at a time', legato: 'one note at a time, gliding from the last' })[txt('voices')] || '') + (n > 1 ? ', ' + n + ' voices on each' : ''); }
+  if (c.rid === 'ply') return word.does('ply', 'type', PTYPES[sl.typ]);
+  return '';
+}
+/* for the line above the keys (ui/keys.js): the dial the arrows are on */
+ST.dialSay = () => { const c = V && S.layer === 2 && CARDS.find(x => x.on), d = c && !c.prst && c.dials[c.foc]; if (!d || isNew(c)) return '';
+  const w = word.param(d.lbl, c.rid), say = word.dial(c.rid, w); return w + (say ? ': ' + say : '') + '      ↑↓ ' + (d.sp && d.sp.type === 'enum' ? 'picks' : 'turns') + ' it, ←→ the next one'; };
+/* folded, the master's line says what is on it */
 const kindLine = v => { const p = S.presets[v.pi], e = ENGINES.find(x => x.k === (engineOf(p) === 'gran' ? 'audio' : engineOf(p))), k = isKit(p) ? '' : isCodeCh(v.pi) ? word.cat(p.pmodel || '') : isAudioCh(v.pi) ? '' : word.cat(p.cat || 'misc'); return (e ? e.n : '') + (k ? ' · ' + k : ''); };
 const kitCat = t => CATS.includes(t) ? word.cat(t) : t;
 const allCards = v => (v.prst ? [v.prst] : []).concat(...v.groups.map(g => g.cards));
@@ -234,7 +282,9 @@ const isNew = c => !!c && !c.rm && c.si >= 0 && !!c.dials[0] && !!c.dials[0].sp 
 /* a modulator says where it points, in the words its target's own dial wears */
 const nameOf = (c, full) => { if (isNew(c)) return 'New'; const t = word.title(c.rid, c.title, full), d = c.rid === 'mod' && c.dials.find(x => x.sp && x.sp.key === '_dest');
   return d ? t.split(' → ')[0] + ' → ' + word.place(d.txt, !full) + (/\+\d+$/.exec(c.title) || [''])[0] : t; };
-const sayVal = (c, d) => d.sp && d.sp.key === '_dest' ? word.place(d.txt) : d.lbl === 'route' && /^R\d+\/\d+$/.test(d.txt) ? d.txt.slice(1).replace('/', ' of ') : d.sp && d.sp.type === 'enum' ? word.opt(c.rid, d.lbl, d.txt) : d.lbl === 'smpl' ? d.txt.replace(/^[■▪]\s*/, '') : d.txt;
+/* a send says which of the master's effects it feeds, not a slot number */
+const busName = t => { const m = /^slot(\d+)$/.exec(t), x = m && (S.master || [])[m[1] - 1]; return x && x.typ ? word.kind('fx', XTYPES[x.typ]) : t.replace('slot', 'empty '); };
+const sayVal = (c, d) => d.lbl === 'follow' ? chName(d.txt) : d.lbl === 'bus' ? busName(d.txt) : d.sp && d.sp.key === '_dest' ? word.place(d.txt) : d.lbl === 'route' && /^R\d+\/\d+$/.test(d.txt) ? d.txt.slice(1).replace('/', ' of ') : d.sp && d.sp.type === 'enum' ? word.opt(c.rid, d.lbl, d.txt) : d.lbl === 'smpl' ? d.txt.replace(/^[■▪]\s*/, '') : d.txt;
 
 /* ---- WHAT EACH PARAM GETS. A dial for an amount you sweep; two choices a
    toggle, a few a row of buttons, a long list a menu, a count a stepper. ---- */
@@ -372,12 +422,38 @@ function leave() { if (S.layer === 3) ST.tap('Escape'); if (S.layer === 2) surfa
 let BRW = false;
 ST.browse = on => { BRW = on == null ? !BRW : !!on; };
 const brwKey = () => { const l = S.layer === 1 && !S.mSel && ST.keyLayer && ST.keyLayer(); return !!l && l.id === 'sound'; };
-host.querySelector('.ss-id').addEventListener('click', e => { if (S.layer >= 2 || e.target.closest('button')) return; if (S.mSel) ST.enter(); else ST.browse(); });
+host.querySelector('.ss-id').addEventListener('click', e => { if (S.layer >= 2 || e.target.closest('button,.ss-mx,.ss-lp')) return; if (S.mSel) ST.enter(); else ST.browse(); });
 addEventListener('pointerdown', e => { if (BRW && !e.target.closest('.ss-snd')) BRW = false; }, true);
 addEventListener('keydown', e => { if (!BRW) return; if (e.code === 'Escape' || e.code === 'Enter') { BRW = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 /* THE LOOP'S LENGTH was nowhere on this face and had no mouse at all (the sweep,
    2026-12-15). The buttons press tab and an arrow, which is the whole gesture */
 for (const [id, d] of [['ss-lp1', 0], ['ss-lp2', 1]]) $(id).addEventListener('click', e => ST.chord(['Tab', e.shiftKey ? (d ? 'ArrowRight' : 'ArrowLeft') : (d ? 'ArrowUp' : 'ArrowDown')]));
+/* MUTE, SOLO, VOLUME, PAN, WITH THEIR NAMES ON (2026-12-15). They were two thin
+   lines under a channel with no word on them, and mute had no mouse at all. A
+   press on a bar goes where you pressed; both go through the engine's own calls,
+   to every channel you have picked. */
+const mixOf = i => i ? (S.presets[i] && S.presets[i].mix) || { lvl: 0.8, pan: 0 } : { lvl: S.mLvl ?? 0.8, pan: 0 };
+const vol = i => volToF(mixOf(i).lvl), fChs = i => i && CHSEL.has(i) ? [...CHSEL] : [i];
+const panTo = (i, p) => { for (const k of fChs(i)) meterNudge(k, 0, ((Math.abs(p) < 0.06 ? 0 : p) - mixOf(k).pan) / 0.05); };
+const moveVol = (i, d) => { if (!Math.abs(d)) return; if (!i) masterNudge(d); else for (const k of fChs(i)) meterNudge(k, d, 0); };
+function bar(id, set, wheel) {
+  const n = $(id), tr = n.querySelector('u'); let on = false;
+  const go = e => { const b = tr.getBoundingClientRect(); set(V.pi, Math.max(0, Math.min(1, (e.clientX - b.left) / b.width))); };
+  n.addEventListener('pointerdown', e => { if (e.button || !e.target.closest('u,em')) return; e.preventDefault(); if (V.pi) pushUndo('mix'); on = true; try { n.setPointerCapture(e.pointerId); } catch (_) {} if (e.target.closest('u')) go(e); });
+  n.addEventListener('pointermove', e => { if (on) go(e); });
+  for (const x of ['pointerup', 'pointercancel']) n.addEventListener(x, () => { on = false; });
+  let wh = 0; n.addEventListener('wheel', e => { e.preventDefault(); wh += e.deltaY; while (Math.abs(wh) >= 30) { const d = wh < 0 ? 1 : -1; wh += d * 30; if (V.pi) pushUndo('mix'); wheel(V.pi, d); } }, { passive: false });
+}
+bar('ss-vol', (i, t) => moveVol(i, Math.round(t * 100) - Math.round(vol(i))), (i, d) => moveVol(i, d));
+bar('ss-pan', (i, t) => panTo(i, t * 2 - 1), (i, d) => { for (const k of fChs(i)) meterNudge(k, 0, d); });
+$('ss-pan').addEventListener('dblclick', () => panTo(V.pi, 0));
+for (const k of ['mute', 'solo']) $('ss-' + k).addEventListener('click', () => { for (const i of fChs(V.pi)) msToggle(i, k); });
+function mixText(v) {
+  const i = v.pi, l = i && S.patterns[S.editPat] && S.patterns[S.editPat].lanes[i], f = Math.round(vol(i)), p = mixOf(i).pan || 0, P = Math.round(p * 100);
+  for (const k of ['mute', 'solo']) put($('ss-' + k), (l && l[k] ? 'on' : '') + (MSPEND[i + '|' + k] ? ' wait' : ''), 'class');
+  put($('ss-volv'), String(f)); put($('ss-volb'), 'width:' + f + '%', 'style');
+  put($('ss-panv'), P ? (P < 0 ? 'L ' : 'R ') + Math.abs(P) : 'middle'); put($('ss-panb'), 'left:' + (50 + P / 2) + '%', 'style');
+}
 const loopSay = l => { if (!l) return ''; if (l.auto && !l.events.length) return 'auto'; const b = l.len / 4, n = x => String(+x.toFixed(2)); return b >= 1 && !(b * 2 % 1) ? n(b) + (b === 1 ? ' bar' : ' bars') : n(l.len) + (l.len === 1 ? ' beat' : ' beats'); };
 $('ss-fold').addEventListener('click', () => { if (S.layer >= 2) { leave(); return; } const h = held(); ST.enter(); if (h) { mouseFocus('mod', h.mi); mouseFocus('sl', h.si); } });
 
@@ -436,8 +512,8 @@ function lensHtml(c) {
   const body = c.pads ? `<div class="ss-pads">${c.pads.map(x => `<button type="button" data-pad="${x.i}"><b>${x.nn}</b>${x.name && x.name.toUpperCase() !== x.nn.toUpperCase() ? `<span>${esc(x.name)}</span>` : ''}</button>`).join('')}</div>`
     : c.closed ? '<div class="ss-none">↵ return opens it</div>'
     : c.dials.length ? `<div class="lz-d${c.prst && !c.solo ? ' lz-c' : ''}${c.dials.filter(d => !isHead(d)).length > 10 && !c.prst ? ' two' : ''}">${c.dials.map((d, k) => isHead(d) || d.side ? '' : ctlHtml(c, d, k)).join('')}</div>` : '<div class="ss-none">nothing to set</div>';
-  return `${c.ek ? `<i class="sc-pic${c.ek === 'aud' ? ' wave' : ''}" id="${ID(c, 'p')}"></i>` : ''}<div class="lz-r"><div class="lz-h${c.prst && !c.solo ? ' gone' : ''}"><b id="ss-lz-t"></b>`
-    + c.dials.map((d, k) => isHead(d) ? ctlHtml(c, d, k) : '').join('') + (c.rid === 'mod' && c.si >= 0 ? '<button type="button" class="lz-aim"></button>' : '') + (c.rm ? '<button type="button" class="lz-x">remove</button>' : '') + `</div>${body}</div>`;
+  return `${c.ek ? `<i class="sc-pic${c.ek === 'aud' ? ' wave' : ''}" id="${ID(c, 'p')}"></i>` : ''}<div class="lz-r"><div class="lz-t${c.prst && !c.solo ? ' gone' : ''}"><b id="ss-lz-t"></b><span id="ss-lz-s"></span>${c.rm ? '<button type="button" class="lz-x">remove</button>' : ''}</div>${c.pads || c.closed ? '' : `<div class="lz-h${c.prst && !c.solo ? ' gone' : ''}">`
+    + c.dials.map((d, k) => isHead(d) ? ctlHtml(c, d, k) : '').join('') + (c.rid === 'mod' && c.si >= 0 ? '<button type="button" class="lz-aim"></button>' : '') + '</div>'}${body}</div>`;
 }
 /* one control's gestures — the same for a pill on top, the shown param, or
    a control in a full card */
@@ -667,7 +743,7 @@ ST.texts.push(() => {
   put($('ss-title'), v.title);
   put($('ss-sub'), S.layer >= 2 || v.held ? v.sub : v.master ? v.groups[0].cards.map(c => nameOf(c)).join('  →  ') : kindLine(v));
   put($('ss-lp'), 'ss-lp' + (v.master ? ' gone' : ''), 'class'); if (!v.master) put($('ss-lpv'), loopSay(S.patterns[S.editPat].lanes[S.curPreset]));
-  put($('ss-in'), S.layer >= 2 || v.held || v.master ? '' : inside(v));
+  mixText(v);
   if (S.layer !== 1 || S.mSel) BRW = false;
   put($('ss-pv'), v.master ? 'gone' : '', 'class'); put($('ss-nx'), v.master ? 'gone' : '', 'class');
   const shape = shaping(v);
@@ -675,12 +751,13 @@ ST.texts.push(() => {
   if (put(bodyEl, shape ? 'shape' : 'play', 'class')) { if (!shape) closeMenu(); else { fit(); lastOn = ''; } ST.moved(); }
   put($('ss-fold'), v.held && shape ? 'Keep open' : shape ? 'Close ↵' : v.master ? 'Edit effects ↵' : 'Edit sound ↵');
   put($('ss-lz-t'), L ? (L.prst ? L.title : L.long || nameOf(L, true)) || '' : '');
+  put($('ss-lz-s'), tell(L));
   if (v.prst && $('ss-rkp')) put($('ss-rkp'), 'ss-rk' + (v.prst.on ? ' on' : ''), 'class');
   v.groups.forEach((g, gi) => { /* past a slot's last param the arrows stop on the engine's '+' (↑ opens
        a new slot there): light the rack's own + so the cursor is never nowhere */
     const plus = g.add && g.cards.some(c => c.on && c.dials.length && c.foc >= c.dials.length);
     put($('ss-rk' + gi), 'ss-rk' + (g.on ? ' on' : '') + (plus ? ' plus' : ''), 'class'); });
-  const aim = lensEl.querySelector('.lz-aim'); if (aim) { const d = L.dials.find(x => x.sp && x.sp.key === '_dest'), none = !!d && /^\??off$/.test(d.txt); put(aim, none ? 'Choose the dial it moves' : '+ move another dial'); put(aim, 'lz-aim' + (none ? ' first' : ''), 'class'); }
+  const aim = lensEl.querySelector('.lz-aim'); if (aim) { const d = L.dials.find(x => x.sp && x.sp.key === '_dest'), none = !!d && /^\??off$/.test(d.txt); put(aim, none ? 'Choose the dial it moves' : '+ another dial'); put(aim, 'lz-aim' + (none ? ' first' : ''), 'class'); }
   const tiny = cellsEl.classList.contains('tiny');
   const tied = v.master || !shape ? new Set() : links(v);
   for (const c of CARDS) {
