@@ -83,6 +83,9 @@ const PLAIN = [
   ['#st-rec', () => L('keep what you just played      tap tab. Or hold it while the loop runs, and play', { Tab: ['rec', 'tap: keep it', 'lay now'] }, '#FF8A80')],
   ['#st-bpm', () => L('the tempo      hold left ⇧ and tap B in time', { ...SH, KeyB: ['tap', 'in time', 'lay now'] })],
   ['#st-key', () => L('the scale your keys play      hold left ⌘, then K: on and off. Keep ⌘ down, ↑↓ key, ←→ scale', { ...OP, KeyK: ['scale', 'on, off', 'lay now'] })],
+  ['#st-nav-play', () => L('back to the notes      esc', { }, null)],
+  ['#st-proj', () => L('your sets: open, save, start a new one      hold left ⌘, then S saves, L opens', { ...OP, KeyS: ['save', 'this set', 'lay now'], KeyL: ['load', 'a set', 'lay now'] })],
+  ['#sp-save', () => L('keep this sound as a preset of your own', {})],
   ['#st-nav-master', () => L('the whole mix      0', { Digit0: ['Master', 'the mix', 'lay now'] })],
   ['#st-nav-set', () => L('settings      left ⇧ and esc', { ShiftLeft: ['hold', 'then esc', 'lay now'] })],
   ['.dz-t', el => { const m = el.dataset.mode; return m === 'var' ? L('a variation of what is there      /', { Slash: ['dice', 'vary it', 'lay now'] }, '#A88BFF') : m === 'fresh' ? L('something new, from nothing      hold right ⇧, then /', { ShiftRight: ['hold', 'first', 'lay'], Slash: ['dice', 'new', 'lay now'] }, '#A88BFF') : L('anything can happen      hold right ⇧ and ⌥, then /', { ShiftRight: ['hold', 'first', 'lay'], AltLeft: ['hold', 'too', 'lay'], Slash: ['dice', 'wild', 'lay now'] }, '#A88BFF'); }],
@@ -110,6 +113,18 @@ function keyLesson(code) {
   return { text: (/^lay/.test(k.kind) && BEFORE[k.layer] || '') + nm + '      ' + (W.say(k.word) || k.word + (k.more ? ' · ' + k.more : '')), keys: [], out: null };
 }
 
+/* the + of a rack: its letter, then the digit after the last one, which is the
+   engine's own way of adding. An effect and a modulator have a letter each, so
+   the one named is an example */
+const ADD = { osc: ['KeyO', 'an oscillator'], flt: ['KeyF', 'a filter'], mod: ['KeyL', 'a modulator. An LFO, say'], fx: ['KeyD', 'an effect. A delay, say'] };
+function addLesson(gi) {
+  const v = ST.view(), g = v && v.groups[gi], id = g && g.mi >= 0 && MODULES[g.mi] && MODULES[g.mi].id, A = ADD[id];
+  if (!A || v.master) return L('add one here, after the last', {});
+  const T2 = OPTRACK[A[0]], rk = safe(() => modHolder(S.presets[v.pi], T2.id)[T2.id]), n = rk ? T2.find(rk).length + 1 : 10;
+  if (n > 9) return L('add ' + A[1], {});
+  return L('add ' + A[1] + '      hold ⌃ ' + up(A[0]) + ', then ' + n, { ControlLeft: ['hold', 'first', 'lay'], [A[0]]: [T2.name === 'sound' ? 'osc' : T2.name, 'hold too', 'lay'], [dig(n)]: ['new', 'add one', 'lay now'] }, HUE[v.pi]);
+}
+
 /* what is under the pointer, as a lesson. ST.lessonAt is for tools/probe.js */
 function lessonAt(t) {
   if (!t || !t.closest) return null;
@@ -124,21 +139,61 @@ function lessonAt(t) {
     const m = /-[dvlo](\d+)(_\d+)?$/.exec(n.id);
     return cardLesson(v, m ? +m[1] : null, HOLD.opt ? HOLD.opt.ch : S.curPreset);
   }
+  const ad = t.closest('.ss-rk-add,.sg-add'); if (ad) return addLesson(+ad.dataset.g);
+  const rm = t.closest('.lz-x'), lc = rm && ST.lens(); if (lc) { const D = safe(() => door(lc, lc.pi)); return L('remove it. ⌘ Z brings it back' + (D ? '      hold ⌃ ' + up(D.code) + (D.n ? ', then ' + (D.n + 1) : '') + ', then ⌫' : ''), D ? { ControlLeft: ['hold', 'first', 'lay'], [D.code]: [D.T2.name === 'sound' ? 'osc' : D.T2.name, 'hold too', 'lay now'], ...(D.n ? { [dig(D.n + 1)]: ['number ' + (D.n + 1), '', 'lay'] } : {}), Backspace: ['remove', 'it goes', 'lay now'] } : {}, HUE[lc.pi]); }
   for (const [sel, f] of PLAIN) { const n = t.closest(sel); if (n) return f(n); }
   return null;
 }
 ST.lessonAt = t => safe(() => lessonAt(t));
 
-let over = null, since = 0, on = false;
+let over = null, since = 0, on = false, pressed = null;
 addEventListener('pointerover', e => { if (e.pointerType === 'touch') return; over = e.target; since = performance.now(); }, true);
 document.addEventListener('pointerleave', () => { over = null; }, true);
-/* a press is doing, not asking: quiet until the mouse goes somewhere new */
-addEventListener('pointerdown', () => { over = null; }, true);
+
+/* DONE WITH THE MOUSE, SHOWN AS KEYS (Gad, 2026-12-15: "need more connection to
+   teach key command everywhere"). The moment you click or turn something is the
+   moment its key is worth knowing, so the press keeps its own lesson up while it
+   lasts and a little after. The place is taken now: a click may rebuild what it hit. */
+const HOW = '      ', AFTER = 3500;
+const boxOf = t => { const n = t.closest('.ss-d,.tl,.sp-c,.sp-ck,.sp-s,.sp-pr,.sb-r,.sg-gc,.sg-gf,.lz-aim,.ss-by,button,[role=button],canvas,[id]') || t, r = n.getBoundingClientRect(); return { x: r.left, y: r.top, w: r.width, h: r.height }; };
+addEventListener('pointerdown', e => {
+  over = null; pressed = null;
+  if (e.button || e.target.closest('.sk')) return;
+  const l = ST.lessonAt(e.target); if (!l || !l.out || !l.keys.length) return;
+  pressed = { l, at: boxOf(e.target), until: Infinity };
+  /* a dial being turned is the moment to say its turning can be recorded */
+  if (e.target.closest('#ss-lens .ss-d') && !S.mSel && MREC.pi < 0 && !l.out.Tab)
+    pressed.l = { ...l, out: { ...l.out, Tab: ['rec', 'hold, turn', 'lay'] }, keys: l.keys.concat('Tab'), text: l.text + HOW + 'tab held while you turn records it', how: (/^no key/.test(l.text.split(HOW)[1] || '') ? '' : l.text.split(HOW)[1] + '   ·   ') + 'hold tab to record it' };
+}, true);
+for (const n of ['pointerup', 'pointercancel']) addEventListener(n, () => { if (pressed) pressed.until = performance.now() + AFTER; }, true);
+/* a key is doing, not asking: a mouse left lying on something stays quiet */
+addEventListener('keydown', () => { over = null; pressed = null; }, true);
+
+/* A RECORDING DIAL has one lesson, and it outranks the mouse: the key that does
+   the same thing without the button */
+const RECL = () => L('recording: turn a dial and let go, and it loops' + HOW + 'next time: hold tab while you turn', { Tab: ['rec', 'hold, turn', 'lay now'] }, '#FF8A80');
+
+/* THE KEYS, WHERE YOU ARE LOOKING: the drawn keyboard is far from the mouse, so
+   the same gesture is also written beside the thing itself */
+const chip = document.createElement('div'); chip.id = 'st-how'; document.body.appendChild(chip);
+let chipT = '', chipAt = '';
+function say(l, b) {
+  const how = l && b ? (l.how || l.text.split(HOW)[1] || '') : '', t = /^no key/.test(how) ? '' : how;
+  if (t !== chipT) { chipT = t; chip.textContent = t; chip.className = t ? 'on' : ''; chipAt = ''; }
+  if (!t) return;
+  const k = b.x + '|' + b.y + '|' + b.w; if (k === chipAt) return; chipAt = k;
+  const w = chip.offsetWidth, h = chip.offsetHeight, up = b.y - h - 6;
+  chip.style.left = Math.round(Math.max(8, Math.min(innerWidth - w - 8, b.x + b.w / 2 - w / 2))) + 'px';
+  chip.style.top = Math.round(up >= 6 ? up : b.y + b.h + 6) + 'px';
+}
 ST.texts.push(() => {
   const t = performance.now();
+  if (pressed && t > pressed.until) pressed = null;
+  if (MREC.pi >= 0 && !S.mSel) { ST.teach(RECL()); say(null); on = false; return; }
+  if (pressed) { ST.teach(pressed.l); say(pressed.l, pressed.at); return; }
   /* once one is up the next follows at once, the way a menu bar does */
-  const l = over && over.isConnected && (on || t - since > REST) ? ST.lessonAt(over) : null;
+  const ready = over && over.isConnected && (on || t - since > REST), l = ready ? ST.lessonAt(over) : null;
   if (!over || (!l && t - since > REST)) on = false; else if (l) on = true;
-  ST.teach(l);
+  ST.teach(l); say(l && l.out ? l : null, l && boxOf(over));
 });
 })();

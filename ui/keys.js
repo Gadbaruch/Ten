@@ -191,7 +191,7 @@ function layerNow() {
       Minus: ['slower', 'half speed', 'lay'], Equal: ['faster', 'double', 'lay'] };
     if (T.playing) out.Backspace = ['erase', 'while held', 'lay'];
     if (!aud) for (let n = 1; n <= 10; n++) out['Digit' + n % 10] = ['last ' + n, n === 1 ? 'bar' : 'bars', 'lay'];
-    return { id: 'loop', out, hue: '#FF8A80', desk: true, play: /^Key/, line: aud ? 'the loop of ' + (W().name((S.presets[ch] || {}).name) || 'ch ' + ch) + '      ↑↓ ←→ length   - = speed' : 'recording ' + (W().name((S.presets[ch] || {}).name) || 'ch ' + ch) + ': play, then let go      or a digit keeps the last bars' }; }
+    return { id: 'loop', out, hue: '#FF8A80', desk: true, play: /^Key/, line: aud ? 'the loop of ' + (W().name((S.presets[ch] || {}).name) || 'ch ' + ch) + '      ↑↓ ←→ length   - = speed' : 'recording ' + (W().name((S.presets[ch] || {}).name) || 'ch ' + ch) + (S.layer >= 2 ? ': play, or turn a dial with the mouse. Let go and it loops' : ': play, then let go') + '      or a digit keeps the last bars' }; }
   if (HOLD.i) { const out = {}, two = (a, b, w) => { out[a] = [w, 'previous', 'lay']; out[b] = [w, 'next', 'lay']; };
     /* a kit has neither a preset dial nor a type, a take no preset: instAction
        says "no prst on a kit channel". The digits are the library's first ten. */
@@ -261,7 +261,8 @@ ST.texts.push(() => {
   CTRL.ArrowUD[2] = S.layer >= 2 ? 'arrow' : 'plain';     // on the desk ↑↓ has nothing to turn
   const atSound = S.layer === 2 && !S.mSel && MODULES[S.curMod] && MODULES[S.curMod].prs && !isKit(S.presets[S.editSnd]);
   CTRL.Enter[0] = S.layer === 1 ? 'edit' : atSound ? 'presets' : S.layer === 3 ? 'keep it' : deep ? onEnter() : '';
-  const trying = S.layer === 3 && !S.mSel;
+  const trying = S.layer === 3 && !S.mSel, uk = ST.unkept && ST.unkept();
+  CTRL.Tab[0] = uk && !LY ? 'keep' : 'rec'; CTRL.Tab[1] = uk && !LY ? uk.n + (uk.n === 1 ? ' note' : ' notes') : 'tab'; CTRL.Tab[2] = uk && !LY ? 'rec keep' : 'rec';
   for (const r of ROWS) for (const [c] of r) {
     const k = K[c];
     let top = '', sub = printed(c), kind = 'plain', hue = '';

@@ -141,6 +141,40 @@ function takeLane(g, A, i, l, hue) {
   return true;
 }
 
+/* ---- WHAT YOU JUST PLAYED, BEFORE IT IS KEPT ---- the engine remembers every note
+   (retroBuf) and tab turns the last of them into the loop, but nothing on screen
+   said so. These are the notes a tap of tab would take, where it would put them:
+   the window and the anchor are retroCapture's own. Read only. ---- */
+const SEEN = {}; let UK = null, ukSig = '', ukAt = 0;
+ST.unkept = () => {
+  const pi = S.layer >= 2 ? S.editSnd : S.curPreset, b = !S.mSel && retroBuf[pi], l = b && lane(pi); if (!b || !b.length || !l) return UK = null;
+  const last = b.reduce((a, n) => Math.max(a, n.t), -1e9);
+  if (pat() && pat().state === 'rec') SEEN[pi] = last;                        // already going into the loop
+  if (SEEN[pi] > last) SEEN[pi] = last;
+  const s = pi + '|' + b.length + '|' + last + '|' + RETRO.end[pi] + '|' + SEEN[pi] + '|' + l.len + '|' + l.auto + '|' + T.playing;
+  if (s !== ukSig) {
+    if (last !== (UK && UK.last)) ukAt = performance.now();
+    ukSig = s; UK = null;
+    const edge = Math.max(RETRO.end[pi] ?? -1e9, SEEN[pi] ?? -1e9);
+    if (last > edge + 1e-6) {
+      const bare = !T.playing && pat().lanes.every(x => x === l || !x.events.length), G = l.auto ? retroGuess(pi, !T.playing) : null, L = G ? G.bars * 4 : l.auto ? 4 : l.len || 4;
+      const ns = b.filter(n => n.t > last - L + 1e-9 && n.midi !== undefined), t0 = bare ? (G ? G.start : ns.length ? ns[0].t : 0) : editAnchor();
+      UK = { pi, L, last, n: ns.filter(n => n.t > edge + 1e-6).length, notes: ns.map(n => ({ t: (((n.t - t0) % L) + L) % L, midi: n.midi, dur: n.dur || 0.25 })) };
+      if (!UK.n) UK = null;
+    }
+  }
+  if (UK) UK.age = performance.now() - ukAt;
+  return UK && UK.age < 30000 ? UK : null;
+};
+function ghosts(g, A, u, hue) {
+  const ms = u.notes.map(e => heardMidi(u.pi, e.midi)); let lo = Math.min(...ms), hi = Math.max(...ms);
+  if (hi - lo < 4) { const c = Math.round((lo + hi) / 2); lo = c - 2; hi = c + 2; }
+  const W = A.w - 6, w = W / (hi - lo + 1), nw = Math.max(3, w - 1.5);
+  g.save(); g.globalAlpha = Math.min(1, (30000 - u.age) / 4000); g.strokeStyle = '#FFFFFFCC'; g.fillStyle = hue + '40'; g.lineWidth = 1.25;
+  u.notes.forEach((e, k) => { const top = e.t / u.L * A.h, h = Math.min(A.h - top, Math.max(5, e.dur / u.L * A.h - 1)); rr(g, A.x + 3 + (ms[k] - lo) * w, A.y + top, nw, h, Math.min(3, nw / 2)); g.fill(); g.stroke(); });
+  g.restore();
+}
+
 /* ---- draw: every frame ---- */
 ST.draws.push((g, pos) => {
   levels(performance.now());
@@ -212,8 +246,9 @@ ST.draws.push((g, pos) => {
         }
         g.globalAlpha = 1;
       }
+      const uk = !rec && i === S.curPreset && ST.unkept(); if (uk && uk.pi === i && uk.notes.length) ghosts(g, A, uk, hue);
       /* nothing here yet, and it is the one you are on: say how it starts */
-      if (!tape && !l.events.length && !autoLanes(S.presets[i] || {}).length && i === S.curPreset && !S.mSel && H > 110 && A.w > 60) {
+      if (!uk && !tape && !l.events.length && !autoLanes(S.presets[i] || {}).length && i === S.curPreset && !S.mSel && H > 110 && A.w > 60) {
         const t = rec ? ['play', 'something'] : isAudioCh(i) ? ['no take yet', '', 'drop a file here', 'or hold esc + tab', 'to record'] : ['nothing yet', '', 'play, then tab'].concat(isGranCh(i) ? [] : 'or / rolls some');   // the dice cannot write for a cloud
         g.textAlign = 'center'; g.textBaseline = 'middle';
         t.forEach((w, n) => { g.font = (n ? '500 ' : '600 ') + '11px Inter, sans-serif'; g.fillStyle = n ? '#8A90A0' : '#C5CAD6'; g.fillText(w, A.x + A.w / 2, A.y + H / 2 + (n - (t.length - 1) / 2) * 16, A.w - 6); });

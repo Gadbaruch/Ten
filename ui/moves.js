@@ -129,7 +129,7 @@ function marks() {
    button is too, and it stays put whatever part is open */
 function header() {
   const b = $('ss-rec'), v = ST.view(); if (!b || !v) return; const on = !v.master && recOn(v.pi);
-  ST.put(b, 'lz-rec' + (on ? ' on' : '') + (v.master ? ' gone' : ''), 'class'); ST.put(b.lastChild, on ? 'Stop' : 'Rec dial');
+  ST.put(b, 'lz-rec' + (on ? ' on' : '') + (v.master ? ' gone' : ''), 'class'); ST.put(b.children[1], on ? 'Stop' : 'Rec dial');
 }
 $('ss-rec').addEventListener('click', () => { const v = ST.view(); if (v && !v.master) arm(v.pi, !recOn(v.pi), true); });
 let WANT = null;                                     // a dial the editor is on its way to
@@ -141,9 +141,9 @@ function arm(pi, on, inside) {
     if (inside && S.layer < 2) ST.enter();
     if (!T.playing) ST.tap('Space', { key: ' ' });
     moveRec(pi, true); RT = performance.now(); R0 = pre(pi).modLoop._rev | 0;
-    flash('recording moves: turn ' + (RA ? 'it' : 'any dial') + ' while the loop plays, let go and it loops');
+    flash('recording moves: turn ' + (RA ? 'it' : 'any dial') + ' while the loop plays, let go and it loops      or hold tab while you turn');
   } else { const ml = pre(pi).modLoop, got = (ml._rev | 0) !== R0; if (MREC.pi === pi) moveRec(pi, false); else ml.state = 'on'; RA = null;
-    flash(got ? 'the move is kept: it repeats every ' + bars(ml) : 'nothing was turned, so nothing was recorded'); }
+    flash(got ? 'the move is kept: it repeats every ' + bars(ml) + '      next time: hold tab while you turn' : 'nothing was turned, so nothing was recorded'); }
 }
 const bars = ml => { const b = ml.len / 4; return b === 1 ? 'bar' : b >= 1 ? b + ' bars' : ml.len + (ml.len === 1 ? ' beat' : ' beats'); };
 addEventListener('pointerup', () => { if (MREC.pi < 0) return; const pi = MREC.pi; setTimeout(() => { if (MREC.pi === pi && (pre(pi).modLoop._rev | 0) !== R0) arm(pi, false); }, 0); }, true);
@@ -182,7 +182,7 @@ function draw() {
           + (o ? `<span class="mv-o" title="drag up or down">${OWNW[o.k] || ''} <b></b></span>` : '<span class="mv-o"></span>') + `<button type="button" class="mv-go" title="open this modulator">open</button><button type="button" class="mv-del" title="stop this moving it" aria-label="Remove">×</button></div>`; }).join('')
         + (P.change >= 0 && m.by[P.change] ? chips('change to', 'to') : chips('add', 'add')) : '')
       + (m.rec ? `<h4>Recorded move</h4><div class="mv-rec2"><canvas id="mv-c"></canvas><button type="button" class="mv-arm${rec ? ' on' : ''}"><b></b>${rec ? 'Stop' : m.lane ? 'Record again' : 'Record'}</button></div>`
-        + `<p>${rec ? 'Now turn the dial. Let go and the move loops.' : m.lane ? `Repeats every <button type="button" data-len="-1" aria-label="shorter">−</button><b>${bars(ml)}</b><button type="button" data-len="1" aria-label="longer">+</button><button type="button" class="mv-clr">remove</button>` : 'Press record and turn the dial while the loop plays. What you did repeats by itself.'}</p>` : `<p class="mv-no">${isKit(pre(pi)) ? 'One drum in a kit cannot record its moves yet.' : ''}</p>`);
+        + `<p>${rec ? 'Now turn the dial. Let go and the move loops. Next time, hold <kbd>tab</kbd> while you turn: no button needed.' : m.lane ? `Repeats every <button type="button" data-len="-1" aria-label="shorter">−</button><b>${bars(ml)}</b><button type="button" data-len="1" aria-label="longer">+</button><button type="button" class="mv-clr">remove</button>` : 'Press record, or just hold <kbd>tab</kbd>, and turn the dial. What you did repeats by itself.'}</p>` : `<p class="mv-no">${isKit(pre(pi)) ? 'One drum in a kit cannot record its moves yet.' : ''}</p>`);
     wirePanel(m, pi); place(at);
   }
   ST.put($('mv-v'), d.txt);

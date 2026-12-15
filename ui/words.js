@@ -83,6 +83,7 @@ const TIP = {
   threshold: ['starts at', 'the level where it starts working'], depth: ['how deep', 'how far it moves'], density: ['how many', 'how many pieces'], division: ['of the bar', 'how the bar is divided'], hits: ['per bar', 'how many hits'],
   /* the master's pads */
   'High-pass': ['thins out', 'sweeps the low end away while you hold it'], 'Hi‑pass': ['thins out', 'sweeps the low end away while you hold it'], 'Low-pass': ['muffles', 'sweeps the high end away while you hold it'], 'Lo‑pass': ['muffles', 'sweeps the high end away while you hold it'], 'Build-up': ['rises', 'a build-up: thins, echoes and swells while you hold it'],
+  keep: ['what you played', 'keep the notes you just played: they become the loop'],
   Build: ['rises', 'a rise: thins the mix and lets it wash out'],  Delay: ['echoes', 'throws the mix into an echo'], Reverb: ['wash', 'washes the mix in reverb'], Roll: ['loops it', 'loops the last moment while you hold it'], Saturate: ['distorts', 'distorts the whole mix'], Tape: ['wears it', 'runs the mix through tape'], Gate: ['chops it', 'chops the mix in rhythm'],
   scatter: ['jumps', 'notes jump to other places in the grid'], 'r-pitch': ['any pitch', 'random pitch, in the scale when one is on'], chop: ['shorter', 'every note cut to a third of itself'], 'oct dice': ['octaves', 'notes leap an octave at random'],
   ratchet: ['bursts', 'every note becomes a burst of three'], dropout: ['gaps', 'a third of the notes go missing'], ghost: ['soft', 'everything soft except the downbeats']

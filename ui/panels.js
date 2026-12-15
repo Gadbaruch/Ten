@@ -113,6 +113,8 @@ const hasClip = (pi, k) => (S.clipAt && (S.clipAt[pi] ?? 0) === k) || !!(S.clips
 cB.addEventListener('click', e => {
   const c = e.target.closest('.sp-c'); if (!c) return;
   const pi = +c.dataset.ch, k = +c.dataset.k;
+  /* the clip you click is the one you mean to play: go to its channel too */
+  if (pi !== ch() || S.mSel) { const at = (S.clipAt && S.clipAt[pi] || 0) === k; ST.tap('Digit' + pi, { key: String(pi) }); if (at) return; }
   if (!goClip(pi, k)) recClip(pi, k);
 });
 cB.parentNode.querySelector('.sp-h').addEventListener('click', e => {

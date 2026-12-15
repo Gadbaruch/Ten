@@ -36,7 +36,7 @@ const host = document.getElementById('st-strip');
 host.className = ''; host.textContent = '';
 host.innerHTML = `<div class="ss-snd"><div class="ss-brw" id="ss-brw"><div class="sb-e" id="sb-e"></div><div class="sb-two"><div class="sp-b" id="sb-k"></div><div class="sp-b" id="sp-pre-b"></div></div></div>
   <div class="ss-id"><span class="ss-key" id="ss-key"></span><b id="ss-title"></b><span class="ss-sub" id="ss-sub"></span><span class="ss-in" id="ss-in"></span>
-    <button type="button" id="ss-rec" class="lz-rec"><b></b><span>Rec dial</span></button><div class="ss-go"><button type="button" id="ss-pv" title="previous preset" aria-label="Previous preset">‹</button><button type="button" id="ss-nx" title="next preset" aria-label="Next preset">›</button><button type="button" id="sp-save" title="save this sound to the library">save</button><button type="button" id="ss-fold"></button></div></div></div>
+    <button type="button" id="ss-rec" class="lz-rec"><b></b><span>Rec dial</span><i>tab</i></button><div class="ss-go"><button type="button" id="ss-pv" title="previous preset" aria-label="Previous preset">‹</button><button type="button" id="ss-nx" title="next preset" aria-label="Next preset">›</button><button type="button" id="sp-save" title="save this sound to the library">save</button><button type="button" id="ss-fold"></button></div></div></div>
   <div class="ss-main"><div class="ss-cells" id="ss-cells"></div><div id="ss-lens"></div></div>`;
 const bodyEl = document.getElementById('st-body');
 const lensEl = document.getElementById('ss-lens');
