@@ -7144,7 +7144,7 @@ async function probeStrip() {
   const cardOf = () => cards().find(c => c.key === CK) || { dials: [], foc: -1 };
   const V = () => { const c = cardOf(); return { dials: c.dials, foc: c.on ? c.foc : -1 }; };
   const D = k => $('ss-' + CK + '-d' + k);
-  const face = key => { const t = $('ss-' + key + '-t'); click(t); sync(); };
+  const face = key => { const t = $('ss-' + key + '-t') || $('ss-' + key + '-c'); click(t); sync(); };
   const $ = id => document.getElementById(id);
   const click = el => el && el.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
   const wheel = (el, dy) => el && el.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, bubbles: true, cancelable: true }));

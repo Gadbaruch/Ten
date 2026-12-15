@@ -1,20 +1,21 @@
 "use strict";
 /* =====================================================================
-   TEN · Studio — the channel strip, as CARDS (Gad, 2026-12-14: "i dont like
-   that things collapse and expand, and move so much … ideally you would see
-   everything that is active open and touchable, and if there are more stuff
-   can do side scrolling").
+   TEN · Studio — the channel's sound: a CHAIN and a LENS.
 
-     every rack     a GROUP: its name down the side, a card per active slot,
-                    and a + at the end that opens a new one (addSlotHere)
-     every card     the slot's picture (an editor you drag, where it has one)
-                    and ALL its controls, always — a × takes it out
-                    (removeSlotHere). Nothing widens, nothing folds: a card's
-                    size is a function of its params, never of the cursor.
-     the cursor     only LIGHTS a card; when the keyboard walks off-screen
-                    the strip slides the card into view
-     PRST           is not in the strip: it is the top of the left panel,
-                    built here (same controls) into #sp-prst
+   Gad, 2026-12-15: "still not happy with the placement of the strip and the
+   slots are too buzy, especially on their top parts". Every slot used to show
+   all of its wiring at once. Now:
+
+     the CHAIN      one line of quiet tiles in the order ⇧←→ walks them: a
+                    picture, a name, one number. Every active slot is there,
+                    always, the same size; a drag on a tile turns that number.
+     the LENS       ONE editor under it, always in the same place and size, for
+                    the lit slot: its picture, its choices as a line of words
+                    (wave, dest, route…), its amounts in a row — the order ←→
+                    walks them, turned by ↑↓. Moving to another slot changes
+                    what is in the lens and moves nothing.
+     PRST           stays in the Sound panel on the left (#sp-prst); on a
+                    narrow screen it is the chain's first tile instead.
 
    The rule is unchanged: the mouse never writes engine state. A control
    first moves the engine's cursor to its card (mouseFocus mod/sl/msl), then
@@ -26,9 +27,10 @@
 const ST = window.STUDIO, put = ST.put, HUE = ST.HUE;
 const host = document.getElementById('st-strip');
 host.className = ''; host.textContent = '';
-host.innerHTML = `<div class="ss-top"><span class="ss-key" id="ss-key"></span><b id="ss-title"></b><span class="ss-sub" id="ss-sub"></span>
-  <span class="ss-racks" id="ss-racks"></span><span class="ss-hand"><span id="ss-hl"></span><b id="ss-hv"></b></span></div>
-  <div class="ss-cells" id="ss-cells"></div>`;
+host.innerHTML = `<div class="ss-chain"><div class="ss-id"><span class="ss-key" id="ss-key"></span><b id="ss-title"></b><span class="ss-sub" id="ss-sub"></span></div>
+  <div class="ss-cells" id="ss-cells"></div></div>
+  <div id="ss-lens"></div>`;
+const lensEl = document.getElementById('ss-lens');
 const cellsEl = document.getElementById('ss-cells');
 const $ = id => document.getElementById(id);
 
@@ -59,7 +61,7 @@ const edKind = (rid, sl) => {
   if (!sl) return null;
   if (rid === 'osc') return sl.amt > 0.001 ? 'osc' : null;
   if (rid === 'flt') return sl.typ ? 'flt' : null;
-  if (rid === 'mod') return sl.src === 1 ? 'env' : sl.src === 2 ? 'lfo' : null;
+  if (rid === 'mod') return sl.src === 1 ? 'env' : sl.src === 2 ? 'lfo' : 'amt';
   if (rid === 'fx') return fxKind(XTYPES[sl.typ]);
   if (rid === 'vox') return 'uni';
   if (rid === 'ply') return PLYK.has(PTYPES[sl.typ]) ? 'ply' : null;
@@ -105,7 +107,7 @@ function model() {
      edited channel — so only while this IS the edited channel */
   const pm = PRSI();
   if (pm >= 0) {
-    out.prst = { key: 'p', mi: pm, si: -1, rid: 'prs', kind: 'cp', pi, prst: true, on: onRack(pm), foc: S.curParam | 0, dials: [] };
+    out.prst = { key: 'p', mi: pm, si: -1, rid: 'prs', kind: 'cp', title: 'sound', pi, prst: true, on: onRack(pm), foc: S.curParam | 0, dials: [] };
     if (ed) out.prst.dials = (safe(() => instFields(), []) || []).map(fd => {
       if (fd.spec) { const v = safe(() => fd.spec.get ? fd.spec.get(pre.vox) : pre.vox[fd.spec.key], 0); return dOf(fd.spec, v, { lbl: fd.k }); }
       return { lbl: fd.k, txt: String(safe(() => fd.v(), '')), n: null, info: INFO.has(fd.k) };
@@ -191,7 +193,7 @@ function ctlHtml(c, d, k) {
   if (K === 'info') return `<div class="ss-c info" id="${id('d')}"><span class="ss-v" id="${id('v')}"></span></div>`;
   if (K === 'seg') return `<div class="ss-c seg" id="${id('d')}">${lab}<div class="ss-segs">${optsOf(d.sp).map(x => `<button data-o="${x.k}" id="${id('o')}_${x.k}">${esc(x.o)}</button>`).join('')}</div></div>`;
   if (K === 'step') return `<div class="ss-c step" id="${id('d')}">${lab}<div class="ss-stp"><button data-b="-1">−</button><span class="ss-v" id="${id('v')}"></span><button data-b="1">+</button></div></div>`;
-  return `<div class="ss-c ${K}" id="${id('d')}">${lab}<button class="ss-pill"><span class="ss-v" id="${id('v')}"></span>${K === 'menu' ? '<i>▾</i>' : ''}</button></div>`;
+  return `<div class="ss-c ${K}" id="${id('d')}">${lab}<button type="button" class="ss-pill"><span class="ss-v" id="${id('v')}"></span>${K === 'menu' ? '<i>▾</i>' : ''}</button></div>`;
 }
 
 /* ---- moving the engine's cursor to a card: the click's first job ---- */
@@ -273,42 +275,34 @@ function removeCard(c) { goCard(c); removeSlotHere(); }
    their picture. Values are written on change; the arcs and pictures are
    on the canvas, eased toward the value every frame ---- */
 let sig = '', V = null, CARDS = [], lastOn = '';
-/* picOnly: VOICE beside PRST in the Sound panel — PRST already carries the
-   voice fields, so there it is the unison picture alone */
-/* ---- ONE PARAM AT A TIME (Gad, 2026-12-14: "make the visual bigger and
-   put only one param at a time with LR nav between the params … type dest
-   and route might be better to be on top of the slot card"). A rack card is:
-     its HEAD    every choice (type, wave, dest, src, mode…) and the route,
-                 as small pills on top — they say what the slot IS
-     its PICTURE big; a card with none draws the shown param as a big dial
-     its PARAM   one amount, ‹ › walking the rest, dots for where you are.
-   The lit card shows the param the engine's cursor is on; every other card
-   keeps the one it last showed. ---- */
 const HEADLBL = new Set(['route', 'dest', 'src', 'type']);
 const isHead = d => d.kind === 'tog' || d.kind === 'seg' || d.kind === 'menu' || d.kind === 'info' || HEADLBL.has(d.lbl);
 const coreOf = c => c.dials.map((d, i) => isHead(d) ? -1 : i).filter(i => i >= 0);
-const SHOW = new Map();                  // card key → the param it shows
-const oneOf = c => !c.prst && !c.pads && !c.closed;
-function cardHtml(c, picOnly) {
-  c.dials.forEach(d => { d.kind = ctlKind(d); });
-  c.ek = c.slot ? edKind(c.rid, c.slot) : null;
-  const hd = `<div class="sc-h"><span class="sc-t" id="${ID(c, 't')}"></span>${c.rm ? `<button class="sc-x" title="remove this slot (undo brings it back)">×</button>` : ''}</div>`;
-  if (picOnly && c.ek) return `<div class="sc pic-only" id="${ID(c, 'c')}">${hd}<i class="sc-pic" id="${ID(c, 'p')}"></i></div>`;
-  if (oneOf(c) && c.dials.length) {
-    const core = coreOf(c), head = c.dials.map((d, k) => isHead(d) ? ctlHtml(c, d, k) : '').join('');
-    return `<div class="sc one${c.ek ? '' : ' nopic'}${c.wide ? ' wide' : ''}" id="${ID(c, 'c')}">${hd}`
-      + (head ? `<div class="sc-hd">${head}</div>` : '')
-      + (c.ek ? `<i class="sc-pic" id="${ID(c, 'p')}"></i>` : '')
-      + (core.length ? `<div class="sc-q"><button class="sc-nav" data-n="-1" title="previous param">‹</button><div class="sc-qb" id="${ID(c, 'q')}"></div><button class="sc-nav" data-n="1" title="next param">›</button></div>`
-        + `<div class="sc-dots" id="${ID(c, 'dots')}">${core.map(k => `<i data-k="${k}"></i>`).join('')}</div>` : '')
-      + `</div>`;
-  }
-  const ctl = c.dials.map((d, k) => d.kind === 'dial' ? '' : ctlHtml(c, d, k)).join('') + c.dials.map((d, k) => d.kind === 'dial' ? ctlHtml(c, d, k) : '').join('');
-  const body = c.pads ? `<div class="ss-pads">${c.pads.map(x => `<button data-pad="${x.i}"><b>${x.nn}</b>${x.name && x.name.toUpperCase() !== x.nn.toUpperCase() ? `<span>${esc(x.name)}</span>` : ''}</button>`).join('')}</div>`
+/* the one number a tile carries, and its drag turns */
+const MAINLBL = ['level', 'freq', 'amt', 'mix', 'chance'];
+const mainOf = c => {
+  if (c.rid === 'vox') { const i = c.dials.findIndex(d => d.lbl === 'uni'); if (i >= 0) return i; }
+  if (c.prst) return c.dials.findIndex(d => d.lbl === 'prst');
+  for (const l of MAINLBL) { const i = c.dials.findIndex(d => d.lbl === l); if (i >= 0) return i; }
+  const k = coreOf(c); return k.length ? k[0] : -1;
+};
+let LENS = '', L = null;                 // the card key in the lens, and its card
+function prep(c) { c.dials.forEach(d => { d.kind = ctlKind(d); }); c.ek = c.slot ? edKind(c.rid, c.slot) : null; }
+const X = c => c.rm ? `<button type="button" class="sc-x" title="remove this slot (undo brings it back)">×</button>` : '';
+function tileHtml(c) {
+  return `<div class="tl" id="${ID(c, 'c')}"><i class="tl-p${c.ek ? '' : ' none'}" id="${ID(c, 'm')}"></i><div class="tl-h"><span class="sc-t" id="${ID(c, 't')}"></span><span class="tl-v" id="${ID(c, 'mv')}"></span></div>${X(c)}</div>`;
+}
+/* the Sound panel's PRST: every field, a word to a row, the amounts under */
+function prstHtml(c) {
+  const all = K => c.dials.map((d, k) => (d.kind === 'dial') === K ? ctlHtml(c, d, k) : '').join('');
+  return `<div class="sc" id="${ID(c, 'c')}"><div class="sc-ctl">${all(false)}${all(true)}</div></div>`;
+}
+function lensHtml(c) {
+  const body = c.pads ? `<div class="ss-pads">${c.pads.map(x => `<button type="button" data-pad="${x.i}"><b>${x.nn}</b>${x.name && x.name.toUpperCase() !== x.nn.toUpperCase() ? `<span>${esc(x.name)}</span>` : ''}</button>`).join('')}</div>`
     : c.closed ? '<div class="ss-none">↵ return opens it</div>'
-    : c.dials.length ? `<div class="sc-ctl" style="--r:${c.ek ? 2 : 3}">${ctl}</div>` : '<div class="ss-none">nothing to set</div>';
-  return `<div class="sc${c.wide ? ' wide' : ''}" id="${ID(c, 'c')}">${hd}`
-    + (c.ek ? `<i class="sc-pic" id="${ID(c, 'p')}"></i>` : '') + body + `</div>`;
+    : c.dials.length ? `<div class="lz-d">${c.dials.map((d, k) => isHead(d) ? '' : ctlHtml(c, d, k)).join('')}</div>` : '<div class="ss-none">nothing to set</div>';
+  return `${c.ek ? `<i class="sc-pic" id="${ID(c, 'p')}"></i>` : ''}<div class="lz-r"><div class="lz-h"><b id="ss-lz-t"></b>`
+    + c.dials.map((d, k) => isHead(d) ? ctlHtml(c, d, k) : '').join('') + (c.rm ? '<button type="button" class="lz-x">remove</button>' : '') + `</div>${body}</div>`;
 }
 /* one control's gestures — the same for a pill on top, the shown param, or
    a control in a full card */
@@ -335,78 +329,59 @@ function wireCell(c, i, cel) {
   }
   return cell;
 }
-/* put param k in the card's one slot (rebuilds only that box) */
-function showParam(c, k) {
-  const box = $(ID(c, 'q')); if (!box) return;
-  if (c.shown === k && box.firstChild) return;
-  c.shown = k; SHOW.set(c.key, k);
-  const d = c.dials[k]; if (!d) { box.innerHTML = ''; return; }
-  d.kind = ctlKind(d);
-  box.innerHTML = ctlHtml(c, d, k);
-  c.cells = c.cells || [];
-  c.cells.forEach((x, j) => { if (x && coreOf(c).includes(j)) c.cells[j] = null; });
-  const cel = $(ID(c, 'd' + k)); if (cel) c.cells[k] = wireCell(c, k, cel);
-  ST.moved();
-}
-function wireCard(c) {
+const wireCells = c => c.dials.map((d, i) => { const cel = $(ID(c, 'd' + i)); return cel ? wireCell(c, i, cel) : null; });
+function wireTile(c) {
   const el = $(ID(c, 'c')); if (!el) return;
-  c.el = el; c.base = el.className;
+  c.el = el;
   const x = el.querySelector('.sc-x');
-  if (x) x.addEventListener('click', e => { e.stopPropagation(); removeCard(c); });
-  /* a click on the card's own face (not a control) goes there */
-  el.addEventListener('click', e => { if (e.target.closest('.ss-c,.ss-d,.sc-x,.sc-pic,[data-pad],.sc-nav,.sc-dots')) return; goCard(c); });
-  const pp = el.querySelector('.ss-pads');
-  if (pp) pp.addEventListener('click', e => { const b = e.target.closest('[data-pad]'); if (!b) return; e.stopPropagation(); pickPad(+b.dataset.pad); });
-  c.cells = c.dials.map((d, i) => { const cel = $(ID(c, 'd' + i)); return cel ? wireCell(c, i, cel) : null; });
-  if (el.classList.contains('one')) {
-    const core = coreOf(c);
-    /* ‹ › walk the amounts, and move the ENGINE's cursor there too, so the
-       arrows and the mouse are always on the same param */
-    el.querySelectorAll('.sc-nav').forEach(b => b.addEventListener('click', e => {
-      e.stopPropagation();
-      const cur = core.indexOf(c.shown), nx = core[(Math.max(0, cur) + +b.dataset.n + core.length) % core.length];
-      SHOW.set(c.key, nx); focusP(c, nx); showParam(c, nx);
-    }));
-    const dots = $(ID(c, 'dots'));
-    if (dots) dots.addEventListener('click', e => { const t = e.target.closest('[data-k]'); if (!t) return; e.stopPropagation(); const k = +t.dataset.k; SHOW.set(c.key, k); focusP(c, k); showParam(c, k); });
-    c.shown = -1;
-    const k0 = SHOW.has(c.key) && core.includes(SHOW.get(c.key)) ? SHOW.get(c.key) : core[0];
-    if (k0 != null) showParam(c, k0);
-  }
+  if (x) { x.addEventListener('pointerdown', e => e.stopPropagation()); x.addEventListener('click', e => { e.stopPropagation(); removeCard(c); }); }
+  if (c.side) { el.addEventListener('click', e => { if (!e.target.closest('.ss-c,.ss-d')) goCard(c); }); c.cells = wireCells(c); return; }
+  /* a press goes to the slot and leaves its param cursor alone; only a DRAG
+     takes the tile's own number. The wheel is the row's: it scrolls. */
+  el.addEventListener('click', () => goCard(c));
+  if (!c.pads && !c.closed && !c.prst) ST.dial(el, { wheel: false, down: () => goCard(c), step: (d, e) => { const m = mainOf(c); if (m >= 0) { focusP(c, m); mouseBump(d, e.shiftKey, e.altKey); } } });
+}
+/* put a card in the lens: the one place the editor is built */
+function showLens(c) {
+  closeMenu();
+  if (L && L !== c) { L.cells = []; L.R = []; L.PB = null; L.H = []; }
+  L = c; LENS = c ? c.key : '';
+  if (!c) { lensEl.innerHTML = ''; return; }
+  lensEl.innerHTML = lensHtml(c);
+  ST.forget('ss-');
+  c.cells = wireCells(c);
   const pic = $(ID(c, 'p')); if (pic) editor(pic, c);
+  const x = lensEl.querySelector('.lz-x'); if (x) x.addEventListener('click', () => removeCard(c));
+  const pp = lensEl.querySelector('.ss-pads');
+  if (pp) pp.addEventListener('click', e => { const b = e.target.closest('[data-pad]'); if (b) pickPad(+b.dataset.pad); });
+  ST.moved();
 }
 function build(v) {
   closeMenu();
   const sl = cellsEl.scrollLeft;
-  /* PRST and VOICE live in the left column's Sound panel; the side columns
-     are hidden on a narrow screen, and then both ride in the strip, so
-     neither is ever out of reach */
+  /* PRST lives in the left column's Sound panel; the side columns are hidden
+     on a narrow screen, and then it is the chain's first tile */
   const ph = $('sp-prst-b'), side = !!(ph && ph.offsetParent);
-  const vg = v.groups.find(g => g.key === 'vox');
-  const shown = v.groups.map((g, gi) => ({ g, gi })).filter(x => !(side && x.g === vg));
-  const pg = v.prst && !side ? `<div class="sg${v.prst.on ? ' on' : ''}" id="ss-gp">${v.editing ? cardHtml(v.prst) : '<div class="sc wait"><div class="ss-none">—</div></div>'}</div>` : '';
-  cellsEl.innerHTML = pg + shown.map(({ g, gi }) => `<div class="sg${g.on ? ' on' : ''}" id="ss-g${gi}">`
-    + g.cards.map(c => cardHtml(c)).join('')
-    + (g.wait ? '<div class="sc wait"><div class="ss-none">pick a pad first</div></div>' : '')
-    + (!g.cards.length && g.add ? `<button class="sc sg-add" data-g="${gi}">+ ${esc(g.name.toLowerCase())}</button>` : '')
-    + (!g.cards.length && !g.add && !g.wait ? '<div class="sc wait"><div class="ss-none">—</div></div>' : '')
-    + `</div>`).join('');
-  /* the bar above: every rack by name, a click goes there, its + adds a slot */
-  $('ss-racks').innerHTML = (pg ? `<span class="ss-rk" data-j="p" id="ss-rkp"><i>1</i>PRST</span>` : '')
-    + shown.map(({ g, gi }) => `<span class="ss-rk" data-j="${gi}" id="ss-rk${gi}">${g.k ? '<i>' + g.k + '</i>' : ''}${esc(g.name)}${g.add ? `<button class="ss-rk-add" data-g="${gi}" title="add a ${esc(g.name.toLowerCase())} slot">+</button>` : ''}</span>`).join('');
-  if (ph) ph.innerHTML = !side ? '' : v.prst ? (v.editing ? cardHtml(v.prst) + (vg && vg.cards[0] ? cardHtml(vg.cards[0], true) : '') : '<div class="ss-none">↵ return opens this channel</div>') : '';
-  CARDS = allCards(v);
-  CARDS.forEach(c => { c.side = side && (c.prst || c.rid === 'vox'); });
-  CARDS.forEach(wireCard);
+  CARDS = allCards(v); CARDS.forEach(prep);
+  CARDS.forEach(c => { c.side = side && !!c.prst; });
+  const head = (j, k, name, add) => `<div class="ss-rk" data-j="${j}" id="ss-rk${j}">${k ? '<i>' + k + '</i>' : ''}${esc(name)}${add ? `<button type="button" class="ss-rk-add" data-g="${j}" title="add a ${esc(name.toLowerCase())} slot">+</button>` : ''}</div>`;
+  cellsEl.innerHTML = (v.prst && !side ? `<div class="sg" id="ss-gp">${head('p', 1, 'PRST', false)}<div class="sg-t">${tileHtml(v.prst)}</div></div>` : '')
+    + v.groups.map((g, gi) => `<div class="sg" id="ss-g${gi}">${head(gi, g.k, g.name, g.add)}<div class="sg-t">`
+      + g.cards.map(c => tileHtml(c)).join('')
+      + (!g.cards.length ? (g.add ? `<button type="button" class="tl sg-add" data-g="${gi}">+</button>` : `<div class="tl wait">${g.wait ? 'pick a pad' : '—'}</div>`) : '')
+      + `</div></div>`).join('');
+  /* a long chain gets narrower tiles before it starts to scroll */
+  cellsEl.className = 'ss-cells'; if (cellsEl.scrollWidth > cellsEl.clientWidth) cellsEl.className = 'ss-cells tight';
+  if (ph) ph.innerHTML = !side || !v.prst ? '' : v.editing ? prstHtml(v.prst) : '<div class="ss-none">↵ return opens this channel</div>';
+  CARDS.forEach(wireTile);
   document.querySelectorAll('.ss-rk-add,.sg-add').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); addTo(V.groups[+b.dataset.g]); }));
-  $('ss-racks').querySelectorAll('.ss-rk').forEach(r => r.addEventListener('click', () => {
-    const j = r.dataset.j, el = j === 'p' ? $('ss-gp') : $('ss-g' + j);
-    if (el) cellsEl.scrollTo({ left: el.offsetLeft - 12, behavior: 'smooth' });
-    const g = j === 'p' ? null : V.groups[+j], c = j === 'p' ? V.prst : g && g.cards[0];
+  cellsEl.querySelectorAll('.ss-rk').forEach(r => r.addEventListener('click', () => {
+    const j = r.dataset.j, g = j === 'p' ? null : V.groups[+j], c = j === 'p' ? V.prst : g && g.cards[0];
     if (c && !c.pads) goCard(fresh(c)); else if (g && g.mi >= 0) { ST.enter(); mouseFocus('mod', g.mi); }
   }));
   cellsEl.scrollLeft = sl;
-  lastOn = '';            // a rebuild may have moved the lit card: bring it back into view
+  lastOn = '';            // a rebuild may have moved the lit tile: bring it back into view
+  L = null;               // its card is gone; the text tick puts the right one back
   ST.moved();
 }
 /* the strip scrolls sideways: a trackpad swipe, ⇧wheel, or the plain wheel
@@ -460,7 +435,7 @@ function editor(el, c) {
 ST.texts.push(() => {
   const v = model(); V = v;
   const cs = allCards(v);
-  cs.forEach(c => { c.dials.forEach(d => { d.kind = ctlKind(d); }); c.ek = c.slot ? edKind(c.rid, c.slot) : null; });
+  cs.forEach(prep);
   const s = (v.master ? 'M' : v.pi + ':' + v.editing) + '|' + v.groups.map(g => g.key + (g.add ? '+' : '') + (g.wait ? 'w' : '') + ':' + g.cards.map(c => c.key + '/' + c.ek + '/' + (c.pads ? 'P' : '') + (c.closed ? 'C' : '') + (c.rm ? 'x' : '') + c.dials.map(d => d.lbl + d.kind).join(',')).join(';')).join('|')
     + '|' + (v.prst ? v.prst.dials.map(d => d.lbl + d.kind).join(',') + v.editing : '') + '|' + (() => { const e = $('sp-prst-b'); return !!(e && e.offsetParent); })();
   if (s !== sig) { sig = s; ST.forget('ss-'); build(v); }
@@ -468,25 +443,27 @@ ST.texts.push(() => {
     /* same shape: carry the fresh values into the wired cards */
     CARDS.forEach((c, i) => { const n = cs[i]; if (!n) return; c.dials = n.dials; c.slot = n.slot; c.on = n.on; c.foc = n.foc; c.title = n.title; c.off = n.off; });
   }
-  {
-    for (const c of CARDS) if (c.el && c.el.classList.contains('one') && c.on && coreOf(c).includes(c.foc) && c.foc !== c.shown) showParam(c, c.foc);
-  }
+  /* what the lens holds: the lit slot; when nothing in the chain is lit, the
+     slot it already held (so flicking through channels compares like with
+     like), else the first one */
+  const onC = CARDS.find(c => c.on), inChain = CARDS.filter(c => !c.side);
+  const want = onC && !onC.side ? onC : inChain.find(c => c.key === LENS) || inChain[0] || null;
+  if (want !== L) showLens(want);
   put($('ss-key'), v.master ? '0' : String(v.pi));
   host.style.setProperty('--hue', v.hue);
   const ph = $('sp-prst-b'); if (ph) ph.style.setProperty('--hue', v.hue);
   put($('ss-title'), v.title);
-  put($('ss-sub'), v.sub);
-  const onC = CARDS.find(c => c.on);
-  const fd = onC && onC.dials[onC.foc];
-  put($('ss-hl'), !v.editing ? 'not open' : fd ? (v.live ? 'in your hands · ' : 'next · ') + fd.lbl : '');
-  put($('ss-hv'), !v.editing ? '↵ return' : fd ? fd.txt : '');
+  put($('ss-sub'), v.editing ? v.sub : '↵ return opens it');
+  put($('ss-lz-t'), L ? L.title || '' : '');
   put(host, (v.live ? 'live' : '') + (v.editing ? '' : ' closed'), 'class');
   if (v.prst) put($('ss-rkp'), 'ss-rk' + (v.prst.on ? ' on' : ''), 'class');
-  v.groups.forEach((g, gi) => { put($('ss-g' + gi), 'sg' + (g.on ? ' on' : ''), 'class'); put($('ss-rk' + gi), 'ss-rk' + (g.on ? ' on' : ''), 'class'); });
+  v.groups.forEach((g, gi) => { /* past a slot's last param the arrows stop on the engine's '+' (↑ opens
+       a new slot there): light the rack's own + so the cursor is never nowhere */
+    const plus = g.add && g.cards.some(c => c.on && c.dials.length && c.foc >= c.dials.length);
+    put($('ss-rk' + gi), 'ss-rk' + (g.on ? ' on' : '') + (plus ? ' plus' : ''), 'class'); });
   for (const c of CARDS) {
-    put($(ID(c, 'c')), (c.base || 'sc') + (c.on ? ' on' : '') + (c.off ? ' off' : '') + (c.prst ? ' prst' : ''), 'class');
-    const dots = c.el && c.el.classList.contains('one') && $(ID(c, 'dots'));
-    if (dots) for (const t of dots.children) put(t, +t.dataset.k === c.shown ? (c.on && c.foc === c.shown && v.live ? 'on live' : 'on') : '', 'class');
+    put($(ID(c, 'c')), (c.side ? 'sc prst' : 'tl') + (c.on ? ' on' : '') + (c.off ? ' off' : '') + (c === L ? ' lens' : ''), 'class');
+    if (!c.side) { const m = c.dials[mainOf(c)]; put($(ID(c, 'mv')), m ? m.txt : ''); }
     put($(ID(c, 't')), c.title || '');
     c.dials.forEach((d, i) => {
       const vEl = $(ID(c, 'v' + i)); if (vEl) put(vEl, d.txt);
@@ -511,14 +488,15 @@ ST.stripView = () => model();
 ST.stripCards = () => CARDS;
 
 /* ---- measure: arcs and pictures, and the box each is clipped to ---- */
-let CLIP = null, PCLIP = null, SC = null, pkHold = 0;
+let CLIP = null, PCLIP = null, LCLIP = null, SC = null, pkHold = 0;
 ST.measures.push(r => {
   const sc = $('sp-chs-b'); SC = sc ? r(sc) : null;
-  CLIP = r(cellsEl);
+  CLIP = r(cellsEl); LCLIP = r(lensEl);
   const ph = $('sp-prst-b'); PCLIP = ph ? r(ph) : null;
   for (const c of CARDS) {
     c.R = (c.cells || []).map(cell => cell && cell.arc ? r(cell.arc) : null);
-    const p = $(ID(c, 'p')); c.PB = p ? r(p) : null;
+    const p = c === L && $(ID(c, 'p')); c.PB = p ? r(p) : null;
+    const m = c.ek && !c.side && $(ID(c, 'm')); c.MB = m ? r(m) : null;
   }
 });
 
@@ -526,16 +504,18 @@ ST.measures.push(r => {
 const A0 = Math.PI * 0.75, SW = Math.PI * 1.5;
 const inset = (B, p) => ({ x: B.x + p, y: B.y + p, w: B.w - p * 2, h: B.h - p * 2 });
 const dialNum = (c, lbl, d) => { const x = c.dials.find(q => q.lbl === lbl); const n = x && parseFloat(String(x.txt).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : d; };
-function drawEditor(g, B, c) {
+/* mini: the same picture on a tile — no handles, no analyser behind it */
+function drawEditor(g, B, c, mini) {
   const Dw = ST.draw, sl = c.slot, hue = V.hue, an = bus(c.pi), EK = c.ek;
   if (!Dw || !sl) return;
-  const H0 = []; c.H = H0;
+  const H0 = []; if (!mini) c.H = H0;
   const H = (id, x, y, x_, y_, xpx, ypx, w_) => { const h = { id, x, y, x_, y_, xpx, ypx, w_ }; H0.push(h); return h; };
   const dot = h => { const on = (grab && grab.c === c && grab.h.id === h.id) || hoverH === c.key + h.id; g.fillStyle = on ? '#FFFFFF' : '#0A0D11'; g.strokeStyle = on ? '#FFFFFF' : hue; g.lineWidth = 2; g.beginPath(); g.arc(h.x, h.y, on ? 6 : 4.5, 0, 6.2832); g.fill(); g.stroke(); };
-  g.save(); g.beginPath(); g.rect(B.x, B.y, B.w, B.h); g.clip();
+  const m = mini ? 0 : 8;        // the lens's picture is inset by 9: room for a handle on its edge
+  g.save(); g.beginPath(); g.rect(B.x - m, B.y - m, B.w + m * 2, B.h + m * 2); g.clip();
   if (EK === 'flt') {
-    Dw.grid(g, B);
-    if (c.on) Dw.spectrum(g, B, an, '#8A90A0', 0.35);
+    if (!mini) Dw.grid(g, B);
+    if (c.on && !mini) Dw.spectrum(g, B, an, '#8A90A0', 0.35);
     const two = Math.round(sl.pol || 0) === 1;
     Dw.curve(g, B, Dw.response(FTW(sl), sl.frq || 1000, sl.q ?? 1, sl.gn || 0, two), hue, true);
     const x = Dw.freqX(B, sl.frq || 1000), shelf = /peaking|shelf/.test(FTW(sl));
@@ -586,17 +566,26 @@ function drawEditor(g, B, c) {
     const p = Dw.sweep(g, B, hz, dep, hue, AC.currentTime, t === 'trm');
     H('w', p.x, p.y, 'rate', t === 'fla' ? 'fdbk' : 'depth', 5, 3);
   } else if (EK === 'gate') {
-    const h = ring(c, an ? peakAmp(an) / 0.5 : 0);
+    const h = ring(c, an ? peakAmp(an) / 0.5 : 0, mini);
     const p = Dw.history(g, B, h.buf, h.at, hue, (sl.p1 ?? 0.3) * 0.25 / 0.5, '#2A2F3A');
     if (p) H('g', p.x, p.y, null, 'thresh', 0, 3);
   } else if (EK === 'duck') {
     const fch = Math.round(dialNum(c, 'follow', 1)), fan = bus(fch), amt = sl.p2 ?? 0.5;
-    const lv = fan ? Math.min(1, peakAmp(fan) * 2) : 0, h = ring(c, lv);
+    const lv = fan ? Math.min(1, peakAmp(fan) * 2) : 0, h = ring(c, lv, mini);
     Dw.history(g, B, h.buf, h.at, '#3A404D');
     g.strokeStyle = hue; g.lineWidth = 2; g.beginPath();
     for (let i = 0; i < h.buf.length; i++) { const v = h.buf[(h.at + i) % h.buf.length], gn = 1 - amt * v, x = B.x + i / (h.buf.length - 1) * B.w, y = B.y + 3 + (1 - gn) * (B.h - 6); i ? g.lineTo(x, y) : g.moveTo(x, y); }
     g.stroke();
     const k = H('k', B.x + B.w - 10, B.y + 3 + amt * (B.h - 6), 'rel', 'amt', 5, 3); k.yinv = true;
+  } else if (EK === 'amt') {
+    /* a source with no shape of its own (key, velocity, wheel…): what it does
+       to the target, low to high */
+    const i = c.dials.findIndex(d => d.lbl === 'amt'), n = i < 0 || c.dials[i].n == null ? 0.5 : c.dials[i].n, v = c.dials[i] && c.dials[i].bi ? n * 2 - 1 : n;
+    const y0 = B.y + B.h / 2, y1 = y0 - v * (B.h / 2 - 6);
+    g.strokeStyle = '#232833'; g.lineWidth = 1; g.beginPath(); g.moveTo(B.x, y0); g.lineTo(B.x + B.w, y0); g.stroke();
+    g.fillStyle = hue + '22'; g.beginPath(); g.moveTo(B.x, y0); g.lineTo(B.x + B.w - 8, y1); g.lineTo(B.x + B.w - 8, y0); g.fill();
+    g.strokeStyle = hue; g.lineWidth = 2; g.beginPath(); g.moveTo(B.x, y0); g.lineTo(B.x + B.w - 8, y1); g.stroke();
+    H('v', B.x + B.w - 8, y1, null, 'amt', 0, 3);
   } else if (EK === 'uni') {
     const p = Dw.unison(g, B, sl.uni, sl.sprd || 0, sl.wide ?? 0.5, hue);
     H('u', p.x, p.y, 'wide', 'sprd', 4, 4, 'uni');
@@ -604,11 +593,11 @@ function drawEditor(g, B, c) {
     const pt = PTYPES[sl.typ], p = Dw.play(g, B, pt, sl, hue, plyX()), hd = PLYH[pt];
     if (p && hd) { const h = H('y', p.x, p.y, hd[0], hd[1], hd[2], hd[3], hd[4]); h.xinv = !!hd[5]; h.yinv = !!hd[6]; }
   } else if (EK === 'osc') {
-    if (c.on) Dw.trace(g, B, an, '#8A90A066', 3);
+    if (c.on && !mini) Dw.trace(g, B, an, '#8A90A066', 3);
     Dw.wave(g, B, WAVES[sl.wav | 0], sl.amt, hue, 2);
-    H('o', B.x + B.w * 0.25, B.y + B.h / 2 - B.h / 2 * 0.9 * Math.max(0.06, Math.min(1, sl.amt)), null, 'level', 0, 3);
+    H('o', B.x + B.w * 0.125, B.y + B.h / 2 - B.h / 2 * 0.9 * Math.max(0.06, Math.min(1, sl.amt)), null, 'level', 0, 3);
   }
-  for (const h of H0) dot(h);
+  if (!mini) for (const h of H0) dot(h);
   g.restore();
 }
 const ampBuf = new WeakMap();
@@ -618,14 +607,14 @@ function peakAmp(an) {
   return p;
 }
 /* a rolling level history for the gate and the ducker, one sample a frame, per card */
-function ring(c, v) { const R = c.ring || (c.ring = { buf: new Float32Array(120), at: 0 }); R.buf[R.at] = Math.min(1, v); R.at = (R.at + 1) % R.buf.length; return R; }
+function ring(c, v, mini) { const R = c.ring || (c.ring = { buf: new Float32Array(120), at: 0 }); if (mini && c === L) return R; /* the lens already wrote this frame's */ R.buf[R.at] = Math.min(1, v); R.at = (R.at + 1) % R.buf.length; return R; }
 function peakDb(an) { const p = peakAmp(an); return p > 0 ? 20 * Math.log10(p) : null; }
 const clipTo = (g, B) => { g.save(); g.beginPath(); g.rect(B.x, B.y, B.w, B.h); g.clip(); };
 ST.draws.push(g => {
   if (!V) return;
   const hue = V.hue;
   for (const c of CARDS) {
-    const box = c.side ? PCLIP : CLIP; if (!box) continue;
+    const box = c.side ? PCLIP : LCLIP; if (!box) continue;
     clipTo(g, box);
     (c.cells || []).forEach((cell, i) => {
       const B = c.R && c.R[i], d = c.dials[i];
@@ -634,7 +623,7 @@ ST.draws.push(g => {
       cell.cur += (d.n - cell.cur) * 0.35;
       if (Math.abs(d.n - cell.cur) < 0.001) cell.cur = d.n;
       const foc = c.on && i === c.foc, lv = foc && V.live;
-      const cx = B.x + B.w / 2, cy = B.y + B.h / 2, rad = Math.min(B.w, B.h) / 2 - 3;
+      const cx = B.x + B.w / 2, cy = B.y + B.h / 2, rad = Math.min(B.w, B.h) / 2 - 4;
       if (rad < 3) return;
       g.lineCap = 'round'; g.lineWidth = lv ? 4 : 3;
       g.strokeStyle = '#1A1E27';
@@ -648,8 +637,9 @@ ST.draws.push(g => {
       g.beginPath(); g.arc(cx + Math.cos(to) * rad, cy + Math.sin(to) * rad, lv ? 3 : 2, 0, 6.2832); g.fill();
     });
     g.lineCap = 'butt';
-    if (c.PB && c.ek && c.PB.w > 20 && c.PB.x + c.PB.w > box.x && c.PB.x < box.x + box.w) drawEditor(g, c.PB, c);
+    if (c.PB && c.ek && c.PB.w > 20 && c.PB.x + c.PB.w > box.x && c.PB.x < box.x + box.w) drawEditor(g, inset(c.PB, 9), c);
     g.restore();
+    if (c.MB && CLIP && c.MB.x + c.MB.w > CLIP.x && c.MB.x < CLIP.x + CLIP.w) { clipTo(g, CLIP); if (c !== L) g.globalAlpha = c.off ? 0.3 : 0.6; drawEditor(g, c.MB, c, true); g.restore(); }
   }
   /* the channel, live, at the top of the right column: its trace over its
      spectrum, after its FX — the master's when the master is open */

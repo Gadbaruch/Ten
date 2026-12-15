@@ -38,6 +38,59 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## THE CHAIN AND THE LENS (2026-12-15, branch `studio-redesign`)
+
+Gad: "im still not happy with the placement of the strip and the slots are too
+buzy, especially on their top parts", and "do more design and ux improvements
+on your own". This REPLACES the cards and the one-param ‹ › below. `web-daw`
+(6ea47fb) still has those, untouched, if he prefers them.
+
+**Why it stays horizontal.** In the engine ←→ walks params and spills into the
+next slot, ⇧←→ walks every slot as one list, ↑↓ turns. The sound IS one
+horizontal line; an inspector down the side would fight the hands.
+
+- **Chain:** one line of same-size tiles (picture, name, one number), every
+  active slot. A drag on a tile turns that number (`mainOf`: level, freq, amt,
+  mix…). × on hover. The wheel scrolls the row, never a value. A long chain
+  narrows its tiles (`.tight`) before it scrolls.
+- **Lens:** ONE editor, fixed place and size, for the lit slot. Choices are a
+  line of words (wave, dest, route…), boxes only on hover; amounts are a row
+  of dials. `showLens` builds it; only the lens's card has `cells`.
+- **Columns whole top to bottom:** left = Sound + Presets, middle = channels /
+  sound / keyboard, right = Channel, Clips, Scenes, Master. A stem joins the
+  chosen channel to its sound.
+- **Sound panel:** a word to a row, name left, value right. This is the fix for
+  "poly mono legato" running into FM ENG. VOICE moved from there into the chain.
+- key→ / vel→ mods have a picture now (`amt`: what low → high does).
+- The engine's '+' stop after a slot's last param was never shown: the rack's
+  + lights there now. ↑ on it opens a slot.
+- Top bar ≤1640 drops the key and the meter, ≤1440 the rec hint: Master and
+  Settings were off the edge at 1280.
+
+Measured (3032): strip sweep, every type — kit 690 ok / 0 wrong, proc 155 / 0,
+ch 1 475 / 0, ch 5 at 1280 543 / 0, master 23 / 0, ui 29 / 0 at both widths.
+Audio 663 ok, 4 wrong: the same four engine quirks as before. Walking all of
+ch 5's slots: 1 lens position, 1 tile layout. Tile drag on LP 2672 → 8299 Hz,
+one undo point. Transport running, ch 5's 10 slots:
+median frame 8.3 ms, max 9.4 ms over 736 frames. NOT played by hand.
+
+QA, most likely wrong first:
+1. Play something, transport running, channel with many mods: does it stay
+   smooth on HIS machine? Every tile draws its own picture now.
+2. Drag up on a tile without opening it: its number moves, nothing else.
+3. ←→ from OSC through to FX: the light goes along the choices, then the
+   dials; the lens never moves. *The order on screen is choices first, so a
+   param like osc `trig` (last in the engine) jumps back up to the words.*
+4. At the end of a slot the rack's + lights; ↑ opens a new slot.
+5. Sound panel: voices readable, nothing overlaps.
+6. Is an amount you use a lot ever off-screen in a long chain?
+
+**Proposed, not built (his call):** (1) Play / Shape — on the desk the lens
+folds and the grid doubles, return opens it; (2) live modulation on the dials,
+and hovering a mod lights what it moves; (3) the drawn keyboard shrinks to a
+hint line once you know it; (4) presets you can hear and star. NOT macros: on
+ice, his words.
+
 ## ONE PARAM AT A TIME on every rack card (2026-12-14, third pass)
 
 Gad: "make the visual bigger and put only one param at a time with LR nav

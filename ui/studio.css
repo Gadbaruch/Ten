@@ -5,7 +5,7 @@
    changes every frame is the thing that costs the frame rate. */
 :root{
   --void:#07080B; --surf:#0B0D11; --raised:#181B22; --hair:#151820; --hair2:#2A2F3A;
-  --ink:#E8EAF0; --ink2:#C3C8D4; --mute:#8A90A0; --faint:#5E6575;
+  --ink:#E8EAF0; --ink2:#C3C8D4; --mute:#8A90A0; --faint:#7A8294;
   --sig:#8CF0D2; --rec:#FF5A50; --rec2:#FF8A80; --dice:#A88BFF;
   --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
   --sans:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;
@@ -45,16 +45,20 @@ body.studio #screen{display:none}
 
 /* the regions still to come — each says which step of NEXT.md fills it */
 .st-slot{border-radius:16px;background:var(--surf);border:1px dashed #1C2029;display:flex;align-items:center;justify-content:center;color:#3A404D;font-size:12px;letter-spacing:.1em;min-width:0;min-height:0}
-/* the grid on top with its wings, the strip under it full width, the
-   keyboard under that with its own two corners */
-#st-body{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;grid-template-rows:minmax(0,1fr) clamp(244px,27vh,268px) min(330px,35vh);
-  grid-template-areas:"tl grid tr" "strip strip strip" "bl kb br";gap:12px 20px;padding:14px 28px 16px;min-height:0;min-width:0}
-.st-wing{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0}
-#st-tl{grid-area:tl}#st-tr{grid-area:tr}#st-bl{grid-area:bl}#st-br{grid-area:br}
+/* three columns, each whole from top to bottom: what to LOAD on the left, what
+   you PLAY in the middle (channels, the chosen one's sound, the keyboard),
+   what is RUNNING on the right */
+#st-body{display:grid;grid-template-columns:clamp(224px,16vw,300px) minmax(0,1fr) clamp(224px,16vw,300px);grid-template-rows:minmax(0,1fr) clamp(236px,27vh,310px) min(330px,33vh);
+  grid-template-areas:"tl grid tr" "tl strip tr" "tl kb tr";gap:14px 20px;padding:14px 28px 16px;min-height:0;min-width:0}
+.st-wing{display:flex;flex-direction:column;gap:14px;min-height:0;min-width:0}
+#st-tl{grid-area:tl}#st-tr{grid-area:tr}
 #st-grid{grid-area:grid}#st-kb,#st-keys{grid-area:kb}
 
 /* a smaller screen keeps the instrument and folds the wings away */
 @media (max-width:1280px){#st-body{grid-template-columns:minmax(0,1fr);grid-template-areas:"grid" "strip" "kb"}.st-wing{display:none}}
+/* the top bar gives up what is only information before it pushes the page tabs off the edge */
+@media (max-width:1640px){#st-key,#st-meter{display:none}#st-top{gap:16px;padding:0 24px}}
+@media (max-width:1440px){#st-recwhat,#st-rec .sep,#st-pos{display:none}#st-rec{gap:8px}#st-top{gap:12px;padding:0 16px}}
 @media (max-width:1100px){#st-key,#st-meter,#st-pos{display:none}#st-top{gap:14px;padding:0 18px}#st-body{padding:14px 18px}}
 
 /* ---- step 2: the channel grid (ui/grid.js) ---- */
@@ -73,6 +77,9 @@ body.studio #screen{display:none}
 .sg-gn b{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sg-gn span{font-size:10px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .sg-gc.sg-sel.sg-rec .sg-gn span{color:var(--rec2);font-weight:700;letter-spacing:.06em}
+.sg-gc{position:relative}
+/* the chosen channel opens into its sound: a stem down to the strip below */
+.sg-gc.sg-sel::after{content:'';position:absolute;left:50%;bottom:-14px;width:28px;height:14px;margin-left:-14px;background:color-mix(in srgb,var(--hue) 34%,#151820);clip-path:polygon(50% 0,100% 100%,0 100%)}
 .sg-gl{flex:1;min-height:0}
 .sg-gf{flex:none;height:30px}
 
@@ -159,9 +166,8 @@ body.studio #screen{display:none}
 .st-panel{display:flex;flex-direction:column;min-height:0;min-width:0;border-radius:16px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--hair);overflow:hidden}
 #sp-pre{flex:1}
 #sp-set{flex:none;height:min(300px,34vh)}
-#sp-clip{flex:1;min-height:0}
 #sp-scn{flex:none}
-#sp-viz{flex:none;height:clamp(90px,14vh,150px)}
+#sp-viz{flex:1 1 0;min-height:90px}
 .sp-h{flex:none;display:flex;align-items:center;gap:10px;padding:12px 14px 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .sp-h b{font-weight:600;color:#C5CAD6}
 .sp-sub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-transform:none;letter-spacing:0;font:500 11px var(--mono);color:#5A6070}
@@ -315,101 +321,100 @@ body.studio #screen{display:none}
 .ss-pads button{font:500 11px var(--mono);color:var(--ink2);background:#12151B;border:0;cursor:pointer}
 .ss-pads button:hover{background:#1A1E27;color:var(--ink)}
 
-/* ---- the channel strip, as CARDS (ui/strip.js). Nothing widens or folds:
-   a card is as wide as its params, the row scrolls sideways. ---- */
-#st-strip{--hue:#8CF0D2;grid-area:strip;margin:0;display:flex;flex-direction:column;min-height:0;min-width:0;border-radius:18px;overflow:hidden;
-  background:#0A0D11;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 22%,#151820)}
-#st-strip.closed{box-shadow:inset 0 0 0 1px #151820}
-.ss-top{flex:none;display:flex;align-items:center;gap:10px;height:34px;padding:0 16px;border-bottom:1px solid #12151B;min-width:0;white-space:nowrap}
-.ss-key{flex:none;width:22px;height:22px;border-radius:6px;display:flex;align-items:center;justify-content:center;background:var(--hue);color:#07080B;font:700 12px var(--mono)}
-.ss-top>b{font-size:14px;font-weight:600}
-.ss-sub{font-size:12px;color:var(--mute)}
-.ss-hand{display:flex;align-items:baseline;gap:8px;margin-left:auto;min-width:0;overflow:hidden}
-.ss-hand span{font-size:11px;color:#5E6575}
-.ss-hand b{font:500 15px var(--mono);color:color-mix(in srgb,var(--hue) 70%,#E8EAF0)}
-#st-strip.live .ss-hand b{color:var(--hue)}
-.ss-cells{flex:1;display:flex;gap:10px;align-items:stretch;min-height:0;min-width:0;overflow-x:auto;overflow-y:hidden;padding:8px 12px 6px;scrollbar-width:thin;scrollbar-color:#232833 transparent}
-/* a rack: its name down the side, its cards, a + at the end */
-.sg{flex:none;display:flex;gap:6px;align-items:stretch;padding:4px;border-radius:14px;background:#0C0F14}
-.sg.on{background:color-mix(in srgb,var(--hue) 5%,#0C0F14)}
-/* a card: title and ×, picture, every control */
-.sc{flex:none;display:flex;flex-direction:column;gap:5px;min-width:112px;padding:6px 8px 6px;border-radius:10px;background:#0F1217;box-shadow:inset 0 0 0 1px #151820;min-height:0;cursor:pointer}
-.sc.on{background:color-mix(in srgb,var(--hue) 7%,#0F1217);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 50%,transparent)}
-.sc.off{opacity:.5}
-.sc.wait{justify-content:center;cursor:default;min-width:90px}
-.sc-h{flex:none;display:flex;align-items:center;gap:6px;height:16px}
-.sc-t{font:600 10px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:#8A90A0}
-.sc.on .sc-t{color:var(--hue)}
-.sc-x{margin-left:auto;width:18px;height:18px;border:0;border-radius:5px;background:transparent;color:#4A505E;font:14px/1 var(--mono);cursor:pointer}
+/* ---- the channel's sound (ui/strip.js): a CHAIN of quiet tiles, one LENS ---- */
+#st-strip{--hue:#8CF0D2;grid-area:strip;margin:0;display:flex;flex-direction:column;min-height:0;min-width:0;border-radius:16px;overflow:hidden;
+  background:color-mix(in srgb,var(--hue) 4%,#0B0D11);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--hue) 34%,#151820)}
+#st-strip.closed{background:#0B0D11;box-shadow:inset 0 0 0 1px #171B23}
+.ss-chain{flex:none;display:flex;align-items:stretch;min-width:0;padding:10px 0 0 16px;gap:16px}
+.ss-id{flex:none;width:92px;display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;gap:3px 8px;align-items:center}
+.ss-key{width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center;background:var(--hue);color:#07080B;font:700 11px var(--mono)}
+.ss-id b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss-sub{grid-column:1/-1;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ss-cells{position:relative;flex:1;display:flex;gap:18px;min-width:0;overflow-x:auto;overflow-y:hidden;padding:0 16px 6px 0}
+/* the bar is always drawn, so a chain that runs off the edge says so */
+.ss-cells::-webkit-scrollbar{height:4px}.ss-cells::-webkit-scrollbar-thumb{border-radius:2px;background:#2E3542}
+.ss-cells.tight{gap:12px}.tight .tl{width:92px;padding:5px 6px 4px}.tight .sg-t{gap:4px}.tight .tl.sg-add{width:40px}
+.sg{flex:none;display:flex;flex-direction:column;gap:4px}
+.sg-t{display:flex;gap:6px}
+.ss-rk{display:flex;align-items:center;gap:6px;height:18px;padding:0 2px;font:500 11px var(--sans);color:var(--mute);cursor:pointer;white-space:nowrap;text-transform:capitalize}
+.ss-rk i{font:500 10px var(--mono);color:#565D6C}
+.ss-rk:hover,.ss-rk.on{color:var(--ink)}
+.ss-rk-add{width:18px;height:18px;border:0;border-radius:5px;background:transparent;color:#6A7080;font:500 14px/1 var(--mono);cursor:pointer;padding:0}
+.ss-rk.plus .ss-rk-add,.ss-rk-add:hover{background:var(--hue);color:#07080B}
+/* a tile: picture, name, one number. Same size whatever the slot is */
+.tl{position:relative;flex:none;width:112px;height:clamp(46px,6vh,62px);box-sizing:border-box;display:flex;flex-direction:column;padding:5px 8px 4px;border:0;border-radius:9px;background:#161A20;cursor:pointer;touch-action:none;user-select:none;transition:background .12s}
+.tl:hover{background:#1C2129}
+.tl.lens{background:#191E26}
+.tl.on{background:color-mix(in srgb,var(--hue) 16%,#11141A);box-shadow:inset 0 0 0 1.5px var(--hue)}
+.tl.off .tl-h{opacity:.45}
+.tl-p{flex:1;min-height:0;display:block}
+.tl-h{flex:none;display:flex;align-items:baseline;justify-content:space-between;gap:6px;height:15px}
+.sc-t{min-width:0;font:500 11px var(--sans);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl.on .sc-t{color:var(--ink)}
+.tl-v{position:absolute;right:7px;top:4px;font:500 10px var(--mono);color:var(--ink2);white-space:nowrap;text-shadow:0 0 4px #0B0D11,0 0 4px #0B0D11}
+.tl:hover:has(.sc-x) .tl-v{opacity:0}
+.sc-x{position:absolute;right:3px;top:3px;width:18px;height:18px;border:0;border-radius:5px;background:#0B0D11;color:var(--mute);font:13px/1 var(--mono);cursor:pointer;opacity:0}
+.tl:hover .sc-x,.sc-x:focus-visible{opacity:1}
 .sc-x:hover{background:#2A1416;color:#FF8A80}
-.sc-pic{flex:none;display:block;height:46px;min-width:150px;border-radius:8px;background:#07090D;box-shadow:inset 0 0 0 1px #151820;cursor:crosshair;touch-action:none;user-select:none}
-/* controls flow down then across in a fixed number of rows */
-.sc-ctl{flex:1;min-height:0;display:grid;grid-template-rows:repeat(var(--r,3),minmax(0,1fr));grid-auto-flow:column;grid-auto-columns:minmax(52px,max-content);gap:2px 4px;align-items:center;cursor:default}
-.sc .ss-d{display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;align-items:center;gap:0;height:100%;min-height:0;padding:1px 2px;border-radius:8px;cursor:ns-resize;touch-action:none}
-.sc .ss-arc{width:26px;height:26px;min-height:0}
-.ss-v{font:500 11px var(--mono);color:var(--ink);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
-.ss-l{font-size:9px;letter-spacing:.06em;color:var(--faint);text-transform:uppercase;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.tl.wait,.tl.sg-add{flex:none;min-width:0;width:56px;align-items:center;justify-content:center;background:transparent;box-shadow:inset 0 0 0 1px #171B23;color:#4A505E;font:500 11px var(--sans)}
+.tl.wait{width:84px;cursor:default}
+.tl.sg-add{font-size:16px}
+.tl.sg-add:hover{color:var(--hue);box-shadow:inset 0 0 0 1px var(--hue)}
+/* the lens: always here, always this big */
+#ss-lens{flex:1;min-height:0;display:flex;gap:20px;padding:6px 16px 12px}
+#ss-lens .sc-pic{flex:0 0 clamp(220px,32%,420px);border-radius:10px;background:#07090D;cursor:crosshair;touch-action:none;user-select:none}
+.lz-r{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.lz-h{flex:none;display:flex;align-items:center;gap:4px 14px;min-height:26px;flex-wrap:wrap}
+.lz-h>b{font-size:15px;font-weight:600;margin-right:4px;white-space:nowrap}
+.lz-x{margin-left:auto;border:0;border-radius:6px;padding:4px 8px;background:none;color:#6A7080;font:500 11px var(--sans);cursor:pointer}
+.lz-x:hover{background:#2A1416;color:#FF8A80}
+.lz-d{flex:1;min-height:0;display:flex;align-items:stretch;gap:2px;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:#232833 transparent}
+/* a choice reads as words; it becomes a button when you reach for it */
+.lz-h .ss-c{padding:0;gap:6px}
+.lz-h .ss-c .ss-l{width:auto;flex:none;font-size:11px}
+.ss-c.foc,.ss-c.foc.live{background:none;box-shadow:none}
+.lz-h .ss-c button,#sp-prst .ss-c button{background:transparent;height:24px;padding:0 5px;font-size:12px;color:var(--ink)}
+.lz-h .ss-c button:hover,#sp-prst .ss-c button:hover{background:#1A1F28}
+.lz-h .ss-c .ss-v,#sp-prst .ss-c .ss-v{font-size:12px}
+.lz-h .ss-stp button{width:18px;color:var(--mute)}
+.lz-h .ss-c.menu .ss-pill{max-width:130px}
+.lz-h .ss-c.foc.live .ss-pill,.lz-h .ss-c.foc.live .ss-stp,.lz-h .ss-c.foc.live .ss-segs,#sp-prst .ss-c.foc.live .ss-pill,#sp-prst .ss-c.foc.live .ss-stp,#sp-prst .ss-c.foc.live .ss-segs{box-shadow:inset 0 0 0 1.5px var(--hue);border-radius:6px}
+.ss-c.tog.yes .ss-pill,.ss-c.tog.yes .ss-pill .ss-v{background:transparent;color:var(--hue)}
+.ss-segs{background:none;padding:0;gap:0}
+.lz-h .ss-segs button,#sp-prst .ss-segs button{color:#6A7080}
+.lz-h .ss-segs button.on,#sp-prst .ss-segs button.on{background:transparent;color:var(--hue)}
+/* an amount: dial, value, name — the row ←→ walks */
+.ss-v{font:500 12px var(--mono);color:var(--ink);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.ss-l{font:500 11px var(--sans);color:var(--mute);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.ss-d{display:grid;grid-template-rows:minmax(0,1fr) auto auto;justify-items:center;align-items:center;gap:1px;min-height:0;min-width:0;padding:6px 4px;border-radius:10px;cursor:ns-resize;touch-action:none}
+.ss-arc{width:40px;height:100%;min-height:20px}
+.lz-d .ss-d{flex:1 1 0;min-width:58px;max-width:112px}
+.lz-d .ss-arc{width:min(100%,64px);max-height:72px;align-self:end}
+.lz-d .ss-d{grid-template-rows:minmax(0,1fr) auto auto}
+.lz-d .ss-c{flex:1 1 0;min-width:78px;max-width:112px;flex-direction:column;justify-content:flex-end;align-items:center;gap:1px;padding:6px 2px;border-radius:10px}
+.lz-d .ss-c .ss-l{order:2;width:auto;flex:none;font-size:11px}
+.lz-d .ss-stp{flex:1}
+.lz-d .ss-c.foc.live,.ss-d.foc.live{background:color-mix(in srgb,var(--hue) 13%,transparent);box-shadow:none}
 .ss-d.foc{background:#151A22}
-.ss-d.foc.live{background:color-mix(in srgb,var(--hue) 12%,#0F1218);box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 40%,transparent)}
-.ss-d.foc .ss-l{color:var(--hue)}
+.ss-d.foc .ss-v{font-weight:600}
+.lz-d .ss-d.foc .ss-v{font-size:15px}
+.ss-d.foc .ss-l,.ss-c.foc .ss-l{color:var(--hue)}
 .ss-d.prep .ss-v{color:#FF8A80}
 .ss-d.word{grid-template-rows:minmax(0,1fr) auto}
 .ss-d.word .ss-arc{display:none}
-.ss-none{color:#3A404D;font-size:11px;align-self:center;padding:0 6px}
-/* inside a card the label sits ABOVE its control */
-.sc .ss-c{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:1px 3px;height:100%}
-.sc .ss-c .ss-l{width:auto;flex:none;text-align:left}
-.sc .ss-c button{height:18px}
-.sc .ss-c.info{white-space:normal;max-width:180px;font-size:9px}
-.sc .ss-pads{min-width:330px}
-.sc.wide{max-width:none}
-/* the left column's SOUND panel: the PRST card, flat */
+.ss-none{color:var(--mute);font-size:12px;align-self:center;padding:8px 6px}
+.lz-r .ss-pads{flex:1}
+/* the left column's SOUND panel: a word to a row, name left, value right */
 #sp-prst{flex:none}
-#sp-prst-b{overflow:visible;padding-top:2px}
-#sp-prst .sc{background:transparent;box-shadow:none;padding:0;cursor:default}
-#sp-prst .sc.prst .sc-h{display:none}
-#sp-prst .sc+.sc{margin-top:10px;padding-top:8px;border-top:1px solid #151820;border-radius:0}
-#sp-prst-b{display:flex;flex-direction:column}
-#sp-prst .sc-ctl{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
-#sp-prst .ss-d{height:58px}
-#sp-chs{flex:1;min-height:110px}
+#sp-prst-b{overflow:visible;padding:0 14px 12px}
+#sp-prst .sc-ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px 4px}
+#sp-prst .ss-c{grid-column:1/-1;display:flex;justify-content:space-between;height:27px;padding:0;min-width:0}
+#sp-prst .ss-c .ss-l{flex:none;width:auto;text-align:left;font-size:12px}
+#sp-prst .ss-c.info{height:auto;white-space:normal;padding:2px 0}
+#sp-prst .ss-stp .ss-v{min-width:64px}
+#sp-prst .ss-stp button{width:22px;color:var(--mute)}
+#sp-prst .ss-c.menu .ss-pill{max-width:160px}
+#sp-prst .ss-d{height:78px;margin-top:6px}
+#sp-chs{flex:1 1 0;min-height:110px}
 #sp-chs-b{flex:1;min-height:60px}
-/* the strip's bar: every rack by name, a click goes there, + adds a slot */
-.ss-racks{display:flex;gap:4px;margin-left:14px;min-width:0;overflow:hidden}
-.ss-rk{display:inline-flex;align-items:center;gap:5px;height:24px;padding:0 4px 0 9px;border-radius:7px;background:#11141A;font:600 10px var(--mono);letter-spacing:.1em;color:#6A7080;cursor:pointer;white-space:nowrap}
-.ss-rk:not(:has(button)){padding-right:9px}
-.ss-rk i{font-style:normal;color:#3A404D}
-.ss-rk:hover{background:#171B23;color:var(--ink)}
-.ss-rk.on{background:color-mix(in srgb,var(--hue) 14%,#11141A);color:var(--hue)}
-.ss-rk-add{width:18px;height:18px;border:0;border-radius:5px;background:#1A1E27;color:#8A90A0;font:500 13px/1 var(--mono);cursor:pointer;padding:0}
-.ss-rk-add:hover{background:var(--hue);color:#07080B}
-/* an empty rack: the one place a + stands in the row itself */
-.sc.sg-add{min-width:84px;justify-content:center;align-items:center;border:1px dashed #232833;background:transparent;box-shadow:none;color:#4A505E;font:500 11px var(--mono)}
-.sc.sg-add:hover{border-color:var(--hue);color:var(--hue)}
-#sp-prst .sc.pic-only .sc-pic{height:40px}
-/* ---- one param at a time: pills on top, a big picture, one amount ---- */
-.sc.one{width:232px;min-width:232px;gap:6px}
-.sc.one.wide{width:260px;min-width:260px}
-.sc-hd{flex:none;display:flex;flex-wrap:wrap;gap:3px 4px;cursor:default}
-.sc-hd .ss-c{flex-direction:row;align-items:center;gap:4px;height:auto;padding:0 2px}
-.sc-hd .ss-c .ss-l{font-size:8px;letter-spacing:.08em}
-.sc-hd .ss-c button{height:18px;font-size:10px;padding:0 6px}
-.sc-hd .ss-c.menu .ss-pill{max-width:96px}
-.sc.one .sc-pic{flex:1;height:auto;min-height:40px;min-width:0}
-.sc-q{flex:none;display:grid;grid-template-columns:22px minmax(0,1fr) 22px;align-items:center;gap:4px;height:46px}
-.sc.nopic .sc-q{flex:1;height:auto;min-height:46px}
-.sc-qb{height:100%;min-width:0;display:flex;justify-content:center}
-.sc-qb .ss-d{width:100%;grid-template-columns:auto auto;grid-template-rows:auto auto;grid-template-areas:"a v" "a l";justify-content:center;column-gap:10px;justify-items:start}
-.sc-qb .ss-d .ss-arc{grid-area:a;width:34px;height:34px}
-.sc-qb .ss-d .ss-v{grid-area:v;font-size:15px;align-self:end}
-.sc-qb .ss-d .ss-l{grid-area:l;font-size:10px;align-self:start}
-.sc.nopic .sc-qb .ss-d{grid-template-columns:auto;grid-template-rows:minmax(0,1fr) auto auto;grid-template-areas:"a" "v" "l";justify-items:center;row-gap:2px}
-.sc.nopic .sc-qb .ss-d .ss-arc{width:60px;height:60px}
-.sc.nopic .sc-qb .ss-d .ss-v{font-size:16px;align-self:center}
-.sc-qb .ss-c{align-items:center;width:100%}
-.sc-nav{height:100%;border:0;border-radius:7px;background:#12151B;color:#6A7080;font:500 16px/1 var(--mono);cursor:pointer;padding:0}
-.sc-nav:hover{background:#1A1E27;color:var(--hue)}
-.sc-dots{flex:none;display:flex;justify-content:center;gap:4px;height:6px;cursor:pointer}
-.sc-dots i{width:5px;height:5px;border-radius:50%;background:#232833}
-.sc-dots i.on{background:#8A90A0}
-.sc-dots i.on.live{background:var(--hue)}
+#sp-clip{flex:none}

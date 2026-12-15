@@ -55,13 +55,11 @@ root.innerHTML = `
   <span id="st-meter"></span>
 </header>
 <div id="st-body">
-  <aside class="st-wing" id="st-tl"><div class="st-slot" data-p="1">SOUND</div></aside>
+  <aside class="st-wing" id="st-tl"><div class="st-slot" data-p="1">SOUND</div><div class="st-slot" data-p="0">PRESETS</div></aside>
   <section id="st-grid" aria-label="Channels"></section>
-  <aside class="st-wing" id="st-tr"><div class="st-slot" data-p="2">CHANNEL</div><div class="st-slot" data-p="5">MASTER</div></aside>
+  <aside class="st-wing" id="st-tr"><div class="st-slot" data-p="2">CHANNEL</div><div class="st-slot" data-p="3">CLIPS</div><div class="st-slot" data-p="4">SCENES</div><div class="st-slot" data-p="5">MASTER</div></aside>
   <section id="st-strip" class="st-slot">THE CHANNEL STRIP</section>
-  <aside class="st-wing" id="st-bl"><div class="st-slot" data-p="0">PRESETS</div></aside>
   <div id="st-kb" class="st-slot">YOUR KEYBOARD</div>
-  <aside class="st-wing" id="st-br"><div class="st-slot" data-p="3">CLIPS</div><div class="st-slot" data-p="4">SCENES</div></aside>
 </div>`;
 document.body.appendChild(root);
 
@@ -99,7 +97,7 @@ STUDIO.enter = () => {
 };
 /* a potentiometer: drag up/down (or across), the wheel, each STEP px one notch.
    down(e) runs first (focus, undo point); step(d, e, axis) does the notch. */
-STUDIO.dial = (node, { down, step, px = 6, axes = 'y', up }) => {
+STUDIO.dial = (node, { down, step, px = 6, axes = 'y', up, wheel = true }) => {
   let on = false, x = 0, y = 0, ax = 0, ay = 0, wh = 0;
   node.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
@@ -115,7 +113,7 @@ STUDIO.dial = (node, { down, step, px = 6, axes = 'y', up }) => {
   });
   const end = e => { if (!on) return; on = false; try { node.releasePointerCapture(e.pointerId); } catch (_) {} if (up) up(e); };
   node.addEventListener('pointerup', end); node.addEventListener('pointercancel', end);
-  node.addEventListener('wheel', e => {
+  if (wheel) node.addEventListener('wheel', e => {
     e.preventDefault();
     if (down && !wh) down(e);
     wh += e.deltaMode ? e.deltaY * 30 : e.deltaY;

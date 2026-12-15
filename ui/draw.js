@@ -258,9 +258,10 @@ D.unison = (g, B, n, cents, wide, hue) => {
   for (let i = 0; i < n; i++) {
     const u = n === 1 ? 0 : i / (n - 1) * 2 - 1, x = cx + u * hw, y = cy - u * hh;
     g.fillStyle = hue; g.globalAlpha = n === 1 ? 1 : 0.55 + 0.45 * (1 - Math.abs(u));
-    g.beginPath(); g.arc(x, y, 7, 0, TAU); g.fill();
+    g.beginPath(); g.arc(x, y, B.h < 50 ? 3 : 7, 0, TAU); g.fill();
   }
   g.globalAlpha = 1;
+  if (B.h < 50) return { x: cx + hw, y: cy - hh };     // a tile: no room for words
   /* one voice has nothing to spread: say how to get more rather than leave a
      handle that seems to do nothing */
   g.fillStyle = '#8A90A0'; g.font = '500 10px ui-monospace,monospace';
@@ -321,7 +322,7 @@ D.play = (g, B, typ, sl, hue, x) => {
         const on = Math.floor((k + 1) * hits / N) !== Math.floor(k * hits / N), a = -Math.PI / 2 + k / N * TAU;
         hit(cx + Math.cos(a) * r, cy + Math.sin(a) * r, on ? 5 : 2.5, on ? hue : dim);
       }
-      g.fillStyle = '#C3C8D4'; g.font = '600 14px ui-monospace,monospace'; g.textAlign = 'center'; g.fillText(hits + '/16', cx, cy + 5); g.textAlign = 'left';
+      g.fillStyle = '#C3C8D4'; g.font = (B.h < 50 ? '600 10px' : '600 14px') + ' ui-monospace,monospace'; g.textAlign = 'center'; g.fillText(hits + '/16', cx, cy + 5); g.textAlign = 'left';
       return { x: cx + r, y: cy };
     }
     case 'chc': case 'vel': case 'rndp': case 'hmnz': {
