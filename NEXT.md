@@ -12,9 +12,9 @@ modulators maybe".
   crossfade by `fxHost`/`fxSwap`; the rest write their node. A recorded drive
   rebuilt 125 times a second at first, 8 since night 3, now 0; reverb size 0.
 - Same sound as a rebuild: 103 dials compared in six bands. 83 within 1.5 dB at
-  once; 14 of the other 20 re-measured, longer: at most 0.9 dB off, where two
-  rebuilds differ by up to 1.1. The other 6 sit on effects that drift by
-  themselves or on plain mix/rate dials, and were not re-measured.
+  once; 15 of the other 20 re-measured, longer: at most 0.9 dB off, where two
+  rebuilds differ by up to 1.1. The other 5 were not re-measured: three
+  mixes and a rate this did not touch, and roll's division, which still rebuilds.
 - Turning, energy above 9 kHz on a 110 Hz sine: drive 0.0015 (rebuilding 0.0065),
   quality 0.0044 (0.0071), reverb size 0.0002 (0.0000). Worst frame in a reverb
   size sweep 11 ms (27 rebuilding).
@@ -32,7 +32,7 @@ modulators maybe".
   a take's keys do, a model's glide) is a first tile, Pad or Setup.
 - Procedural channels list their model's presets; the list was empty there.
 - **Effects after Modulators**, drawn and walked. Movement is Modulators.
-- The strip in Shape is 27 px taller at 900 high; the channel grid gives it up.
+- The strip in Shape is 22 px taller at 900 high; the channel grid gives it up.
 - COST: on a bass with five modulators, Voice and Play Style run off the right
   edge at 1440. Save works on synth and kit only, as before.
 - Checks: ui ch5 69, 0 wrong (seven new: the browser); ui ch4 3 wrong, all asking
