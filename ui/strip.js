@@ -48,7 +48,7 @@ const $ = id => document.getElementById(id);
 
 /* ---- reading the engine ---- */
 const safe = (f, d) => { try { return f(); } catch (_) { return d; } };
-const RACKS = () => MODULES.map((M, mi) => ({ M, mi })).filter(x => x.M.id);
+const RACKS = pi => MODULES.map((M, mi) => ({ M, mi })).filter(x => x.M.id && (x.M.id !== 'vox' || voxShown(pi)));   // no voices, no Voice tile
 const PRSI = () => MODULES.findIndex(M => M.prs);
 /* the cloud's defaults for a key a take was saved without — the old face's GDEF2 */
 const GDEF = { pos: 0, spray: 0.05, size: 0.12, dens: 20, semis: 0, jit: 0, shape: 0.5, rev: 0.1, width: 0.5, scan: 1, gain: 0.8, fade: 0.06, flow: 0.5, dif: 0, live: 0, frz: 0, fb: 0, pmode: 0 };
@@ -153,7 +153,7 @@ function model() {
       return { lbl: fd.k, txt: String(safe(() => fd.v(), '')), n: null, info: INFO.has(fd.k) };
     });
   }
-  for (const { M, mi } of RACKS()) {
+  for (const { M, mi } of RACKS(pi)) {
     if (M.prs) continue;
     const g = { key: M.id, name: M.name, mi, cards: [], add: !!M.slot, on: onRack(mi) };
     out.groups.push(g);
@@ -169,9 +169,9 @@ function model() {
       continue;
     }
     if (M.id === 'osc' && safe(() => isAudioCh(pi) || isGranCh(pi), false)) {
-      g.add = false;
+      g.add = false; g.name = 'TAKE';
       const gr = pre.gr || {}, au = pre.au || {};
-      g.cards.push(Object.assign({ key: 'aud', si: -1, kind: 'cp', title: 'take', on: onRack(mi), foc: S.curParam | 0, wide: true,
+      g.cards.push(Object.assign({ key: 'aud', si: -1, kind: 'cp', title: safe(() => engine.audName[pi] || (engine.granName || [])[pi], '') || 'no take', on: onRack(mi), foc: S.curParam | 0, wide: true,
         dials: ed ? (safe(() => AUDPAGE(), []) || []).map(sp => { const st = sp.st === 'gr' ? gr : au;
           return dOf(sp, safe(() => sp.get ? sp.get(st) : st[sp.key] ?? (sp.st === 'gr' ? GDEF[sp.key] : AUDDEF[sp.key] ?? 0), 0)); }) : [], closed: !ed }, base));
       continue;
@@ -344,13 +344,14 @@ $('ss-fold').addEventListener('click', () => { if (S.layer >= 2) { leave(); retu
    on the canvas, eased toward the value every frame ---- */
 let sig = '', V = null, CARDS = [], lastOn = '';
 const HEADLBL = new Set(['route', 'dest', 'src', 'type']);
-const isHead = d => d.kind === 'tog' || d.kind === 'seg' || d.kind === 'menu' || d.kind === 'info' || HEADLBL.has(d.lbl);
+const isHead = d => !d.body && (d.kind === 'tog' || d.kind === 'seg' || d.kind === 'menu' || d.kind === 'info' || HEADLBL.has(d.lbl));
 const coreOf = c => c.dials.map((d, i) => isHead(d) ? -1 : i).filter(i => i >= 0);
 /* the one number a tile carries, and its drag turns */
 const MAINLBL = ['level', 'freq', 'amt', 'mix', 'chance'];
 const mainOf = c => {
   if (c.rid === 'vox') { const i = c.dials.findIndex(d => d.lbl === 'uni'); if (i >= 0) return i; }
   if (c.prst) return c.dials.findIndex(d => d.lbl === 'engine');
+  if (c.key === 'aud') { const i = c.dials.findIndex(d => d.lbl === 'pitch'); if (i >= 0) return i; }
   for (const l of MAINLBL) { const i = c.dials.findIndex(d => d.lbl === l); if (i >= 0) return i; }
   const k = coreOf(c); return k.length ? k[0] : -1;
 };
@@ -371,7 +372,13 @@ function xyOf(c) {
 }
 let XY = null, hoverT = '';             // the tile under a drag, and under the pointer
 let LENS = '', L = null;                 // the card key in the lens, and its card
-function prep(c) { c.dials.forEach(d => { d.kind = ctlKind(d); }); c.ek = c.slot ? edKind(c.rid, c.slot) : null; }
+/* WHAT IS DRAWN FIRST: the pills in the header, then the dials. The Sound tile is
+   one row, in its own order. ST.order is the same rule as indexes, for the
+   engine's arrows (walkStrip): what they walk is what is drawn. */
+function prep(c) { c.dials.forEach(d => { d.kind = ctlKind(d); d.body = !!c.prst; }); c.ek = c.key === 'aud' ? 'aud' : c.slot ? edKind(c.rid, c.slot) : null; }
+ST.order = (specs, M) => { const ix = specs.map((x, i) => i); if (M && M.prs) return ix;
+  const hd = specs.map(sp => { const d = { sp: sp && sp.type ? sp : null, lbl: sp && (sp.lbl || sp.k) }; d.kind = ctlKind(d); return isHead(d); });
+  return ix.filter(i => hd[i]).concat(ix.filter(i => !hd[i])); };
 const X = c => c.rm ? `<button type="button" class="sc-x" title="remove this slot (undo brings it back)">×</button>` : '';
 function tileHtml(c) {
   return `<div class="tl" id="${ID(c, 'c')}"><i class="tl-p${c.ek ? '' : ' none'}" id="${ID(c, 'm')}"></i><div class="tl-h"><span class="sc-t" id="${ID(c, 't')}"></span><span class="tl-v" id="${ID(c, 'mv')}"></span></div>${X(c)}</div>`;
@@ -379,8 +386,8 @@ function tileHtml(c) {
 function lensHtml(c) {
   const body = c.pads ? `<div class="ss-pads">${c.pads.map(x => `<button type="button" data-pad="${x.i}"><b>${x.nn}</b>${x.name && x.name.toUpperCase() !== x.nn.toUpperCase() ? `<span>${esc(x.name)}</span>` : ''}</button>`).join('')}</div>`
     : c.closed ? '<div class="ss-none">↵ return opens it</div>'
-    : c.dials.length ? `<div class="lz-d">${c.dials.map((d, k) => isHead(d) ? '' : ctlHtml(c, d, k)).join('')}</div>` : '<div class="ss-none">nothing to set</div>';
-  return `${c.ek ? `<i class="sc-pic" id="${ID(c, 'p')}"></i>` : ''}<div class="lz-r"><div class="lz-h"><b id="ss-lz-t"></b>`
+    : c.dials.length ? `<div class="lz-d${c.dials.filter(d => !isHead(d)).length > 10 ? ' two' : ''}">${c.dials.map((d, k) => isHead(d) ? '' : ctlHtml(c, d, k)).join('')}</div>` : '<div class="ss-none">nothing to set</div>';
+  return `${c.ek ? `<i class="sc-pic${c.ek === 'aud' ? ' wave' : ''}" id="${ID(c, 'p')}"></i>` : ''}<div class="lz-r"><div class="lz-h"><b id="ss-lz-t"></b>`
     + c.dials.map((d, k) => isHead(d) ? ctlHtml(c, d, k) : '').join('') + (c.rm ? '<button type="button" class="lz-x">remove</button>' : '') + `</div>${body}</div>`;
 }
 /* one control's gestures — the same for a pill on top, the shown param, or
@@ -470,8 +477,8 @@ function build(v) {
   const sl = cellsEl.scrollLeft;
   CARDS = allCards(v); CARDS.forEach(prep);
   const head = (j, name, add) => `<div class="ss-rk" data-j="${j}" id="ss-rk${j}">${esc(name)}${add ? `<button type="button" class="ss-rk-add" data-g="${j}" title="add a ${esc(name.toLowerCase())} slot" aria-label="add to ${esc(name.toLowerCase())}">+</button>` : ''}</div>`;
-  cellsEl.innerHTML = (v.prst ? `<div class="sg" id="ss-gp">${head('p', 'SOUND', false)}<div class="sg-t">${tileHtml(v.prst)}</div></div>` : '')
-    + v.groups.map((g, gi) => `<div class="sg" id="ss-g${gi}">${head(gi, g.name, g.add)}<div class="sg-t">`
+  cellsEl.innerHTML = (v.prst ? `<div class="sg" id="ss-gp">${head('p', 'Sound', false)}<div class="sg-t">${tileHtml(v.prst)}</div></div>` : '')
+    + v.groups.map((g, gi) => `<div class="sg" id="ss-g${gi}">${head(gi, ST.word.rack(g.name), g.add)}<div class="sg-t">`
       + g.cards.map(c => tileHtml(c)).join('')
       + (!g.cards.length ? (g.add ? `<button type="button" class="tl sg-add" data-g="${gi}">+</button>` : `<div class="tl wait">${g.wait ? 'pick a pad' : '—'}</div>`) : '')
       + `</div></div>`).join('');
@@ -649,16 +656,50 @@ ST.measures.push(r => {
 const A0 = Math.PI * 0.75, SW = Math.PI * 1.5;
 const inset = (B, p) => ({ x: B.x + p, y: B.y + p, w: B.w - p * 2, h: B.h - p * 2 });
 const dialNum = (c, lbl, d) => { const x = c.dials.find(q => q.lbl === lbl); const n = x && parseFloat(String(x.txt).replace(/[^0-9.\-]/g, '')); return isFinite(n) ? n : d; };
+const dur9 = W => W.hi - W.lo < 0.999;
 /* mini: the same picture on a tile — no handles, no analyser behind it */
 function drawEditor(g, B, c, mini) {
   const Dw = ST.draw, sl = c.slot, hue = V.hue, an = bus(c.pi), EK = c.ek;
-  if (!Dw || !sl) return;
+  if (!Dw || (!sl && EK !== 'aud')) return;
   const H0 = []; if (!mini) c.H = H0;
   const H = (id, x, y, x_, y_, xpx, ypx, w_) => { const h = { id, x, y, x_, y_, xpx, ypx, w_ }; H0.push(h); return h; };
   const dot = h => { const on = (grab && grab.c === c && grab.h.id === h.id) || hoverH === c.key + h.id; g.fillStyle = on ? '#FFFFFF' : '#0A0D11'; g.strokeStyle = on ? '#FFFFFF' : hue; g.lineWidth = 2; g.beginPath(); g.arc(h.x, h.y, on ? 6 : 4.5, 0, 6.2832); g.fill(); g.stroke(); };
   const m = mini ? 0 : 8;        // the lens's picture is inset by 9: room for a handle on its edge
   g.save(); g.beginPath(); g.rect(B.x - m, B.y - m, B.w + m * 2, B.h + m * 2); g.clip();
-  if (EK === 'flt') {
+  if (EK === 'aud') {
+    /* THE WHOLE TAKE, left to right: what plays is lit, what is cropped off or
+       never reached is dim. Drag the two edges; the letters are where each key
+       jumps to; the white lines are every cursor reading it right now. */
+    const pi = c.pi, pre = S.presets[pi], au = pre.au || {}, buf = engine.audBuf[pi] || (engine.granBuf || [])[pi];
+    if (!buf) { if (!mini) { g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#C5CAD6'; g.font = '600 13px Inter, sans-serif'; g.fillText('no take yet', B.x + B.w / 2, B.y + B.h / 2 - 10); g.fillStyle = '#8A90A0'; g.font = '500 12px Inter, sans-serif'; g.fillText('drop a file here, or hold esc + tab to record', B.x + B.w / 2, B.y + B.h / 2 + 10, B.w - 12); g.textAlign = 'start'; g.textBaseline = 'alphabetic'; } g.restore(); return; }
+    const W = audWin(au), l = S.patterns[S.editPat].lanes[pi], L = (l && l.len) || 4, X = f => B.x + f * B.w, gain = Math.max(0, Math.min(1, au.gain ?? 0.9));
+    const semis = Math.round(au.pmode || 0) ? 0 : (au.semis || 0), rate = Math.abs(audRate(au, (W.hi - W.lo) * buf.duration, L * spb())) * Math.pow(2, semis / 12) || 1;
+    const back = (audSpd(au) < 0) !== W.rev, beat = spb() * rate / buf.duration, end = L * beat;         // how much of the take one loop gets through
+    const run = autoCur(pre), short = run && end < (W.hi - W.lo) - 0.004, lo = short && back ? W.hi - end : W.lo, hi = short && !back ? W.lo + end : W.hi;
+    const T9 = mini ? B : { x: B.x, y: B.y + 13, w: B.w, h: B.h - 27 };
+    if (!mini) { g.fillStyle = '#FFFFFF'; g.globalAlpha = 0.05; g.fillRect(X(lo), T9.y, (hi - lo) * B.w, T9.h); g.globalAlpha = 1; }
+    Dw.take(g, T9, Dw.peaks(buf), u => u, f => f >= lo && f <= hi, gain, hue, false);
+    if (!mini) {
+      g.fillStyle = '#FFFFFF2E';                                            // the bars, on the take
+      const nb = beat > 0 ? Math.floor((hi - lo) / (4 * beat) + 0.001) : 0; if (nb < 33) for (let b = 1; b <= nb; b++) { const f = back ? hi - b * 4 * beat : lo + b * 4 * beat; if (f > lo + 0.004 && f < hi - 0.004) g.fillRect(X(f), T9.y, 1, T9.h); }
+      const cloud = cmodeOf(pre) === 2, st = engine.gn && engine.gn[pi] && engine.gn[pi].stat;
+      if (cloud && st && Number.isFinite(st.cpos)) { const s = Math.max(0.006, Math.min(1, st.cspr || 0)); g.fillStyle = hue; g.globalAlpha = 0.18; for (const k of [-1, 0, 1]) g.fillRect(X(st.cpos - s / 2 + k), T9.y, s * B.w, T9.h); g.globalAlpha = 1; }
+      /* the keys: which letter jumps where. Only as many as there is room to read */
+      if (!kmodeOf(pre)) { const cuts = safe(() => engine.audCuts(pi), []) || []; g.font = '600 10px "JetBrains Mono", monospace'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; let last = -99;
+        const down = new Set(); for (const k in (AUD.gk || {})) { const h = AUD.gk[k]; if (h && h.pi === pi && h.sl != null) down.add(h.sl); }
+        cuts.forEach((_, k) => { const x = X(cutAt(pi, k)), on = down.has(k); g.fillStyle = on ? '#FFFFFF' : '#FFFFFF22'; g.fillRect(x, T9.y, 1, on ? T9.h : 5); if (x - last < 11 && !on) return; last = x; g.fillStyle = on ? '#FFFFFF' : '#A9B0BF'; if (KBSEQ[k]) g.fillText(KBSEQ[k].slice(3), Math.max(B.x + 4, x), B.y + 9); }); g.textAlign = 'start'; }
+      g.fillStyle = '#FFFFFF'; g.shadowColor = hue; g.shadowBlur = 8;
+      for (const p of (engine.tapeViz && engine.tapeViz[pi]) || []) g.fillRect(X(p) - 0.75, T9.y, 1.5, T9.h);
+      g.shadowBlur = 0; const gam = (st && st.gam) || [];
+      ((engine.granViz && engine.granViz[pi]) || []).forEach((p, k) => { const a = Math.max(0.15, Math.min(1, gam[k] ?? 0.6)); g.globalAlpha = a; g.beginPath(); g.arc(X(p), T9.y + T9.h * (0.2 + 0.6 * ((k * 0.618) % 1)), 1.5 + 2.5 * a, 0, 6.2832); g.fill(); }); g.globalAlpha = 1;
+      /* the two edges, and the numbers under them */
+      const s9 = au.en ?? 1, one = B.w / 100, mid = T9.y + T9.h / 2;
+      for (const f of [W.a, W.far]) { g.fillStyle = hue; g.fillRect(X(f) - 1, T9.y, 2, T9.h); }
+      dot(H('s', X(W.a), mid, 'start', null, one)); dot(H('e', X(W.far), mid, 'length', null, Math.max(1, one * (s9 >= 0 ? 1 - W.a : W.a))));
+      const sec = v => v.toFixed(v < 10 ? 2 : 1) + ' s'; g.font = '500 11px Inter, sans-serif'; g.fillStyle = '#A9B0BF'; g.textBaseline = 'alphabetic';
+      g.fillText(sec(buf.duration) + ' take' + (dur9(W) ? ', plays ' + sec((hi - lo) * buf.duration) : '') + (back ? ', backwards' : '') + (run ? '' : ', only when you play it'), B.x, B.y + B.h - 1, B.w);
+    }
+  } else if (EK === 'flt') {
     if (!mini) Dw.grid(g, B);
     if (c.on && !mini) Dw.spectrum(g, B, an, '#8A90A0', 0.35);
     const two = Math.round(sl.pol || 0) === 1;

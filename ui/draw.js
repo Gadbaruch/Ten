@@ -142,6 +142,40 @@ D.env = (g, B, a, d, s, r, crv, hue, fill) => {
   return P;
 };
 
+/* ---- A TAKE. Its peaks, once per buffer, then read at any width. `at(u)` says
+   which place in the take (0..1, or null for silence) a place in the picture
+   shows, so the same peaks draw the whole take or one loop of it. ---- */
+const PEAKS = new WeakMap(), NPK = 2048;
+D.peaks = buf => {
+  let p = PEAKS.get(buf); if (p) return p;
+  const n = buf.length, L = buf.getChannelData(0), Rr = buf.numberOfChannels > 1 ? buf.getChannelData(1) : L, step = Math.max(1, Math.floor(n / NPK / 400));
+  p = new Float32Array(NPK); let top = 0;
+  for (let k = 0; k < NPK; k++) {
+    const a = Math.floor(k * n / NPK), b = Math.max(a + 1, Math.floor((k + 1) * n / NPK)); let m = 0;
+    for (let i = a; i < b; i += step) { const x = Math.abs(L[i]), y = Math.abs(Rr[i]); if (x > m) m = x; if (y > m) m = y; }
+    p[k] = m; if (m > top) top = m;
+  }
+  PEAKS.set(buf, p); return p;
+};
+/* bars across (down = false) or down a lane; `on(f)` is whether that place plays */
+D.take = (g, B, pk, at, on, gain, hue, down) => {
+  const px = 3, len = down ? B.h : B.w, n = Math.max(1, Math.floor(len / px)), mid = down ? B.x + B.w / 2 : B.y + B.h / 2, half = (down ? B.w : B.h) / 2 - 2, keep = g.globalAlpha;
+  g.fillStyle = hue;
+  for (const lit of [false, true]) {
+    g.globalAlpha = keep * (lit ? 0.9 : 0.2); g.beginPath();
+    for (let k = 0; k < n; k++) {
+      const f0 = at(k / n), f1 = at((k + 1) / n); if (f0 == null || f1 == null) continue;
+      if (on(f0) !== lit) continue;
+      let a = Math.floor(Math.min(f0, f1) * NPK), b = Math.ceil(Math.max(f0, f1) * NPK), m = 0;
+      if (b - a > NPK / 4) { a = Math.floor(f0 * NPK); b = a + 1; }        // the read wrapped between these two
+      for (let i = Math.max(0, a); i < Math.min(NPK, Math.max(b, a + 1)); i++) if (pk[i] > m) m = pk[i];
+      const h = Math.max(0.75, Math.min(1, m * gain) * half);
+      if (down) g.rect(mid - h, B.y + k * px, h * 2, px - 1); else g.rect(B.x + k * px, mid - h, px - 1, h * 2);
+    }
+    g.fill();
+  }
+  g.globalAlpha = keep;
+};
 /* ---- an LFO: two cycles of its wave, skewed and phased ---- */
 D.lfo = (g, B, wav, skew, phase, hue, t) => {
   const k = clamp((skew || 0) / 100, -0.95, 0.95), p0 = (phase || 0) / 360;

@@ -18,7 +18,7 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 const slots = {}; document.querySelectorAll('.st-slot[data-p]').forEach(e => { slots[e.dataset.p] = e; });
 const panel = (n, id, title, extra) => {
   const s = slots[n]; s.className = 'st-panel'; s.removeAttribute('style'); s.id = id; s.textContent = '';
-  s.innerHTML = `<div class="sp-h"><b>${title}</b><span class="sp-sub" id="${id}-sub"></span>${extra || ''}</div><div class="sp-b" id="${id}-b"></div>`;
+  s.innerHTML = `<div class="sp-h"><b id="${id}-t">${title}</b><span class="sp-sub" id="${id}-sub"></span>${extra || ''}</div><div class="sp-b" id="${id}-b"></div>`;
   return $(id + '-b');
 };
 const pB = panel(0, 'sp-pre', 'Presets', '<button type="button" class="sp-btn" id="sp-save" title="save this sound to the library">save</button>');
@@ -33,7 +33,9 @@ const L = k => CLIPKEYS[k].toUpperCase();
 
 /* ---------------- PRESETS ---------------- */
 let preSig = '';
-const pool = () => { const p = S.presets[ch()]; return p ? libAll().filter(en => en && en.cat === (p.cat || 'misc')) : []; };
+/* an audio channel's are the takes on the shelf: what jumpPreset picks from */
+const aud = () => !S.mSel && isAudioCh(ch());
+const pool = () => { const p = S.presets[ch()]; return aud() ? poolView('loop', LOOPCAT).map(i => POOL[i]).filter(Boolean) : p ? libAll().filter(en => en && en.cat === (p.cat || 'misc')) : []; };
 pB.addEventListener('click', e => {
   const r = e.target.closest('.sp-pr'); if (!r || S.mSel) return;
   jumpPreset(ch(), +r.dataset.n);          // its own undo point, as the key's
@@ -42,22 +44,23 @@ $('sp-save').addEventListener('click', () => { if (!S.mSel) saveToLib(ch()); });
 /* ‹ › by the channel's name: the list is folded away while you play */
 const stepPre = d => {
   const p = S.presets[ch()], list = pool(); if (S.mSel || !p || !list.length) return;
-  const at = list.findIndex(en => en.name === p.name);
+  const now = aud() ? engine.audName[ch()] : p.name, at = list.findIndex(en => en.name === now);
   jumpPreset(ch(), at < 0 ? 0 : (at + d + list.length) % list.length);
 };
 $('ss-pv').addEventListener('click', () => stepPre(-1));
 $('ss-nx').addEventListener('click', () => stepPre(1));
 ST.texts.push(() => {
   const p = S.presets[ch()], list = S.mSel || !p ? [] : pool();
-  const sig = (S.mSel ? 'm' : ch() + ':' + (p && p.cat)) + ':' + list.length;
+  const sig = (S.mSel ? 'm' : ch() + ':' + (p && p.cat)) + ':' + list.length + (aud() ? LOOPCAT : '');
   if (sig !== preSig) {
     preSig = sig; ST.forget('sp-pr');
     pB.innerHTML = S.mSel ? '<div class="sp-none">the master has no presets</div>'
       : list.length ? list.map((en, n) => `<div class="sp-row sp-pr" id="sp-pr${n}" data-n="${n}"><span class="sp-n">${n + 1}</span><span class="sp-name">${esc(en.name)}</span></div>`).join('')
       : `<div class="sp-none">no ${esc(p && p.cat || 'misc')} presets in the library</div>`;
   }
-  put($('sp-pre-sub'), S.mSel ? '' : (p ? (p.cat || 'misc') + ' · ' + list.length : ''));
-  const name = p && p.name;
+  put($('sp-pre-sub'), S.mSel ? '' : (p ? (aud() ? (LOOPCAT || 'all') : p.cat || 'misc') + ' · ' + list.length : ''));
+  const name = aud() ? engine.audName[ch()] : p && p.name;
+  put($('sp-pre-t'), aud() ? 'Takes' : 'Presets'); put($('sp-save'), aud() ? 'sp-btn gone' : 'sp-btn', 'class');
   list.forEach((en, n) => {
     const el = $('sp-pr' + n);
     if (el && put(el, 'sp-row sp-pr' + (en.name === name ? ' on' : ''), 'class') && en.name === name) el.scrollIntoView({ block: 'nearest' });

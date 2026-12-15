@@ -19,11 +19,11 @@ const KIND = {
 };
 const SRC = { env: 'Env', lfo: 'LFO', vel: 'Vel', key: 'Key', rnd: 'Rnd', press: 'Press', flw: 'Follow', macro: 'Macro' };
 /* what a param is called */
-const PARAM = { amt: 'amount', atk: 'attack', dec: 'decay', sus: 'sustain', rel: 'release', sprd: 'spread', uni: 'unison', fdbk: 'feedback', thresh: 'threshold', div: 'division',
+const PARAM = { dsync: 'in time', jit: 'detune', dif: 'smear', fb: 'feedback', fade: 'fades', rev: 'reverse', flow: 'loosen', chan: 'channels', auto: 'loops by itself', slices: 'key grid', 'keys mode': 'keys play', amt: 'amount', atk: 'attack', dec: 'decay', sus: 'sustain', rel: 'release', sprd: 'spread', uni: 'unison', fdbk: 'feedback', thresh: 'threshold', div: 'division',
   inv: 'inversion', ext: 'extension', prst: 'preset', pre: 'pre-delay', pat: 'pattern', ceil: 'ceiling', bnce: 'bounce', 'fm eng': 'fm engine', rand: 'random', trig: 'trigger',
   src: 'source', dest: 'moves', reso: 'resonance', freq: 'cutoff', strum: 'strum', rico: 'ricochet', dens: 'density', snap: 'snap' };
 /* an option in a menu or on its button, by the param that owns it */
-const OPT = { trig: { rtrg: 'retrig' }, route: { ser: 'in line', par: 'parallel' } };
+const OPT = { sync: { sync: 'to the loop', free: 'own speed' }, dsync: { sync: 'on', free: 'off' }, trig: { rtrg: 'retrig' }, route: { ser: 'in line', par: 'parallel' } };
 const optKind = (rid, lbl) => lbl === 'wave' ? 'osc' : lbl === 'src' && rid === 'mod' ? 'mod' : (lbl === 'type' || lbl === 'fx') && KIND[rid] && rid !== 'osc' && rid !== 'mod' ? rid : null;
 /* ---- WHAT A KEY IS FOR. [the few words that fit on the key, the sentence the
    mouse reads above the keyboard], by the word the key shows. The first must
@@ -50,7 +50,7 @@ const TIP = {
   overdub: ['', 'whether recording adds to what is there or replaces it'],
   tap: ['in time', 'tap it in time and the tempo follows'],
   /* bare */
-  dice: ['vary it', 'the dice: plays variations on the notes you have'], rec: ['tap: keep it', 'tap it to keep what you just played. Hold it while the loop runs to record'], 'play · stop': ['start and stop the loop', 'start and stop the loop'],
+  dice: ['vary it', 'the dice: plays variations on the notes you have'], rec: ['tap: keep it', 'tap it to keep what you just played, or hold it and play. Held, the digits and arrows work the loop'], 'play · stop': ['start and stop the loop', 'start and stop the loop'],
   'oct −': ['lower', 'your keys play an octave lower'], 'oct +': ['higher', 'your keys play an octave higher'], presets: ['try them out', 'walk the presets and hear each one. Return keeps it, esc goes back'], 'keep it': ['this preset', 'keep the preset you are hearing'], shape: ['open the sound', 'open the editor on this channel’s sound'],
   'vol −': ['quieter', 'this channel quieter'], 'vol +': ['louder', 'this channel louder'], 'pan L': ['left', 'move this channel to the left'], 'pan R': ['right', 'move this channel to the right'],
   sound: ['hold: presets', 'hold it and the digits are presets'], settings: ['hold: snap, click, mute', 'hold it for the whole instrument: snap, click, tempo, mute'], 'big steps': ['hold with the arrows', 'hold it and the arrows take bigger steps'],
@@ -89,7 +89,29 @@ const SETW = {
 };
 const SETV = { keys: { full: 'every letter' }, 'copy patch': { '⌃c': 'copy' }, dial: { steps: 'even', pressure: 'by pressure' }, latch: { '⌥ holds': 'on' }, rec: { ovwrt: 'replace', ovdub: 'add', smart: 'smart' }, 'mic sync': { '▶ measure': 'measure' }, 'midi in': { '+kbd': 'both', solo: 'alone' },
   mode: { maj: 'major', min: 'minor', dor: 'dorian', mix: 'mixolydian', pmaj: 'major pent', pmin: 'minor pent', hmin: 'harmonic minor', chr: 'chromatic' } };
+/* ---- the engine's own messages, in words: [pattern, (match) → sentence]. Only
+   the ones a hand meets in its first minutes; anything else is shown as it is */
+const nameCh = i => (S.presets[i] && S.presets[i].name) || 'ch ' + i;
+const BACK = '      ⌘ Z takes it back', bars = n => n + (String(n) === '1' ? ' bar' : ' bars'), len = s => s.replace(/(\d+) ?bars?\b/, (m, n) => bars(n));
+const PLAYIT = () => T.playing ? '' : '      space plays it';
+const WHAT = { retro: 'the recording', take: 'the recording', notes: 'the new notes', sound: 'the new sound', stretch: 'the speed', loop: 'the loop length', volume: 'the volume', mix: 'the volume', paste: 'the paste', snapshot: 'the clip' };
+const what = l => WHAT[l.replace(/^(vel )?roll ?/, '')] || (/roll/.test(l) ? 'the dice' : l);
+const SAID = [
+  [/^retro: play something first/, () => 'nothing to keep yet      play something, then tap tab'],
+  [/^◉ retro: last (.+?)(?: \(heard\))? · (\d+) notes?/, m => 'kept the last ' + len(m[1]) + ', ' + m[2] + (m[2] === '1' ? ' note' : ' notes') + PLAYIT() + BACK],
+  [/^◉ retro: (.+?)(?: \(heard\))? · (\d+) notes?/, m => 'kept ' + m[2] + (m[2] === '1' ? ' note' : ' notes') + ', looping ' + len(m[1]) + '      hold tab and a digit for more bars' + BACK],
+  [/^nothing played in the last (.+?) —/, m => 'nothing played in the last ' + len(m[1]) + '      hold tab and a digit to reach further back'],
+  [/^listening/, () => 'listening: play your phrase, then stop. The loop finds its own length'],
+  [/^loop set: (\d+) bars? from/, m => 'your loop is ' + bars(m[1]) + BACK],
+  [/^undo: (.*)/, m => 'took back ' + what(m[1]) + '      ⌘ ⇧ Z puts it back'], [/^redo: (.*)/, m => 'put back ' + what(m[1])],
+  [/^([~☆⚡]) (?:wild |new |varied )?(notes|sound|velocities) · ch (\d)/, m => (m[1] === '~' ? 'varied the ' : m[1] === '☆' ? 'new ' : 'wild ') + (m[2] === 'notes' ? 'notes on ' : m[2] === 'sound' ? 'sound on ' : 'feel on ') + nameCh(+m[3]) + BACK],
+  [/^⟳ auto-roll latched — ch (\d)/, m => nameCh(+m[1]) + ' rolls again every time round      ⌥ / stops it'],
+  [/^latch — released (\d+)/, m => 'let go of ' + m[1]], [/^latch$/, () => 'nothing was latched      hold ⌥ and play, and the notes stay on']
+];
+const RACK = { TAKE: 'Take', SOUND: 'Sound', OSC: 'Oscillators', FILT: 'Filters', MOD: 'Movement', FX: 'Effects', VOICE: 'Voice', PLAY: 'Play style', MASTER: 'Master' };
 ST.word = {
+  flash: m => { for (const [re, f] of SAID) { const x = re.exec(m); if (x) return f(x); } return m; },
+  rack: n => RACK[n] || n,
   set: n => (SETW[n] || [n])[0], setSay: n => (SETW[n] || ['', ''])[1] || '', setVal: (n, v) => n === 'defLen' ? String(v).replace(/(\d+) ?bar/, (m, k) => k + (k === '1' ? ' bar' : ' bars')) : (SETV[n] && SETV[n][v]) || v,
   tip: w => (TIP[w] || [''])[0], say: w => (TIP[w] || ['', ''])[1],
   /* …and the few params too long for one */

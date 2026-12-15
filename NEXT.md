@@ -38,6 +38,66 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## THE TAKE IS DRAWN, THE ARROWS WALK THE STRIP, AND HELD REC KEEPS (2026-12-15, seventh pass)
+
+Gad: "keep going, make it better and more intuitive", and in the middle "you
+also need to do the audio channel visualizer, and go through the strip arrow
+navigation and ordering of features there to make sure it makes intuitive sense".
+
+**The audio channel**
+- `ST.draw.take` + `D.peaks` (ui/draw.js): one set of peaks per buffer. Three
+  pictures: the LANE (ui/grid.js `takeLane`) in LOOP time, so the desk's
+  playhead crosses the sound you hear; the TILE; and the EDITOR (ui/strip.js
+  `EK === 'aud'`), the whole take with crop, bar lines, key letters, cursors,
+  grains and the spray band. Both edges drag start and length. A take being
+  recorded draws red where it lands.
+- Lane against the engine's cursor (`tapeViz`), % of the take, median: plain 2.1,
+  crop 0.9, reversed crop 0.6, x2 4.8, x0.5 1.1, backwards 2.1, stretch 1.9,
+  pitch +5 2.8, free 0.5: about 40ms, the readout's delay. Free drifts by
+  nature, so its lane is right only at the start.
+- TRAP: a crop moved while it plays is picked up at the next bar. Until then the
+  lane shows the new crop and the cursor is still in the old read.
+- Order. Take: mode, sync, start, length, pitch, speed, window. Sound: engine,
+  type, sample, gain, auto, keys, slices, glide, input, chan (gain was last).
+  The rack is called Take, not Oscillators. No Voice tile where no voices are
+  built (audio, kit, proc). On the synth, Sound no longer repeats Voice.
+- Its "presets" are the takes on the shelf: the list, < >, and ` with digits or
+  [ ]. `jumpPreset` asked the library for category 'audio' and found 0. Picking
+  one renames the channel, as a preset does.
+**Arrows: `walkStrip(d)`**, index.html, both faces. Off the last param of a slot
+used to go to the next RACK: Movement 2 to 5 were unreachable without ⇧, and the
+order in a slot was the specs', so the light jumped back 7 times on ch 5. Now:
+params as drawn (`STUDIO.order`), next open slot, that rack's +, next rack. ⇧
+arrows use the strip's order too. `tools/probe.sh walk ch=N` checks both ways.
+**Recording**: tab HELD from a stopped transport kept 0 notes. Now keeps all 4 of
+4, and starts the loop if the set was empty. A tap with nothing played no longer
+spends an undo and the lane's "find my loop". Tab held has its own key legend.
+**Also**: dice card in two rows (Beat could never be reached, gone); vary on a
+one-note take came back identical up to 11 times in 40, now 0; sets menu 5x2, an
+empty slot saves there; top bar said Set 2 for slot 3; the engine's messages in
+words (`ST.word.flash`), on screen 4.5s; a click no longer leaves focus on a
+button, where the next space pressed it.
+
+Probes: walk 0 wrong on synth, chords, audio, grain, kit, proc, cloud; strip 480
+to 599 ok 0 wrong; ui ch5 0 wrong at 1440 and 1280; keys 1 false of 923 (a dial on
+its stop); hints 37/37; mods 46/46; frames 8.3ms median, 10.4 max with a take.
+
+KNOWN: ⌃O on an audio channel turns an oscillator that does not sound. tab+↑ on a
+take that fills its loop does nothing and says so. `ui ch=4` reports "+ on osc"
+and ⌃O as wrong: an audio channel has neither. NOT TRIED: a real microphone (the
+recording picture was checked by resampling the master), a dropped file.
+
+QA:
+1. Ch 4, return, Sound, engine to audio. Wave in lane, tile and editor. Was blank.
+2. Drag the two round handles. Dim is what does not play. Past each other = backwards.
+3. Space: the line in the lane and the one in the editor are on the same sound.
+4. → from Sound to the end and ← back: the light goes left to right, through
+   every Movement tile, never back up.
+5. ` held, digits and [ ], and < >: they change the take.
+6. mode to grain: 15 dials in two rows, none off the edge.
+7. Stopped, hold tab, play four notes, let go: kept, "space plays it".
+8. Esc + tab on an audio channel with the mic: red wave as it lands. NOT MEASURED.
+
 ## TOOLS ON ⌘, SOUND ON `, AND PLAIN WORDS (2026-12-15, sixth pass)
 
 Gad: "move tools to left command, we need the button fo sound scope i think it

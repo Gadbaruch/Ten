@@ -42,18 +42,18 @@ addEventListener('keyup', e => { if (e.code === 'Escape' && page === 'master' &&
 const proj = $('st-proj');
 const pm = document.createElement('div');
 pm.id = 'st-pm'; pm.className = 'st-menu';
-pm.innerHTML = `<div class="pm-h">Sets <span>ten slots, in this browser</span></div><div id="pm-slots"></div>
+pm.innerHTML = `<div class="pm-h">Sets <span>kept in this browser. Click one to open it, an empty one to save here</span></div><div id="pm-slots"></div>
   <div class="pm-row">
     <button type="button" data-a="save">Save <span class="st-cap">⌘S</span></button>
     <button type="button" data-a="new">New set</button>
   </div>
   <div class="pm-row">
-    <button type="button" data-a="export">Export file</button>
-    <button type="button" data-a="import">Import file</button>
+    <button type="button" data-a="export">Export file <span class="st-cap">⌘E</span></button>
+    <button type="button" data-a="import">Import file <span class="st-cap">⌘I</span></button>
   </div>
   <div class="pm-row">
-    <button type="button" data-a="undo">Undo</button>
-    <button type="button" data-a="redo">Redo</button>
+    <button type="button" data-a="undo">Undo <span class="st-cap">⌘Z</span></button>
+    <button type="button" data-a="redo">Redo <span class="st-cap">⌘⇧Z</span></button>
   </div>`;
 document.body.appendChild(pm);
 let pmOpen = false, confirmAt = null;       // a click that loses work asks once: {a, i, t}
@@ -74,7 +74,7 @@ pm.addEventListener('click', e => {
       if (full && i !== S.setSlot && !askedTwice('save', i)) { flash('slot ' + ((i + 1) % 10) + ' holds a set — click save again to overwrite'); ST.moved(); return; }
       saveToSlot(i);
     } else if (full) { if (i !== S.setSlot) loadSlot(i); }
-    else flash('slot ' + ((i + 1) % 10) + ' is empty — save puts this set there');
+    else saveToSlot(i);                      // an empty slot has nothing to open, and nothing to lose
     ST.moved(); return;
   }
   if (!b) return;
@@ -94,6 +94,10 @@ pm.addEventListener('click', e => {
   ST.moved();
 });
 let slotSig = '';
+/* '2026-12-15 11:49' → '11:49' today, '15 Dec' before that */
+const when = at => { const m = /^(\d+)-(\d+)-(\d+) (\d+):(\d+)/.exec(at || ''); if (!m) return at || '';
+  const t = new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5])), two = n => String(n).padStart(2, '0');      // the engine stamps it in UTC
+  return new Date().toDateString() === t.toDateString() ? two(t.getHours()) + ':' + two(t.getMinutes()) : t.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][t.getMonth()]; };
 ST.texts.push(() => {
   put(pm, 'st-menu' + (pmOpen ? ' open' : ''), 'class');
   put(proj, pmOpen ? 'open' : '', 'class');
@@ -105,8 +109,8 @@ ST.texts.push(() => {
   $('pm-slots').innerHTML = Array.from({ length: 10 }, (_, i) => {
     const s = all[i], on = i === S.setSlot;
     return `<div class="pm-slot${s ? ' full' : ''}${on ? ' on' : ''}" data-i="${i}"><span class="pm-k">${(i + 1) % 10}</span>
-      <span class="pm-n">${s ? (on ? 'this set' : 'set ' + ((i + 1) % 10)) : 'empty'}</span><span class="pm-at">${s ? esc(s.at) : ''}</span>
-      <button type="button" class="pm-save" title="save this set here">save</button></div>`;
+      <span class="pm-n">${s ? (on ? 'this set' : 'set ' + ((i + 1) % 10)) : 'empty'}</span><span class="pm-at">${s ? esc(when(s.at)) : ''}</span>
+      <button type="button" class="pm-save" title="save this set here">${s ? 'save' : 'save here'}</button></div>`;
   }).join('');
 });
 

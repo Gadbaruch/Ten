@@ -182,15 +182,22 @@ function layerNow() {
     if (pi) out.Backspace = ['clear notes', '⌫', 'lay'];
     return { id: 'clips', out, hue: HUE[pi], desk: true, line: pi === 0 ? 'a letter sends every channel to that clip · with ⇧, to a scene' : 'a letter starts that clip on ch ' + pi + ' · an empty one records it' };
   }
+  /* tab held: the notes still play, and everything around them works the loop */
+  if (HOLD.tab && !S.mSel) { const ch = S.layer >= 2 ? S.editSnd : S.curPreset, aud = isAudioCh(ch), out = { Tab: ['rec', aud ? 'held' : 'play now', 'rec now'],
+      ArrowUD: ['length', '×2, half', 'lay'], ArrowLeft: ['shorter', 'one step', 'lay'], ArrowRight: ['longer', 'one step', 'lay'],
+      Minus: ['slower', 'half speed', 'lay'], Equal: ['faster', 'double', 'lay'] };
+    if (T.playing) out.Backspace = ['erase', 'while held', 'lay'];
+    if (!aud) for (let n = 1; n <= 10; n++) out['Digit' + n % 10] = ['last ' + n, n === 1 ? 'bar' : 'bars', 'lay'];
+    return { id: 'loop', out, hue: '#FF8A80', desk: true, play: /^Key/, line: aud ? 'the loop of ' + ((S.presets[ch] || {}).name || 'ch ' + ch) + '      ↑↓ ←→ length   - = speed' : 'recording ' + ((S.presets[ch] || {}).name || 'ch ' + ch) + ': play, then let go      or a digit keeps the last bars' }; }
   if (HOLD.i) { const out = {}, two = (a, b, w) => { out[a] = [w, 'previous', 'lay']; out[b] = [w, 'next', 'lay']; };
     /* a kit has neither a preset dial nor a type, a take no preset: instAction
        says "no prst on a kit channel". The digits are the library's first ten. */
-    const ci = S.curPreset, p = S.presets[ci], kit = isKit(p), pre = !kit && !isAudioCh(ci) && !isGranCh(ci);
-    if (pre) two('BracketLeft', 'BracketRight', 'preset'); if (!kit) two('Semicolon', 'Quote', 'type'); two('Comma', 'Period', 'engine');
-    libAll().filter(en => en && en.cat === (p.cat || 'misc')).slice(0, 10).forEach((en, n) => { out['Digit' + (n + 1) % 10] = [en.name, en.name === p.name ? 'this one' : 'preset', en.name === p.name ? 'lay now' : 'lay']; });
-    if (pre) out.ArrowUD = ['preset', 'next ones', 'lay']; if (!kit) { out.ArrowLeft = ['type', 'previous', 'lay']; out.ArrowRight = ['type', 'next', 'lay']; }
-    out.Slash = ['dice', 'new one', 'lay']; out[HOLD.i === 'Backslash' ? 'Backslash' : 'Backquote'] = ['sound', 'held', 'lay now'];
-    return { id: 'sound', out, hue: HUE[ci], keep: true, dead: 'BracketLeft BracketRight Semicolon Quote ArrowUD ArrowLeft ArrowRight', line: 'the sound of ch ' + ci + '   digits pick a preset' + (kit ? '' : "   ; ' type") + '   , . engine   / dice' }; }
+    const ci = S.curPreset, p = S.presets[ci], kit = isKit(p), aud = isAudioCh(ci), pre = !kit && (aud || !isGranCh(ci)), list = aud ? poolView('loop', LOOPCAT).map(i => POOL[i]) : libAll().filter(en => en && en.cat === (p.cat || 'misc')), cur = aud ? engine.audName[ci] : p.name, what = aud ? 'take' : 'preset';
+    if (pre) two('BracketLeft', 'BracketRight', what); if (!kit) two('Semicolon', 'Quote', 'type'); two('Comma', 'Period', 'engine');
+    list.slice(0, 10).forEach((en, n) => { out['Digit' + (n + 1) % 10] = [en.name, en.name === cur ? 'this one' : what, en.name === cur ? 'lay now' : 'lay']; });
+    if (pre) out.ArrowUD = [what, 'next ones', 'lay']; if (!kit) { out.ArrowLeft = ['type', 'previous', 'lay']; out.ArrowRight = ['type', 'next', 'lay']; }
+    if (!aud) out.Slash = ['dice', 'new one', 'lay']; out[HOLD.i === 'Backslash' ? 'Backslash' : 'Backquote'] = ['sound', 'held', 'lay now'];
+    return { id: 'sound', out, hue: HUE[ci], keep: true, dead: (aud ? 'Slash ' : '') + 'BracketLeft BracketRight Semicolon Quote ArrowUD ArrowLeft ArrowRight', line: 'the sound of ch ' + ci + '   digits pick a ' + what + (kit ? '' : "   ; ' type") + '   , . engine' + (aud ? '' : '   / dice') }; }
   if (HOLD.v || HOLD.n) { const v = HOLD.v, c = v ? 'KeyV' : 'KeyN', out = { ArrowUD: [v ? 'feel' : 'octave', v ? 'soft, hard' : 'up, down', 'lay now'], ...(v ? {} : { ArrowLeft: ['semi', 'down', 'lay'], ArrowRight: ['semi', 'up', 'lay'] }), Slash: ['dice', v ? 'vary feel' : 'vary notes', 'lay'] };
     out[c] = [v ? 'feel' : 'notes', printed(c), 'lay now'];
     if (!v) out.Backspace = ['clear notes', '⌫', 'lay'];
@@ -217,6 +224,7 @@ ST.padName = i => { const d = S.dj && S.dj[i], n = djName(i); if (n !== 'roll') 
 /* a tap is not a hold: the legend waits a moment, so playing fast never
    flickers it. Once one is up, the next replaces it at once. */
 const HOLDMS = 160;
+let heard = '', heardAt = 0, heardT = 0, stay = 0;
 let TEACH = null, quiet = '';
 /* ui/teach.js: what the mouse is resting on, as keys */
 ST.teach = t => { TEACH = t; };
@@ -284,7 +292,10 @@ ST.texts.push(() => {
      says the same in words, with the same values, so that one is not shown */
   if (HOLD.opt && flashMsg && flashMsg !== quiet && performance.now() < flashUntil) { const nm = (OPTRACK[HOLD.opt.c] || {}).name;
     if (nm && new RegExp('^' + nm + '( \\d+)?( ch \\d+)?( \\d+/\\d+)? *(·|→)').test(flashMsg)) quiet = flashMsg; }
-  const said = performance.now() < flashUntil && flashMsg !== quiet ? (/ has no /.test(flashMsg) && flashMsg.split(' — ')[0]) || flashMsg : '';
+  /* a sentence needs longer than a name: the ones put into words stay 4.5s, or
+     until something else is said or held */
+  if (flashMsg !== heard || flashUntil !== heardAt) { heard = flashMsg; heardAt = flashUntil; heardT = performance.now(); const w = W().flash(flashMsg); stay = w !== flashMsg && performance.now() < flashUntil ? performance.now() + 4500 : 0; }
+  const said = (performance.now() < flashUntil || (performance.now() < stay && !LY && !TEACH)) && flashMsg !== quiet && !(LY && LY.id === 'loop' && heardT < HOLD.tabAt) ? (/ has no /.test(flashMsg) && flashMsg.split(' — ')[0]) || W().flash(flashMsg) : '';
   put(info, said || (trying && !LY && !TEACH ? 'trying presets on ' + ((S.presets[S.editSnd] || {}).name || '') + '      ↑↓ the next one      return keeps it      esc goes back to yours' : '') || (TEACH && TEACH.text) || (stuck && LY ? LY.line + '      click ' + CAP[stuck] + ' again to let go' : '') || (LY && LY.line) || (kbFull() ? 'full keyboard' : 'piano layout') + ' · octave ' + (o > 0 ? '+' + o : o)
     + (CFG.scaleOn ? ' · ' + KEYN[CFG.key | 0] + ' ' + SCALES[CFG.scale | 0][0] : ' · chromatic'));
   put(info, said ? 'said' : LY || TEACH || trying ? 'lay' : '', 'class');

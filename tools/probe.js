@@ -7666,6 +7666,7 @@ async function probeKeys() {
   L['ride E'] = { on: () => { ctl.on(); K('KeyE', 1, ctl.o); K('KeyE', 0, ctl.o); }, off: ctl.off, o: ctl.o };
   L['digit'] = { on: () => K('Digit' + CH, 1, {}), off: () => K('Digit' + CH, 0, {}), o: {}, own: 'Digit' + CH };
   L['sound'] = { on: () => K('Backquote', 1, {}), off: () => K('Backquote', 0, {}), o: {}, own: 'Backquote' };
+  L['loop'] = { on: () => K('Tab', 1, {}), off: () => K('Tab', 0, {}), o: {}, own: 'Tab' };
   L['master'] = { on: () => { if (!S.mSel) ST.tap('Digit0', { key: '0' }); }, off: () => {}, o: {}, own: 'Digit0' };
   L['bare'] = { on: () => {}, off: () => {}, o: {}, own: 'Digit' + CH };
   try { for (const name in L) {
@@ -7724,7 +7725,23 @@ async function probeTeach() {
   } finally { unstash(CH, st); S.layer = 1; mouseFocus('ch', CH); }
   return { cols: ['k', 'res', 'note'], rows, notes: ['true ' + ok + ' · wrong ' + rows.length + ' · says it has no key ' + none] };
 }
-const PROBES = { mods: probeMods, hints: probeHints, keys: probeKeys, teach: probeTeach, ui: probeUi, strip: probeStrip, level: probeLevel, spectrum: probeSpectrum, cursor: probeCursor,
+/* →, all the way round the strip and back with ←: every param drawn is visited
+   once, in the order it is drawn (never back up or left inside a slot), and ←
+   retraces it.   tools/probe.sh walk ch=5 */
+async function probeWalk() {
+  const rows = [], X = STUDIO, st0 = stash(CH); mouseFocus('ch', CH); X.enter(); await sleep(80); mouseFocus('mod', MODULES.findIndex(m => m && m.prs)); await sleep(90);
+  const here = () => { const c = X.stripCards().find(c => c.on); return c ? { c, i: c.foc, id: c.key + '.' + c.foc } : null; };
+  const go = async (k, n) => { const out = []; for (let j = 0; j < n; j++) { const h = here(); if (!h) { out.push({ id: '?' }); break; } const el = document.getElementById('ss-' + h.c.key + '-d' + h.i), r = el && el.getBoundingClientRect();
+    const id = h.id; if (out.some(o => o.id === id)) break; out.push({ id, key: h.c.key, lbl: (h.c.dials[h.i] || {}).lbl || '+', r }); X.tap(k); await sleep(45); } return out; };
+  const want = []; for (const c of X.stripCards()) if (!c.pads && !c.closed) c.dials.forEach((d, i) => want.push(c.key + '.' + i));
+  const fwd = await go('ArrowRight', 400); let back = 0;
+  fwd.forEach((o, n) => { const p = fwd[n - 1]; if (!p || p.key !== o.key || !p.r || !o.r) return; if (o.r.top < p.r.top - 12 || (Math.abs(o.r.top - p.r.top) <= 12 && o.r.left < p.r.left)) { back++; rows.push({ r: 'JUMPS BACK', at: p.id + ' ' + p.lbl, to: o.id + ' ' + o.lbl }); } });
+  for (const w of want) if (!fwd.some(o => o.id === w)) rows.push({ r: 'NEVER REACHED', at: w, to: '' });
+  X.tap('ArrowLeft'); await sleep(45); const rev = (await go('ArrowLeft', 400)).map(o => o.id), f2 = fwd.map(o => o.id).reverse(), bad = f2.findIndex((x, n) => rev[n] !== x);
+  if (bad >= 0) rows.push({ r: 'BACKWARDS DIFFERS', at: f2[bad], to: rev[bad] || '(end)' });
+  unstash(CH, st0); return { cols: ['r', 'at', 'to'], rows, notes: ['stops ' + fwd.length + ' · drawn ' + want.length + ' · wrong ' + rows.length + ' · ' + [...new Set(fwd.map(o => o.key))].join(' ')] };
+}
+const PROBES = { mods: probeMods, walk: probeWalk, hints: probeHints, keys: probeKeys, teach: probeTeach, ui: probeUi, strip: probeStrip, level: probeLevel, spectrum: probeSpectrum, cursor: probeCursor,
                    preset: probePreset, key: probeKey, keypath: probeKeyPath,
                    roundtrip: probeRoundTrip,
                    sweep: probeSweep,

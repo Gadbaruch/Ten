@@ -20,14 +20,14 @@ const ST = window.STUDIO, put = ST.put;
 const host = document.createElement('section');
 host.id = 'st-dice'; host.setAttribute('aria-label', 'Dice');
 const DIE = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="currentColor"/><circle cx="16" cy="16" r="1.8" fill="currentColor"/><circle cx="16" cy="8" r="1.8" fill="currentColor"/><circle cx="8" cy="16" r="1.8" fill="currentColor"/></svg>';
-const THROWS = [['var', 'Vary', '/'], ['fresh', 'New', 'R⇧ /'], ['wild', 'Wild', '⇧⌥ /']];
-const AIMS = [['beat', 'Beat', 'every channel'], ['notes', 'Notes', '⌃n'], ['sound', 'Sound', '`'], ['vel', 'Feel', '⌃v'], ['slot', 'Slot', 'the open tile'], ['song', 'Song', 'a whole song']];
+const THROWS = [['var', 'Vary', '/', 'a little different'], ['fresh', 'New', '⇧ /', 'from nothing'], ['wild', 'Wild', '⇧⌥ /', 'anything goes']];
+const AIMS = [['notes', 'Notes', 'this channel'], ['sound', 'Sound', 'this channel'], ['vel', 'Feel', 'how hard'], ['slot', 'One part', 'the open tile'], ['song', 'Song', 'everything']];
 host.innerHTML = `<button type="button" class="dz-chip" id="dz-chip" title="dice — click to vary, hover for more"><span class="dz-die" id="dz-die">${DIE}</span><b>Dice</b><span id="dz-now"></span><span class="st-cap">/</span></button>`
-  + `<div class="dz-pop">`
-  + THROWS.map(([m, n, k]) => `<button type="button" class="dz-t" id="dz-t-${m}" data-mode="${m}"><b>${n}</b><span class="st-cap">${k}</span></button>`).join('')
-  + `<span class="dz-sep"></span><span class="dz-at">at</span>`
-  + AIMS.map(([a, n, k]) => `<button type="button" class="dz-a" id="dz-a-${a}" data-aim="${a}" title="${k}"><b>${n}</b><span>${k}</span></button>`).join('')
-  + `<span class="dz-sep"></span><span class="dz-auto" id="dz-auto"></span><span class="dz-last" id="dz-last"></span></div>`;
+  + `<div class="dz-pop"><div class="dz-row">`
+  + THROWS.map(([m, n, k, d]) => `<button type="button" class="dz-t" id="dz-t-${m}" data-mode="${m}"><b>${n}</b><span class="st-cap">${k}</span><small>${d}</small></button>`).join('')
+  + `</div><div class="dz-row"><span class="dz-at">of</span>`
+  + AIMS.map(([a, n, k]) => `<button type="button" class="dz-a" id="dz-a-${a}" data-aim="${a}"><b>${n}</b><span>${k}</span></button>`).join('')
+  + `</div><div class="dz-say"><span class="dz-auto" id="dz-auto"></span><span class="dz-last" id="dz-last"></span></div></div>`;
 document.getElementById('st-top').insertBefore(host, document.getElementById('st-rec'));
 
 /* what the key would aim at right now — rollKey's own rule, read not copied
@@ -37,12 +37,14 @@ function keyAim() {
   if (HOLD.i) return 'sound';
   if (HOLD.v) return 'vel';
   if (HOLD.n) return 'notes';
-  return S.layer === 0 ? 'beat' : 'notes';
+  return 'notes';
 }
 let pick = null;                 // the mouse's aim; null = follow the key
 const aimNow = () => pick || keyAim();
-const usable = a => a === 'slot' ? S.layer >= 2 && !S.mSel : a === 'beat' ? S.layer === 0 || pick === 'beat' : true;
+const usable = a => a === 'slot' ? S.layer >= 2 && !S.mSel : true;
 
+/* the chip says what `/` does, so a pick lasts only as long as the card is open */
+host.addEventListener('pointerleave', () => { if (pick) { pick = null; ST.moved(); } });
 host.addEventListener('click', e => {
   const a = e.target.closest('.dz-a'), t = e.target.closest('.dz-t') || e.target.closest('.dz-chip');
   if (a) { pick = pick === a.dataset.aim ? null : a.dataset.aim; ST.moved(); return; }
@@ -50,7 +52,7 @@ host.addEventListener('click', e => {
   const mode = t.dataset.mode || 'var', aim = aimNow();
   if (aim === 'slot') { if (S.layer >= 2) rollSlot(); else flash('slot dice: go into a rack first (return)'); }
   else if (aim === 'song') { pushUndo('song gen'); genSong(mode === 'wild'); }
-  else roll(mode, aim === 'beat' ? null : aim);
+  else roll(mode, aim);
   rolled = performance.now();
 });
 
@@ -66,12 +68,19 @@ ST.texts.push(() => {
     seenFlash = flashMsg;
     if (/^[~☆⚡⟳]|roll|generated|variations/.test(flashMsg)) { lastRoll = flashMsg; rolled = performance.now(); }
   }
-  put(document.getElementById('dz-last'), lastRoll);
+  put(document.getElementById('dz-last'), lastRoll ? ST.word.flash(lastRoll).split('      ')[0] : 'throw again as often as you like, ⌘ Z takes it back');
   put(document.getElementById('dz-now'), AIMS.find(x => x[0] === now)[1]);
-  put(document.getElementById('dz-auto'), AUTORND.on ? '⟳ every loop · ch ' + AUTORND.ch + ' · ' + AUTORND.scope : '');
+  put(document.getElementById('dz-auto'), AUTORND.on ? '⟳ ' + ((S.presets[AUTORND.ch] || {}).name || 'ch ' + AUTORND.ch) + ' rolls every time round' : '');
   put(host, 'st-dice' + (AUTORND.on ? ' auto' : ''), 'class');
 });
 
+/* the one canvas lies over the top bar, so whatever the lanes drew behind the
+   open card is wiped from under it */
+let cardOpen = false, cardR = null;
+const pop = host.querySelector('.dz-pop'), look = () => requestAnimationFrame(() => { cardOpen = getComputedStyle(pop).display !== 'none'; ST.moved(); });
+for (const ev of ['pointerenter', 'pointerleave', 'focusin', 'focusout']) host.addEventListener(ev, look);
+ST.measures.push(r => { cardR = cardOpen ? r(pop) : null; });
+ST.draws.push(g => { if (cardOpen && cardR) g.clearRect(cardR.x, cardR.y, cardR.w, cardR.h); });
 /* a throw spins the die and flashes the bar, on the canvas-free path: one
    transform for 600ms, nothing rebuilt */
 const die = document.getElementById('dz-die');

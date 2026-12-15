@@ -155,20 +155,23 @@ body.studio #screen{display:none}
 .dz-chip .st-cap{background:#1A1426;border-color:#3A2F55;color:#C9B6FF}
 .st-dice:hover .dz-chip,.st-dice:focus-within .dz-chip{background:#1A1426;box-shadow:inset 0 0 0 1px #A88BFF77}
 /* the full bar drops below the chip on hover; a 10px bridge keeps it open on the way down */
-.dz-pop{display:none;position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:10px;align-items:center;gap:8px;padding:8px 10px;border-radius:14px;background:#0E0B15;box-shadow:inset 0 0 0 1px #A88BFF55,0 18px 48px #000C;white-space:nowrap}
+.dz-pop{display:none;position:absolute;top:100%;left:50%;transform:translateX(-50%);margin-top:10px;flex-direction:column;gap:8px;width:470px;padding:12px;border-radius:16px;background:#120E1C;box-shadow:inset 0 0 0 1px #A88BFF55,0 18px 50px #000C;z-index:30}
+.dz-row{display:flex;align-items:stretch;gap:6px}
+.dz-say{display:flex;gap:10px;min-height:16px;padding:0 4px}
 .dz-pop::before{content:'';position:absolute;left:0;right:0;top:-12px;height:12px}
 .st-dice:hover .dz-pop,.st-dice:focus-within .dz-pop{display:flex}
-.dz-pop .dz-last{max-width:260px}
 .st-dice.auto .dz-chip{box-shadow:inset 0 0 0 1px #A88BFF99,0 0 22px #A88BFF22}
 .dz-die{flex:none;display:flex;color:#C9B6FF;margin:0 4px}
-.dz-t{flex:none;display:flex;align-items:center;gap:8px;height:30px;padding:0 10px 0 12px;border-radius:9px;border:0;cursor:pointer;background:#1A1426;color:#E2D8FF;font:600 12px var(--sans)}
+.dz-t{flex:1;display:grid;grid-template-columns:1fr auto;align-items:center;row-gap:3px;text-align:left;padding:9px 10px 9px 12px;border-radius:10px;border:0;cursor:pointer;background:#1A1426;color:#E2D8FF;font:600 12px var(--sans)}
 .dz-t:hover{background:#251C38}
 .dz-t:active{background:#A88BFF;color:#07080B}
 .dz-t .st-cap{background:#0E0B15;border-color:#3A2F55;color:#C9B6FF}
 .dz-sep{flex:none;width:1px;height:20px;background:#2A2240;margin:0 4px}
-.dz-at{font-size:11px;color:#6E6390}
-.dz-a{flex:none;display:flex;align-items:baseline;gap:6px;height:28px;padding:0 10px;border-radius:8px;border:0;cursor:pointer;background:none;color:#8A80A8;font:500 12px var(--sans)}
-.dz-a span{font:500 10px var(--mono);color:#4E4668}
+.dz-t small,.dz-a small{font:400 11px var(--sans);color:#A99CD0}
+.dz-t small{grid-column:1/-1}
+.dz-at{align-self:center;font-size:12px;color:#A99CD0;padding:0 2px 0 4px}
+.dz-a{flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:7px 9px;border-radius:9px;border:0;cursor:pointer;background:none;color:#D2C6F2;font:500 12px var(--sans);white-space:nowrap}
+.dz-a span{font:400 11px var(--sans);color:#9488B8}
 .dz-a:hover{background:#151021}
 .dz-a.on{background:#A88BFF22;color:#E2D8FF;box-shadow:inset 0 0 0 1px #A88BFF77}
 .dz-a.on span{color:#A88BFF}
@@ -177,7 +180,7 @@ body.studio #screen{display:none}
 .dz-a.picked:not(.on){box-shadow:inset 0 0 0 1px #A88BFF44}
 .dz-a.off{opacity:.35}
 .dz-auto{flex:none;font:600 11px var(--mono);color:#C9B6FF}
-.dz-last{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;text-align:right;font-size:12px;color:#A99CD0}
+.dz-last{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#A99CD0}
 
 
 /* ---- the mouse: everything that does something looks like it can be touched ---- */
@@ -252,8 +255,11 @@ body.studio #screen{display:none}
 .st-menu{position:fixed;z-index:40;width:340px;display:none;flex-direction:column;gap:6px;padding:12px;border-radius:14px;background:#0E1015;box-shadow:inset 0 0 0 1px #232834,0 24px 60px #000D}
 .st-menu.open{display:flex}
 .pm-h{padding:2px 6px 6px;font-size:13px;font-weight:600;color:var(--ink)}
-.pm-h span{font-weight:400;font-size:12px;color:#5A6070;margin-left:6px}
-.pm-slot{display:flex;align-items:center;gap:10px;height:32px;padding:0 6px 0 8px;border-radius:8px;cursor:pointer;color:#5A6070;font-size:13px}
+.pm-h span{font-weight:400;font-size:12px;color:#8A90A0;margin-left:6px}
+#pm-slots{display:grid;grid-auto-flow:column;grid-template-rows:repeat(5,auto);grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px;margin-bottom:8px}
+.pm-slot{display:flex;align-items:center;gap:10px;height:32px;padding:0 6px 0 8px;border-radius:8px;cursor:pointer;color:#7A8294;font-size:13px;white-space:nowrap}
+.pm-slot:not(.full):hover .pm-n{display:none}
+.pm-slot:not(.full) .pm-save{margin-left:0}
 .pm-slot:hover{background:#151922}
 .pm-slot.full{color:#C5CAD6}
 .pm-slot.on{background:#14232A;color:#8CF0D2;box-shadow:inset 0 0 0 1px #8CF0D266}
@@ -421,6 +427,7 @@ body.studio #screen{display:none}
 /* the lens: in Shape, always here, always this big */
 #ss-lens{flex:1;min-height:0;display:flex;gap:20px;padding:12px 16px 2px}
 #ss-lens .sc-pic{flex:0 0 clamp(220px,32%,420px);border-radius:10px;background:#07090D;cursor:crosshair;touch-action:none;user-select:none}
+#ss-lens .sc-pic.wave{flex-basis:clamp(260px,44%,620px)}
 .lz-r{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .lz-h{flex:none;display:flex;align-items:center;gap:4px 14px;min-height:26px;flex-wrap:wrap}
 .lz-h>b{font-size:15px;font-weight:600;margin-right:4px;white-space:nowrap}
@@ -481,3 +488,10 @@ body.studio #screen{display:none}
 #sp-pre .sp-row{height:26px;font-size:12px}
 #sp-chs{flex:1 1 0;min-height:0}
 #sp-chs-b{flex:1;min-height:0}
+
+/* more dials than a row holds (a cloud has fifteen): two rows, so none is off the edge */
+.lz-d.two{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));grid-template-rows:1fr 1fr;gap:2px;overflow:hidden}
+.lz-d.two .ss-d{min-width:0;max-width:none;padding-top:2px;gap:0}
+.lz-d.two .ss-arc{width:min(100%,30px);max-height:34px}
+.lz-d.two .ss-v{font-size:11px!important;line-height:1.1}.lz-d.two .ss-l{font-size:10.5px;line-height:1.15;white-space:nowrap}
+.sp-btn.gone{display:none}

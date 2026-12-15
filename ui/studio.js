@@ -81,6 +81,10 @@ el.play.innerHTML = '<svg width="11" height="13" viewBox="0 0 12 14" aria-hidden
    with a mouse as well"). Two ways in and only two: press the KEY through the
    real handler, or call the engine's own mouse layer (mouseFocus, mouseBump,
    meterNudge) that the old face has always used. ---- */
+/* a mouse click leaves the focus on the button, and then a ring round it and the
+   next space or return pressed IT. The keys belong to the instrument. */
+addEventListener('click', e => { if (e.detail > 0 && document.activeElement && document.activeElement.tagName === 'BUTTON') document.activeElement.blur(); });
+const ST9say = m => STUDIO.word ? STUDIO.word.flash(m) : m;
 const fire = (type, code, o = {}) => document.dispatchEvent(new KeyboardEvent(type, { code, key: o.key || code, bubbles: true, cancelable: true, ...o }));
 STUDIO.keyDown = (c, o) => fire('keydown', c, o);
 STUDIO.keyUp = (c, o) => fire('keyup', c, o);
@@ -158,7 +162,7 @@ const LETTER = i => String.fromCharCode(97 + (i | 0));
 
 function text() {
   const pos = posNow(), bar = Math.floor(pos / 4) + 1, beat = Math.floor(((pos % 4) + 4) % 4) + 1;
-  put(el.set, S.setSlot != null ? 'Set ' + S.setSlot : 'unsaved set');
+  put(el.set, S.setSlot != null && S.setSlot >= 0 ? 'Set ' + (S.setSlot + 1) % 10 : 'unsaved set');
   put(el.play, T.playing ? 'on' : '', 'class');
   put(el.pos, T.playing ? String(bar).padStart(3, '0') + '.' + beat : 'stopped');
   put(el.bpm, (Math.round(T.bpm * 10) / 10).toFixed(1));
@@ -171,7 +175,7 @@ function text() {
   put(el.mode, ['Replace', 'Layer', 'Duck'][CFG.overdub | 0] + ' ⇧O');
   put(el.snap, (CFG.qOn ? 'Snap on' : 'Snap off') + ' ⇧Q');
   const on = performance.now() < flashUntil;
-  put(el.flash, on ? flashMsg : (last.get('st-flash') || ''));
+  put(el.flash, on ? ST9say(flashMsg) : (last.get('st-flash') || ''));
   put(el.flash, on ? 'on' : '', 'class');
   const dsp = dspOn ? dspLoad : cpuLoad;
   put(el.meter, STUDIO.fps + ' fps · ' + Math.min(99, Math.round(dsp)) + '% ' + (dspOn ? 'dsp' : 'cpu'));

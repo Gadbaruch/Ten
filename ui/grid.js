@@ -101,6 +101,41 @@ function rr(g, x, y, w, h, r) {
   g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
 }
 
+/* A TAKE IN ITS LANE (Gad, 2026-12-15: "you also need to do the audio channel
+   visualizer"). Time runs down here like in every other lane, so the wave is
+   drawn as the LOOP hears it: row by row, the place in the take the tape is at
+   on that beat, wrapped round the crop the way every cursor wraps. The line
+   that crosses the desk crosses the sound you are hearing. The whole take, crop
+   and all, is in the editor. A take being recorded is drawn where it will land. */
+const TAKEAT = ST.takeAt = [];            // per channel: loop position 0..1 → place in the take (the probe checks it against the cursor)
+function takeLane(g, A, i, l, hue) {
+  const Dw = STUDIO.draw, pre = S.presets[i], au = pre.au || {}, L = l.len || 4, keep = g.globalAlpha, rec = engine.audRec;
+  const B = { x: A.x + 4, y: A.y, w: A.w - 8, h: A.h };
+  if (rec && rec.pi === i && rec.pks) {
+    const sr = AC.sampleRate, cl = Math.max(256, Math.round(L * spb() * sr)), p0 = fmod(rec.startBeat - editAnchor(), L) * spb() * sr - (rec.lat ?? AUDLATC);
+    const N = rec.pks.length, at = k => fmod(p0 + k * rec.blk, cl) / cl, mid = B.x + B.w / 2;
+    g.fillStyle = '#FF5A50'; g.beginPath();
+    for (let k = Math.max(0, N - Math.ceil(cl / rec.blk)); k < N; k++) { const h = Math.max(0.75, Math.min(1, rec.pks[k]) * B.w / 2); g.rect(mid - h, B.y + at(k) * B.h, h * 2, Math.max(1, rec.blk / cl * B.h)); }
+    g.fill(); g.fillRect(A.x, B.y + at(N) * B.h - 1, A.w, 2);
+    return true;
+  }
+  const buf = engine.audBuf[i] || (engine.granBuf || [])[i];
+  if (isGranCh(i) && Math.round((pre.gr || {}).live || 0) === 1) {          // a live ring: what the cloud is holding
+    const st = engine.gn && engine.gn[i] && engine.gn[i].stat, env = (st && st.renv) || []; if (!env.length) return false;
+    g.fillStyle = hue; g.globalAlpha = keep * 0.8; env.forEach((v, k) => { const h = Math.max(0.75, v * B.w / 2); g.fillRect(B.x + B.w / 2 - h, B.y + k / env.length * B.h, h * 2, Math.max(1, B.h / env.length - 1)); });
+    g.globalAlpha = keep; if (Number.isFinite(st.rw)) { g.fillStyle = '#FF5A50'; g.fillRect(A.x, B.y + st.rw * B.h, A.w, 2); }
+    return true;
+  }
+  if (!buf) return false;
+  const W = audWin(au), D9 = buf.duration, dur = Math.max(1e-6, (W.hi - W.lo)), semis = Math.round(au.pmode || 0) ? 0 : (au.semis || 0);
+  const rate = audRate(au, dur * D9, L * spb()) * (W.rev ? -1 : 1) * Math.pow(2, semis / 12), perBeat = spb() * rate / D9;
+  const a0 = rate < 0 ? W.hi : W.lo, at = u => { const x = Math.min(u, 0.99999) * L * perBeat; return rate < 0 ? a0 - fmod(-x, dur) : a0 + fmod(x, dur); };
+  TAKEAT[i] = at;
+  const run = autoCur(pre);                // off: only your keys play it, so it is a picture, not a part
+  Dw.take(g, B, Dw.peaks(buf), at, () => run, Math.max(0, Math.min(1, au.gain ?? 0.9)), hue, true);
+  return true;
+}
+
 /* ---- draw: every frame ---- */
 ST.draws.push((g, pos) => {
   levels(performance.now());
@@ -140,6 +175,7 @@ ST.draws.push((g, pos) => {
         g.fillStyle = here ? (rec && i === S.curPreset ? '#3A1416' : '#1E232D') : '#12161D';
         g.fillRect(A.x, A.y + s * ch, A.w, Math.max(1, ch - 1));
       }
+      const tape = isAudioCh(i) || isGranCh(i) ? takeLane(g, A, i, l, hue) : false;
       const evs = l.events.filter(e => e.t >= 0 && e.t < len - 1e-9);
       if (evs.length) {
         let lo = Infinity, hi = -Infinity;
@@ -171,8 +207,8 @@ ST.draws.push((g, pos) => {
         g.globalAlpha = 1;
       }
       /* nothing here yet, and it is the one you are on: say how it starts */
-      if (!l.events.length && i === S.curPreset && !S.mSel && H > 110 && A.w > 60) {
-        const t = rec ? ['play', 'something'] : isAudioCh(i) ? ['nothing yet'] : ['nothing yet', '', 'play, then tab'].concat(isGranCh(i) ? [] : 'or / rolls some');   // the dice cannot write for a cloud
+      if (!tape && !l.events.length && i === S.curPreset && !S.mSel && H > 110 && A.w > 60) {
+        const t = rec ? ['play', 'something'] : isAudioCh(i) ? ['no take yet', '', 'drop a file here', 'or hold esc + tab', 'to record'] : ['nothing yet', '', 'play, then tab'].concat(isGranCh(i) ? [] : 'or / rolls some');   // the dice cannot write for a cloud
         g.textAlign = 'center'; g.textBaseline = 'middle';
         t.forEach((w, n) => { g.font = (n ? '500 ' : '600 ') + '11px Inter, sans-serif'; g.fillStyle = n ? '#8A90A0' : '#C5CAD6'; g.fillText(w, A.x + A.w / 2, A.y + H / 2 + (n - (t.length - 1) / 2) * 16, A.w - 6); });
         g.textAlign = 'start'; g.textBaseline = 'alphabetic';

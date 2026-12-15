@@ -1524,7 +1524,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-15.1142';
+const BUILD='2026-12-15.1214';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -14798,6 +14798,14 @@ function setPresetData(pi,name,cat,data){   // same, no undo — for composite g
   if(p.cat==='kit')calibKit(pi);
 }
 function jumpPreset(pi,n){
+  /* AN AUDIO CHANNEL'S PRESETS ARE THE TAKES ON THE SHELF (2026-12-15). It asked
+     the library for the category 'audio', which has nothing in it, so the list,
+     the digits and the two arrows by its name were all dead there. */
+  if(isAudioCh(pi)){
+    const V=poolView('loop',LOOPCAT), e2=POOL[V[n]];
+    if(!e2){flash('the shelf has '+V.length+' takes');return;}
+    pushUndo('sample'); audPut(pi,e2); S.presets[pi].name=e2.name; flash('take '+(n+1)+'/'+V.length+' → '+e2.name); return;
+  }
   const p=S.presets[pi], pool=libAll().filter(en=>en.cat===(p.cat||'misc'));
   if(!pool.length){flash('no '+(p.cat||'misc')+' presets in library');return;}
   if(n>=pool.length){flash((p.cat||'misc')+' has '+pool.length+' preset'+(pool.length>1?'s':''));return;}
@@ -15849,7 +15857,12 @@ function roll(mode,scope){
     pushUndo('lane gen');
     const lane2=S.patterns[S.editPat].lanes[S.curPreset];
     const ctx3=mode==='var'?null:prodCtx(Math.random,{crazy:mode==='wild'});
-    if(mode==='var'&&lane2.events.length)genLane(S.editPat,S.curPreset,true);
+    if(mode==='var'&&lane2.events.length){
+      /* A THROW CHANGES SOMETHING. On a one-note take the variation came back
+         identical up to 11 times in 40 and said it had varied: throw again. */
+      const sig9=()=>JSON.stringify(S.patterns[S.editPat].lanes[S.curPreset].events.map(v=>[v.t,v.midi,v.vel,v.dur])), was9=sig9();
+      for(let t9=0;t9<12;t9++){genLane(S.editPat,S.curPreset,true); if(sig9()!==was9)break;}
+    }
     else if(!genLane(S.editPat,S.curPreset,false,ctx3||prodCtx(Math.random))){
       flash('can’t generate for this channel'); return; }
     flash((mode==='wild'?'⚡ wild ':mode==='fresh'?'☆ ':'~ ')+'notes · ch '+S.curPreset);
@@ -17568,11 +17581,14 @@ function prsFieldDefs(){
     {k:'type',v:()=>{const n=poolView('loop',LOOPCAT).length;
        return (LOOPCAT||'all')+'  '+n;}},
     chSmp,
+    /* what plays, how loud, by itself or not; then what the keys do; then what
+       recording takes in (2026-12-15: gain was last, after the mic's channel) */
+    {k:'gain',  v:()=>((p.au||{}).gain??0.9).toFixed(2)},
+    {k:'auto',v:()=>autoCur(p)?'loop':'off'},
     {k:'keys mode',v:()=>kmodeOf(p)?'pitch':'position'},
     /* how position keys carve the take (Gad, 2026-08-24): the grid by
        default, the transient detector on the toggle */
     {k:'slices',v:()=>['rhythm','transient'][Math.round((p.au||{}).cut||0)]},
-    {k:'auto',v:()=>autoCur(p)?'loop':'off'},
     /* the loop's own fader, beside the loop's own switch — the keys have
        velocity and their own level over on the sound page */
     ...(AUDMONO?[]:[{k:'loop vol',v:()=>Math.round(clamp((p.au||{}).lvol??1,0,1)*100)+'%'}]),
@@ -17592,8 +17608,7 @@ function prsFieldDefs(){
     {k:'input', v:()=>['mic','mstr'][Math.round((p.au||{}).src||0)]},
     /* (the mic's own dials — device, gain, monitor — live in settings/Input
        (Gad, 2026-08-23) and ride the mic key: esc held, -/= gain, ; monitor) */
-    {k:'chan',  v:()=>['stereo','left','right'][clamp(Math.round((p.au||{}).chan||0),0,2)]},
-    {k:'gain',  v:()=>((p.au||{}).gain??0.9).toFixed(2)}];
+    {k:'chan',  v:()=>['stereo','left','right'][clamp(Math.round((p.au||{}).chan||0),0,2)]}];
   if(p.cat==='kit')return [        // kit, but no pad played yet: no pad fields to show
     chEng,
     {k:'kit',  v:()=>p.name},
@@ -18080,7 +18095,12 @@ const AUDPAGE=()=>{
     ?['cmode','fit','rate','st','en','semis'].concat(AUDMONO?[]:['kvol'])
     :m===1?['cmode','fit','rate','wnd','st','en','semis'].concat(AUDMONO?[]:['kvol'])
           :['cmode','fit','rate','st','en','semis'].concat(AUDMONO?[]:['kvol']));
-  return AUDALL().filter(sp=>sp.st==='gr'?m===2:keep.has(sp.key));
+  /* IN THE ORDER YOU REACH FOR THEM (2026-12-15): how it reads the take, which
+     part of it, then how high and how fast. The specs were in the order they
+     were written, so speed came before start and length. */
+  const ord=['cmode','fit','st','en','semis','rate','wnd','kvol'], at=sp=>sp.st==='gr'?99:ord.indexOf(sp.key);
+  return AUDALL().filter(sp=>sp.st==='gr'?m===2&&!(window.STUDIO&&sp.lbl==='type')   // the sample shelf is on the Sound tile
+    :keep.has(sp.key)).sort((a,b)=>at(a)-at(b));
 };
 function codeAction(d,m){
   const pre=S.presets[S.editSnd], i=clamp(S.curParam,0,7);
@@ -18188,6 +18208,7 @@ function instAction(field,d){
   let i=defs.findIndex(x=>x.k===field);
   if(i<0&&alt[field])i=defs.findIndex(x=>x.k===alt[field]);
   if(i<0&&alt2[field])i=defs.findIndex(x=>x.k===alt2[field]);
+  if(i<0&&(field==='prst'||field==='preset'))i=defs.findIndex(x=>x.k==='sample');   // an audio channel's presets are its takes
   if(i<0){S.editSnd=keepSnd; flash('no '+field+' on a '+engineName(S.presets[pi]).toLowerCase()+' channel'); return;}
   S.curParam=i; _prsAction(d);
   S.curParam=keepParam; S.editSnd=keepSnd;
@@ -18218,6 +18239,7 @@ function instFields(){
         if(audio)return false;
         if(proc)return spec.key==='glide';
         if(kit)return false;
+        if(window.STUDIO)return false;      // the studio strip draws Voice as a tile of its own
         return true;
       })
       .map(spec=>({k:spec.lbl,spec})));
@@ -18295,7 +18317,7 @@ function _prsAction(d){
     const nx=POOL[V[fmod((cur<0?0:cur)+(d>0?1:-1),V.length)]];
     pushUndo('sample');
     if(engineGranP(p))engine.granNode(pi);
-    engine.setChanBuf(pi,nx.buf,nx.name);
+    engine.setChanBuf(pi,nx.buf,nx.name); p.name=nx.name;      // named after what it plays, as a preset does
     const g8=takeToLane(pi,nx.buf); engine.audLive(pi);
     flash('sample → '+nx.name+takeSay(g8));
     dirty=true; dirtySave=true; return;
@@ -18468,6 +18490,48 @@ function _prsAction(d){
 /* A rack whose params render as one inline row: PRST, the flat modules, and OSC
    on proc/audio channels (which show their own field list). Everything else is
    a slot rack, and a slot rack is addressed the same way on EVERY layer. */
+/* does this channel build voices at all? (the reasons are in instFields) */
+const voxShown=pi=>!isAudioCh(pi)&&!isGranCh(pi)&&!isCodeCh(pi)&&!isKit(S.presets[pi]);
+/* THE ARROWS WALK WHAT IS DRAWN (Gad, 2026-12-15: "go through the strip arrow
+   navigation"). Running off a slot's last param jumped to the next RACK, so
+   every slot after the first could only be reached with shift, and the order
+   inside a slot was the specs' own, not the screen's. Now: the params as they
+   are drawn, then the next open slot, then the rack's '+', then the next rack,
+   and the same backwards. The studio says how it draws a slot (STUDIO.order);
+   the old face draws the specs in order. */
+function walkStrip(d){
+  const pre=S.presets[S.editSnd];
+  /* a kit with no pad picked has only its pads and its effects to stand on */
+  const bare=window.STUDIO&&isKit(pre)&&S.prepFocus==null, waits=mi=>bare&&!MODULES[mi].prs&&MODULES[mi].id!=='osc'&&MODULES[mi].id!=='fx';
+  const specs=(mi,si)=>{const M=MODULES[mi];
+    if(bare&&M.id==='osc')return [0];
+    if(M.prs)return instFields();
+    if(M.flat)return M.flat;
+    if(M.id==='osc'&&isCodeCh(S.editSnd))return CODEF();
+    if(M.id==='osc'&&isAudioCh(S.editSnd))return AUDPAGE();
+    if(M.id==='osc'&&isWtCh(S.editSnd))return WTF;
+    return M.slot?paramsFor(mi,modHolder(pre,M.id)[M.id][si]):[0];};
+  const order=(mi,si)=>{const a=specs(mi,si);
+    return a[0]!==0&&window.STUDIO&&STUDIO.order?STUDIO.order(a,MODULES[mi]):a.map((x,i)=>i);};
+  const racked=mi=>!!MODULES[mi].slot&&!flatView(mi)&&!(bare&&MODULES[mi].id==='osc');
+  const open=mi=>racked(mi)?(modHolder(pre,MODULES[mi].id)[MODULES[mi].id]||[]).map((x,i)=>MODULES[mi].abbr(x)!=='···'?i:-1).filter(i=>i>=0):[];
+  const put=(mi,si,px)=>{S.curMod=mi; if(racked(mi))S.curSlot=si; if(flatView(mi))S.curParam=px; else S.slotParam=px;};
+  const mi=S.curMod, si=S.curSlot, ord=order(mi,si), live=open(mi);
+  const cur=flatView(mi)?S.curParam:S.slotParam;
+  const at=cur>=specs(mi,si).length?ord.length:Math.max(0,ord.indexOf(cur));   // past the end is the '+'
+  const to=at+d, plus=mi2=>open(mi2).length>0&&freeSlotHere(pre,mi2)!=null;
+  if(to>=0&&to<ord.length)return put(mi,si,ord[to]);
+  if(racked(mi)&&live.includes(si)){
+    const nx=live[live.indexOf(si)+d];
+    if(nx!=null){const o=order(mi,nx); return put(mi,nx,d>0?o[0]:o[o.length-1]);}
+    if(d>0&&at<ord.length&&plus(mi))return put(mi,si,specs(mi,si).length);
+  }
+  let m2=mi,g=0;
+  do{m2=fmod(m2+d,MODULES.length); g++;}
+  while((!MODULES[m2].id||waits(m2)||(MODULES[m2].id==='vox'&&!voxShown(S.editSnd)))&&g<MODULES.length);
+  const l2=open(m2), s2=l2.length?(d>0?l2[0]:l2[l2.length-1]):0, o2=order(m2,s2);
+  put(m2,s2,d>0?o2[0]:plus(m2)&&racked(m2)?specs(m2,s2).length:o2[o2.length-1]);
+}
 function flatView(mi){
   const M=MODULES[mi];
   if(!M||!M.id||M.prs||M.flat)return true;
@@ -23043,6 +23107,10 @@ function retroGuess(pi,punchIn){
   return {start,end,span,bars:clamp(bars,1,256),n:ns.length-i};
 }
 function retroCapture(){
+  /* nothing to keep is nothing to change: this used to spend the lane's "find
+     my loop" and an undo point on a tap that had nothing in it */
+  if(!retroBuf[S.layer>=2?S.editSnd:S.curPreset].length&&!isAudioCh(S.layer>=2?S.editSnd:S.curPreset)){
+    flash('retro: play something first, then tab');return;}
   /* THE GUESSER IS GONE. The tap used to walk the buffer back to the last
      long silence and estimate a loop length from what it found — clever, and
      wrong whenever you were jamming rather than phrasing. The loop length is
@@ -24457,7 +24525,7 @@ const onKeyDown=e=>{
         latchReleaseAll(); if(!hadRec)flash('rec unlatched');   // a landed take's flash outranks this one
         dirty=true; dirtySave=true; return;
       }
-      HOLD.tab=true; HOLD.tabAt=performance.now(); HOLD.tabUsed=false;
+      HOLD.tab=true; HOLD.tabAt=performance.now(); HOLD.tabUsed=false; HOLD.tabBeat=gridNow();
       HOLD.tabLatch=KM.sl;                     // may still become true at latch-down
       if(KM.sl)LATCH.used=true;
       /* TAB MEANS ONE THING, and which part of it you get is decided by what
@@ -25596,42 +25664,23 @@ const onKeyDown=e=>{
          slots with no control of their own. On a rack with no slots shift still
          jumps rack, so the chord is never dead. */
       const pre2=S.presets[S.editSnd];
-      const stepMod=dir=>{                       // next rack that actually exists
-        let i=S.curMod,g=0;
-        do{ i=fmod(i+dir,MODULES.length); g++; }while(!MODULES[i].id&&g<MODULES.length);
-        return i;
-      };
-      const nParams=mi2=>{
-        const M2=MODULES[mi2];
-        if(M2.prs)return instFields().length;
-        if(M2.flat)return M2.flat.length;
-        if(M2.id==='osc'&&isCodeCh(S.editSnd))return CODEF().length;
-        if(M2.id==='osc'&&isAudioCh(S.editSnd))return AUDPAGE().length;
-        if(M2.id==='osc'&&isWtCh(S.editSnd))return WTF.length;
-        if(M2.slot){const base=paramsFor(mi2,modHolder(pre2,M2.id)[M2.id][S.curSlot]).length;
-          return base+(freeSlotHere(pre2)!=null&&mi2===S.curMod?1:0);}
-        return 1;
-      };
-      const setParam=(mi2,px)=>{ if(flatView(mi2))S.curParam=px; else S.slotParam=px; };
       if(rs(e)){
         /* ONE list of slots, across all three sections. Racks used to be pages
            you jumped between with a separate gesture; now the only structure
            you move through is the chain itself, in the order it runs. Landing
            on '+' selects the first free slot in that section, so opening a new
            one is the same key as reaching the end of the row. */
-        const chips=chipList(pre2);
+        let chips=chipList(pre2);
+        /* the studio strip runs in the racks' own order, with Voice a tile */
+        if(window.STUDIO){const vx=MODULES.findIndex(M=>M&&M.id==='vox');
+          if(vx>=0&&voxShown(S.editSnd))chips.push({mi:vx,si:-1,M:MODULES[vx]});
+          chips=chips.sort((a,b)=>a.mi-b.mi||a.si-b.si);}
         if(chips.length){
           gotoChip(chips[fmod(chipIndex(chips)+d,chips.length)]);
           S.curParam=0;
         }
       }else{
-        const cur=flatView(S.curMod)?S.curParam:S.slotParam;
-        const np=cur+d;
-        if(np>=0&&np<nParams(S.curMod))setParam(S.curMod,np);
-        else{
-          S.curMod=stepMod(d);
-          setParam(S.curMod,d>0?0:Math.max(0,nParams(S.curMod)-1));
-        }
+        walkStrip(d);
       }
     }
     else if(MODULES[S.curMod].prs){        // explorer: page
@@ -27149,8 +27198,9 @@ const onKeyUp=e=>{
     }
     delete rPend[c];
   }
+  let tabHeld9=false;
   if(c==='Tab'){
-    const held=performance.now()-HOLD.tabAt;
+    const held=performance.now()-HOLD.tabAt; tabHeld9=!HOLD.tabUsed;
     const wasUsed=HOLD.tabUsed;
     const wantLatch=HOLD.tabLatch;
     HOLD.tab=false; HOLD.tabUsed=false; HOLD.tabLatch=false;
@@ -27223,7 +27273,20 @@ const onKeyUp=e=>{
     }
   }
   if(c==='Tab'&&!LATCH.on){                       // the hold ended and nothing latched it: rec off
+    const micTake=!!(engine.audRec||engine.audRecPend);
     audRecEnd();                                   // …and the sound take, if the hand meant one
+    /* HELD FROM STOPPED, THE TAKE WAS THROWN AWAY (2026-12-15). The recorder
+       writes against a running clock, so with nothing running a hold recorded
+       nothing and said nothing. The notes are in the retro buffer all along:
+       letting go does what a tap would have done, and the loop starts. */
+    if(tabHeld9&&!T.playing&&!micTake&&S.layer>=1){
+      const pi9=S.layer>=2?S.editSnd:S.curPreset, pt9=S.patterns[S.editPat];
+      if(!isAudioCh(pi9)&&retroBuf[pi9].some(n=>n.t>=(HOLD.tabBeat||0)-0.05)){
+        if(pt9.state==='rec')pt9.state='on';
+        if(UNDO.stack.length&&UNDO.stack[UNDO.stack.length-1].label==='take')UNDO.stack.pop();   // one take, one undo
+        retroCapture(); dirty=true; dirtySave=true;
+      }
+    }
     const pat=S.layer>=1?S.patterns[S.editPat]:null;      // pattern rec (notes), pattern + sound layers
     if(pat&&pat.state==='rec'){pat.state='on';finalizeCaptures(true);dirty=true;dirtySave=true;}
     if(S.layer>=2){                                     // ...and disarm the mod loop with it
@@ -28518,7 +28581,7 @@ function clearLane(pi){
   dirty=true; dirtySave=true;
 }
 /* the first free slot in the rack you are on, or null if it is full */
-const freeSlotHere=pre=>{const M=MODULES[S.curMod];
+const freeSlotHere=(pre,mi=S.curMod)=>{const M=MODULES[mi];
   if(!M||!M.slot)return null;
   const rack=modHolder(pre,M.id)[M.id]||[];
   const si=rack.findIndex(sl=>M.abbr(sl)==='···');
