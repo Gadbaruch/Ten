@@ -26,8 +26,16 @@ host.innerHTML = ORDER.map(i => `
 /* the mouse picks a channel by pressing its digit, through the real handler */
 let footDragged = false;        // a drag on a foot is a mix move, not a channel pick
 /* a double click on a channel opens its sound, as it does on a track anywhere */
-host.addEventListener('dblclick', e => { const c = e.target.closest('.sg-gc'); if (c && !e.target.closest('.sg-gf') && S.curPreset === +c.dataset.ch) STUDIO.enter(); });
+host.addEventListener('dblclick', e => {
+  const c = e.target.closest('.sg-gc'); if (!c || e.target.closest('.sg-gf') || S.curPreset !== +c.dataset.ch || S.mSel) return;
+  const i = +c.dataset.ch, l = e.target.closest('.sg-gl');
+  if (!l || !byHand(i)) { STUDIO.enter(); return; }
+  if (wasOn !== i) return;                      // the first of the two clicks only came to this channel
+  const h = hitAt(i, e);
+  if (h.ev) handDrop(i, h.ev); else handAdd(i, h.t, h.midi);
+});
 host.addEventListener('click', e => {
+  if (dragged) { dragged = false; return; }
   if (footDragged && e.target.closest('.sg-gf')) { footDragged = false; return; }
   const c = e.target.closest('.sg-gc'); if (!c) return;
   const code = 'Digit' + c.dataset.ch;
@@ -36,6 +44,76 @@ host.addEventListener('click', e => {
   document.dispatchEvent(new KeyboardEvent('keydown', { code, key: c.dataset.ch, bubbles: true }));
   document.dispatchEvent(new KeyboardEvent('keyup', { code, key: c.dataset.ch, bubbles: true }));
 });
+
+/* ---- THE NOTES, WITH THE MOUSE ---- on the channel you are on: drag a note to
+   move it (down the lane is later, across is higher), pull its lower end to make
+   it longer, double click it away, double click an empty place for a new one.
+   The engine's own handAdd / handMove / handDrop do it, each with its undo. The
+   place and the pitch are read off the very numbers the lane is drawn with. */
+const GEO = {};                                // per channel, what the last frame drew: lo, hi, width of a semitone
+let DRAG = null, HOV = null, dragged = false, wasOn = -1;
+const byHand = i => !!i && !isAudioCh(i) && !isGranCh(i) && !!lane(i) && pat().state !== 'rec';
+const isDrumCh = i => { const p = S.presets[i]; return !!p && !isKit(p) && isDrumCat(p.cat); };
+/* the note to write so that this pitch is HEARD: key, chord and octave all bend it */
+function rawFor(i, want, dir) {                 // between two notes of the scale: the one you are dragging towards
+  let best = want, d = 1e9;
+  for (let m = want - 48; m <= want + 48; m++) { const o = heardMidi(i, m) - want, e = Math.abs(o) * 100 - (dir || 0) * o * 10 + Math.abs(m - want) * 0.01; if (e < d) { d = e; best = m; } }
+  const h = heardMidi(i, best), clean = isKit(S.presets[i]) ? h : h - trFor(i);      // written as it is heard, so it is still that note when the key is off
+  return heardMidi(i, clean) === h ? clean : best;
+}
+function hitAt(i, e) {
+  const l = lane(i), G = GEO[i], b = document.getElementById('gl' + i).getBoundingClientRect(); if (!l || !G) return {};
+  const x = e.clientX - b.left, y = e.clientY - b.top, len = l.len;
+  let best = null, bd = 1e9, end = false;
+  for (const ev of l.events) {
+    if (ev.t < 0 || ev.t >= len) continue;
+    const nx = 3 + (heardMidi(i, ev.midi) - G.lo) * G.w, top = ev.t / len * b.height, h = Math.max(5, Math.min(b.height - top, (ev.dur || 0.25) / len * b.height));
+    if (x < nx - 3 || x > nx + G.w + 3 || y < top - 3 || y > top + h + 3) continue;
+    const d = Math.abs(x - nx - G.w / 2) + Math.abs(y - top) * 0.1; if (d < bd) { bd = d; best = ev; end = h > 16 && y > top + h - 6; }
+  }
+  if (best) return { ev: best, end };
+  const gr = l.grid || 0.25, t = Math.max(0, Math.min(len - gr, Math.floor(y / b.height * len / gr + 1e-6) * gr)), one = isDrumCh(i);
+  const pitch = one ? null : Math.max(G.lo, Math.min(G.hi, G.lo + Math.floor((x - 3) / G.w)));
+  const midi = one ? (l.events[0] ? l.events[0].midi : KBBASE + S.oct * 12) : rawFor(i, pitch);
+  return { t, midi, heard: heardMidi(i, midi) };
+}
+host.addEventListener('pointerdown', e => {
+  const c = e.target.closest('.sg-gc'); dragged = false; if (!c || e.button) return;
+  const i = +c.dataset.ch, on = S.curPreset === i && !S.mSel;
+  if (e.detail < 2 && performance.now() - lastDown > 450) wasOn = on ? i : -1; lastDown = performance.now();
+  if (!on || e.shiftKey || !e.target.closest('.sg-gl') || !byHand(i)) return;
+  const l = lane(i), h = hitAt(i, e);
+  if (pat().state === 'edit' && !h.ev && h.t !== undefined) mouseFocus('cell', Math.floor(h.t / cellOf(l) + 1e-6));      // placing by step: the line goes where you click
+  if (!h.ev) return;
+  DRAG = { i, ev: h.ev, end: h.end, x: e.clientX, y: e.clientY, t: h.ev.t, dur: h.ev.dur || 0.25, midi: h.ev.midi, heard: heardMidi(i, h.ev.midi), w: GEO[i].w, live: false };
+});
+let lastDown = -1e9;
+host.addEventListener('pointermove', e => {
+  if (DRAG) {
+    const D = DRAG, l = lane(D.i), H = document.getElementById('gl' + D.i).offsetHeight, dx = e.clientX - D.x, dy = e.clientY - D.y;
+    if (!D.live) { if (Math.hypot(dx, dy) < 5) return; D.live = true; dragged = true; handGrab(); try { host.setPointerCapture(e.pointerId); } catch (_) {} }
+    const gr = l.grid || 0.25, raw = dy / H * l.len, dt = e.metaKey ? raw : Math.round(raw / gr) * gr;      // ⌘ is the fine step here too
+    const semi = D.end ? 0 : Math.round(dx / D.w), midi = semi ? rawFor(D.i, D.heard + semi, Math.sign(semi)) : D.midi;
+    const t = D.end ? D.t : Math.max(0, Math.min(l.len - gr, D.t + dt)), dur = D.end ? Math.max(e.metaKey ? 0.05 : gr, D.dur + dt) : D.dur;
+    if (t !== D.ev.t || midi !== D.ev.midi || dur !== D.ev.dur) handMove(D.i, D.ev, t, midi, dur);
+    return;
+  }
+  const c = e.target.closest('.sg-gl'), i = c ? +c.id.slice(2) : 0;
+  HOV = c && i === S.curPreset && !S.mSel && byHand(i) && !e.buttons ? { i, ...hitAt(i, e) } : null;
+  if (c) c.style.cursor = HOV ? (HOV.ev ? (HOV.end ? 'ns-resize' : 'grab') : 'default') : '';
+});
+const drop = () => { if (DRAG && DRAG.live) setTimeout(() => { dragged = false; }, 0); DRAG = null; };
+host.addEventListener('pointerup', drop); host.addEventListener('pointercancel', drop); addEventListener('blur', drop);
+host.addEventListener('pointerleave', () => { HOV = null; });
+/* for ui/teach.js: what the mouse is over in a lane */
+ST.noteAt = () => HOV && HOV.i === S.curPreset && !S.mSel ? HOV : null;
+function handDraw(g, A, i, l) {
+  const G = GEO[i], at = DRAG && DRAG.i === i ? { ev: DRAG.ev } : HOV && HOV.i === i ? HOV : null; if (!G || !at) return;
+  const ev = at.ev, t = ev ? ev.t : at.t, m = ev ? heardMidi(i, ev.midi) : at.heard; if (t === undefined || (ev && !l.events.includes(ev))) return;
+  const x = A.x + 3 + (m - G.lo) * G.w, y = A.y + t / l.len * A.h, h = Math.min(A.y + A.h - y, Math.max(5, (ev ? ev.dur || 0.25 : l.grid || 0.25) / l.len * A.h - 1));
+  g.save(); g.strokeStyle = ev ? '#FFFFFF' : '#FFFFFF80'; g.lineWidth = ev ? 2 : 1; if (!ev) g.setLineDash([3, 2]);
+  rr(g, x, y, Math.max(3, G.w - 1.5), h, 3); g.stroke(); g.restore();
+}
 
 /* the foot is the fader AND the pan pot in one picture, as the old meter is:
    drag up/down for level, across for pan, wheel for level — through the
@@ -236,13 +314,18 @@ ST.draws.push((g, pos) => {
       const tape = isAudioCh(i) || isGranCh(i) ? takeLane(g, A, i, l, hue) : false;
       if (i && ST.mv) ST.mv.down(g, A, i, len);       // recorded moves, as lines
       const evs = l.events.filter(e => e.t >= 0 && e.t < len - 1e-9);
+      if (!evs.length) { const c = heardMidi(i, KBBASE + S.oct * 12); GEO[i] = { lo: c - 2, hi: c + 9, w: (A.w - 6) / 12 }; if (isDrumCh(i)) GEO[i] = { lo: c - 2, hi: c + 2, w: (A.w - 6) / 5 }; }
       if (evs.length) {
         let lo = Infinity, hi = -Infinity;
         const hm = e => heardMidi(i, e.midi);
         for (const e of evs) { const m = hm(e); if (m < lo) lo = m; if (m > hi) hi = m; }
         if (hi - lo < 4) { const c = Math.round((lo + hi) / 2); lo = c - 2; hi = c + 2; }
+        /* under the mouse the range may grow and never shrinks, so what you are
+           pointing at stays under the pointer */
+        const K = GEO[i]; if (K && i === S.curPreset && ((DRAG && DRAG.i === i) || (HOV && HOV.i === i))) { lo = Math.min(lo, K.lo); hi = Math.max(hi, K.hi); }
         const span = hi - lo + 1, pad = 3, W = A.w - pad * 2;
         const nw = Math.max(2, W / span - (W / span > 5 ? 1.5 : 0));
+        GEO[i] = { lo, hi, w: W / span };
         const dim = (!audible(i) && i) ? 0.35 : 1;
         for (const e of evs) {
           const x = A.x + pad + (hm(e) - lo) / span * W;
@@ -269,10 +352,15 @@ ST.draws.push((g, pos) => {
       const uk = !rec && i === S.curPreset && ST.unkept(); if (uk && uk.pi === i && uk.notes.length) ghosts(g, A, uk, hue); landed(g, A, i, uk, l, hue);
       /* nothing here yet, and it is the one you are on: say how it starts */
       if (!uk && !tape && !l.events.length && !autoLanes(S.presets[i] || {}).length && i === S.curPreset && !S.mSel && H > 110 && A.w > 60) {
-        const t = rec ? ['play', 'something'] : isAudioCh(i) ? ['no take yet', '', 'drop a file here', 'or hold esc + tab', 'to record'] : ['nothing yet', '', 'play, then tab'].concat(isGranCh(i) ? [] : 'or / rolls some');   // the dice cannot write for a cloud
+        const t = rec ? ['play', 'something'] : isAudioCh(i) ? ['no take yet', '', 'drop a file here', 'or hold esc + tab', 'to record'] : p.state === 'edit' ? [] : ['nothing yet', '', 'play, then tab'].concat(isGranCh(i) ? [] : ['or / rolls some', 'or double click']);   // the dice cannot write for a cloud
         g.textAlign = 'center'; g.textBaseline = 'middle';
         t.forEach((w, n) => { g.font = (n ? '500 ' : '600 ') + '11px Inter, sans-serif'; g.fillStyle = n ? '#BDB6D8' : '#E3DEF2'; g.fillText(w, A.x + A.w / 2, A.y + H / 2 + (n - (t.length - 1) / 2) * 16, A.w - 6); });
         g.textAlign = 'start'; g.textBaseline = 'alphabetic';
+      }
+      if (i === S.curPreset && !S.mSel) {
+        /* PLACING BY STEP (left ⇧ P): the letters write here, so here is drawn */
+        if (p.state === 'edit' && S.layer === 1) { const c = cellOf(l), k = curCell(l), y = A.y + k * c / len * H, h = Math.max(4, c / len * H); g.fillStyle = '#FFFFFF38'; g.fillRect(A.x, y, A.w, h); g.strokeStyle = '#FFFFFF'; g.lineWidth = 2; g.strokeRect(A.x + 1, y, A.w - 2, h); }
+        handDraw(g, A, i, l);
       }
       if (ph >= 0) { g.fillStyle = rec && i === S.curPreset ? '#FF5A50' : '#FFFFFF55'; g.fillRect(A.x, A.y + ph / len * H, A.w, 1.5); }
     }

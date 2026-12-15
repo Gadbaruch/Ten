@@ -3,7 +3,7 @@
 Written by `node tools/features.js` from `ui/features.js`. Do not edit by hand.
 The Find window (⌘F) also lists what the engine names itself: the parts of a sound, every setting, the pads and the note tricks.
 
-98 features. 83 by key and mouse, 9 by key only, 6 by mouse only. All of them in Find.
+99 features. 83 by key and mouse, 9 by key only, 7 by mouse only. All of them in Find.
 
 ## Play
 
@@ -34,7 +34,8 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Keep the last 1 to 10 bars | tab + 2 the digit is how many bars | Find, Do it |
 | Replace, layer or duck | left ⇧ + O | click Replace |
 | Erase as it passes | hold tab + ⌫ while the loop plays | **none** |
-| Place notes by step | left ⇧ + P letters then place, ↑↓ moves | Find, Do it |
+| Add, move or remove one note | **none** | double click adds or removes, drag moves |
+| Place notes by step | left ⇧ + P letters then place, ↑↓ moves | click the lane to move the line |
 | Clear a channel’s notes | 5 + ⌫ the digit is the channel | **none** |
 | Clear this channel | right ⇧ + ⌫ | Find, Do it |
 | Clear every channel | hold right ⇧ + ⌫ for a second | Find, Do it |
@@ -74,7 +75,7 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Next kind of sound | \` + ' or ; | pick it in the list |
 | Change the engine | \` + . or , | Synth, Kit, Procedural, Audio |
 | Save this sound as a preset | **none** | save, by the name |
-| Open the sound | return | Edit sound, or double click the channel |
+| Open the sound | return | Edit sound, or double click the channel’s name |
 | Walk the dials and turn them | ↑ turns, ←→ walks. Right ⇧ big steps, ⌘ fine | drag a dial. Double click resets it |
 | Change a dial for one note only | right ⌘ + ↑ or ↓ | **none** |
 | Switch a part off, or reset a dial | ⌫ | remove, on the part |

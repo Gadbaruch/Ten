@@ -119,7 +119,7 @@ const TRICK = { scatter: 'Scatter', 'r-pitch': 'Any pitch', chop: 'Chop', 'oct d
 const nameCh = i => named(S.presets[i] && S.presets[i].name) || 'ch ' + i;
 const BACK = '      ⌘ Z takes it back', bars = n => n + (String(n) === '1' ? ' bar' : ' bars'), len = s => s.replace(/(\d+) 16ths?\b/, (m, n) => n % 16 ? n + (n === '1' ? ' step' : ' steps') : bars(n / 16)).replace(/(\d+) ?bars?\b/, (m, n) => bars(n));
 const PLAYIT = () => T.playing ? '' : '      space plays it';
-const WHAT = { retro: 'the recording', take: 'the recording', notes: 'the new notes', sound: 'the new sound', stretch: 'the speed', loop: 'the loop length', volume: 'the volume', mix: 'the volume', paste: 'the paste', snapshot: 'the clip', 'lane gen': 'the dice', mute: 'the mute', solo: 'the solo' };
+const WHAT = { 'note added': 'the note', 'note removed': 'removing the note', 'note moved': 'moving the note', step: 'the step', 'cell clear': 'clearing the step', retro: 'the recording', take: 'the recording', notes: 'the new notes', sound: 'the new sound', stretch: 'the speed', loop: 'the loop length', volume: 'the volume', mix: 'the volume', paste: 'the paste', snapshot: 'the clip', 'lane gen': 'the dice', mute: 'the mute', solo: 'the solo' };
 const what = l => WHAT[l.replace(/^(vel )?roll ?/, '')] || (/roll/.test(l) ? 'the dice' : l);
 const SAID = [
   [/^ch (\d) .* (MUTE|SOLO)( off)?$/, m => nameCh(+m[1]) + (m[2] === 'MUTE' ? (m[3] ? ' is back' : ' muted      left ⇧ ' + m[1] + ' brings it back') : m[3] ? ': everyone plays again' : ' alone      the same keys bring the rest back')],
@@ -137,6 +137,8 @@ const SAID = [
   [/^nothing played in the last (.+?) —/, m => 'nothing played in the last ' + len(m[1]) + '      hold tab and a digit to reach further back'],
   [/^listening/, () => 'listening: play your phrase, then stop. The loop finds its own length'],
   [/^loop set: (\d+) bars? from/, m => 'your loop is ' + bars(m[1]) + BACK],
+  [/^✎ note (added|removed) · ch (\d)/, m => 'note ' + m[1] + (m[1] === 'added' ? ' on ' : ' from ') + nameCh(+m[2]) + BACK],
+  [/^▦ pattern edit/, () => 'placing notes one step at a time: a letter puts its note on the white line'], [/^▶ live play/, () => 'your keys play again'],
   [/^undo: (.*)/, m => 'took back ' + what(m[1]) + '      ⌘ ⇧ Z puts it back'], [/^redo: (.*)/, m => 'put back ' + what(m[1])],
   [/^([~☆⚡]) (?:wild |new |varied )?(notes|sound|velocities) · ch (\d)/, m => (m[1] === '~' ? 'varied the ' : m[1] === '☆' ? 'new ' : 'wild ') + (m[2] === 'notes' ? 'notes on ' : m[2] === 'sound' ? 'sound on ' : 'feel on ') + nameCh(+m[3]) + BACK],
   [/^⟳ auto-roll latched — ch (\d)/, m => nameCh(+m[1]) + ' rolls again every time round      ⌥ / stops it'],

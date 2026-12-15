@@ -7650,6 +7650,30 @@ async function probeMods() {
 }
 /* the hand-written hints (ui/teach.js PLAIN): press what each one says, and
    something about the instrument must move.   tools/probe.sh hints ch=5 */
+/* EVERY LETTER SAYS WHAT IT PLAYS, on every channel, and with a chord sounding.
+   The drum names on a kit were wrong on 22 of 26 keys until 2026-12-15, because the
+   label asked the scale and the key asked the pads. Also: the dice write whole
+   chords on a chord channel, and one lone note never becomes "the chord". */
+async function probeLabels() {
+  if (!window.STUDIO || !STUDIO.keyAt) return { cols: [], rows: [], err: 'no studio (load ?ui=studio)' };
+  const rows = [], PC = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'], lab = c => { const n = document.getElementById('sk-' + c); return n && [n.children[1].textContent, n.lastChild.textContent]; };
+  const was = chordHold.slice(); let master = CHANS().find(i => isChordMaster(S.presets[i])), lent = null;
+  if (!master) { master = CHANS().find(i => i && S.presets[i].cat === 'chord'); if (master) { const y = S.presets[master].ply[0]; lent = { y, was: { ...y } }; Object.assign(y, { typ: 1, p1: 4, p3: 1, off: 0 }); } }     // not every chord preset has a chord slot
+  const sweep = async (i, how) => { mouseFocus('ch', i); await sleep(90); const kit = isKit(S.presets[i]); let n = 0; const bad = [];
+    for (const c of KBSEQ) { const l = lab(c); if (!l) continue; STUDIO.keyDown(c); const m = engine.lastMidi[i]; STUDIO.keyUp(c); await sleep(8); const pc = PC[((m % 12) + 12) % 12], said = kit ? l[1] : l[0]; n++;
+      if (said !== pc && !(kit && said === 'no pad')) bad.push(c.slice(3) + ':' + said + '≠' + pc); }
+    rows.push({ r: bad.length ? 'WRONG' : 'ok', ch: i + ' ' + S.presets[i].name, when: how, keys: n, wrong: bad.length, which: bad.slice(0, 5).join(' ') }); };
+  for (const i of CHANS()) if (i && !isAudioCh(i) && !isGranCh(i)) { if (i !== master) chordHold = []; await sweep(i, 'scale'); }
+  if (master) {
+    const st0 = stash(master), l = S.patterns[S.editPat].lanes[master]; l.events = []; roll('fresh', 'notes' ); mouseFocus('ch', master); l.events = []; roll('fresh', 'notes');
+    const at = {}; for (const e of S.patterns[S.editPat].lanes[master].events) { const k = Math.round(e.t * 4); at[k] = (at[k] || 0) + 1; } const least = Math.min(...Object.values(at));
+    rows.push({ r: least > 1 ? 'ok' : 'WRONG', ch: 'dice on ' + master, when: 'new notes', keys: Object.keys(at).length, wrong: least > 1 ? 0 : 1, which: 'fewest notes in a chord ' + least });
+    unstash(master, st0);
+    for (const [c, want] of [[[0], 'scale'], [[0, 4, 7], 'chord']]) { chordHold = c; const got = chordPCs() ? 'chord' : 'scale'; rows.push({ r: got === want ? 'ok' : 'WRONG', ch: 'chord of ' + c.length, when: 'held', keys: 0, wrong: got === want ? 0 : 1, which: 'the keys follow the ' + got }); }
+    const o = CHANS().find(i => i && i !== master && !isDrumCat(S.presets[i].cat) && !isAudioCh(i) && !isGranCh(i)); if (o) await sweep(o, 'C E G sounding');
+  }
+  chordHold = was; if (lent) Object.assign(lent.y, lent.was); return { cols: ['r', 'ch', 'when', 'keys', 'wrong', 'which'], rows };
+}
 async function probeHints() {
   const rows = []; let okN = 0; const st0 = stash(CH), cfg0 = JSON.stringify(CFG), bpm0 = T.bpm, MODK = { ShiftLeft: ['Shift', 'shiftKey'], ControlLeft: ['Control', 'ctrlKey'], MetaLeft: ['Meta', 'metaKey'] };
   const state = () => JSON.stringify([S.curPreset, S.layer, S.mSel, S.sceneAt, S.clipAt, CFG, taps.length, T.bpm, T.playing, S.mLvl, S.patterns[S.editPat].lanes, S.patterns[S.editPat].state, HOLD.tab, S.presets.map(p => p && [p.name, p.mix])]);
@@ -7835,7 +7859,7 @@ async function probeFeatures() {
   notes.push(all.length + ' features · ' + keys + ' keys held · ' + mice + ' controls looked for · ' + rows.length + ' wrong');
   return { cols: ['feature', 'what', 'where'], rows };
 }
-const PROBES = { features: probeFeatures, moves: probeMoves, mods: probeMods, walk: probeWalk, hints: probeHints, keys: probeKeys, teach: probeTeach, ui: probeUi, strip: probeStrip, level: probeLevel, spectrum: probeSpectrum, cursor: probeCursor,
+const PROBES = { features: probeFeatures, moves: probeMoves, mods: probeMods, walk: probeWalk, hints: probeHints, labels: probeLabels, keys: probeKeys, teach: probeTeach, ui: probeUi, strip: probeStrip, level: probeLevel, spectrum: probeSpectrum, cursor: probeCursor,
                    preset: probePreset, key: probeKey, keypath: probeKeyPath,
                    roundtrip: probeRoundTrip,
                    sweep: probeSweep,

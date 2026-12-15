@@ -28,6 +28,7 @@ const pB = $('sp-pre-b'), eB = $('sb-e'), kB = $('sb-k');
    PRST rack is the first tile of the strip's chain. */
 panel(2, 'sp-chs', 'Channel');
 const cB = panel(3, 'sp-clip', 'Clips');
+cB.insertAdjacentHTML('afterend', '<p id="sp-clip-say"></p>');
 const nB = panel(4, 'sp-scn', 'Scenes');
 const vB = panel(5, 'sp-viz', 'Master');
 const ch = () => S.curPreset;
@@ -137,6 +138,7 @@ ST.texts.push(() => {
     const at = (S.clipAt && S.clipAt[pi] || 0) === k;
     put($('sp-c' + pi + '-' + k), 'sp-c' + (played(pi, k) ? ' full' : hasClip(pi, k) ? ' used' : '') + (at ? ' at' : '') + (pi === ch() && !S.mSel ? ' cur' : ''), 'class');
   }
+  put($('sp-clip-say'), top ? '' : 'An empty box starts another version of that channel. The letter on top moves every channel at once.');      // until there is a second one
   put($('sp-clip-sub'), 'ch ' + ch() + ' on ' + L(S.clipAt && S.clipAt[ch()] || 0));
 });
 

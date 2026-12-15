@@ -1441,7 +1441,7 @@ const heldPCs=new Map();               // pitch-class -> count, from GLOBAL chor
    to the written scale the instant a hand lifted meant every other channel
    lurched at the end of each chord — the harmony has to hold until you change
    it, or until the chord slot goes back to `local` and hands the scale back. */
-let chordHold=[];
+let chordHold=[], chordHoldAt=-1;
 const isGlobalChordSlot=sl=>sl&&sl.typ===1&&!sl.off&&Math.round(sl.p3===undefined?1:sl.p3)===1;
 const anyGlobalChord=()=>S.presets.some(p=>p&&p.ply&&p.ply.some(isGlobalChordSlot));
 /* A CHORD MASTER DOES NOT FOLLOW ITSELF. The channel holding a global chord is
@@ -1467,7 +1467,10 @@ const isChordMaster=p=>!!(p&&p.ply&&p.ply.some(isGlobalChordSlot));
 const chordPCs=()=>{
   const a=heldPCs.size?[...heldPCs.keys()]
     :(chordHold.length&&anyGlobalChord()?chordHold.slice():null);
-  return a&&a.length?[...new Set(a)].sort((x,y)=>x-y):null;
+  /* ONE NOTE IS NOT A CHORD: snapping eight channels onto it makes every key the
+     same key. Two or more, or the scale stands. */
+  const u=a?[...new Set(a)]:[];
+  return u.length>1?u.sort((x,y)=>x-y):null;
 };
 const pcsNow=()=>chordPCs()||scalePCs();
 function addPC(pc){heldPCs.set(pc,(heldPCs.get(pc)||0)+1);}
@@ -1526,7 +1529,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-15.1949';
+const BUILD='2026-12-15.2112';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -4113,6 +4116,32 @@ function patEditToggle(){
   h.state=h.state==='edit'?'on':'edit';
   flash(h.state==='edit'?'▦ pattern edit':'▶ live play');
   dirty=true;
+}
+/* ONE NOTE, BY HAND. What step entry does with a key, for a caller that knows the
+   note and the place already: the studio's mouse. Each is one undo step of its
+   own, two quick ones included. The lane is always the one being heard. */
+const handLane=pi=>S.patterns[S.editPat].lanes[pi];
+function handUndo(label){ UNDO.lastLabel=null; pushUndo(label); }
+function handDone(l){ l._rev=(l._rev|0)+1; l.auto=false; dirty=true; dirtySave=true; }
+function handHear(pi,ev){ engine.trigger(AC.currentTime+0.005,pi,ev.midi,ev.vel||0.9,Math.min(0.5,(ev.dur||0.25)*spb())); }
+function handAdd(pi,t,midi){
+  const l=handLane(pi); if(!l||isAudioCh(pi)||isGranCh(pi))return null;
+  handUndo('note added');
+  const g=l.grid||0.25, ev={t:clamp(t,0,Math.max(0,l.len-g)),midi,vel:0.9,dur:g,born:performance.now()};
+  l.events.push(ev); handDone(l); handHear(pi,ev);
+  flash('✎ note added · ch '+pi); return ev;
+}
+function handDrop(pi,ev){
+  const l=handLane(pi); if(!l||!l.events.includes(ev))return;
+  handUndo('note removed'); l.clear(e=>e===ev); handDone(l); flash('✎ note removed · ch '+pi);
+}
+/* a drag is one step however far it goes: the caller says when it starts */
+function handGrab(){ handUndo('note moved'); }
+function handMove(pi,ev,t,midi,dur){
+  const l=handLane(pi); if(!l||!l.events.includes(ev))return;
+  const other=midi!==ev.midi;
+  ev.t=clamp(t,0,Math.max(0,l.len-0.01)); ev.midi=midi; ev.dur=clamp(dur,0.05,l.len);
+  handDone(l); if(other)handHear(pi,ev);
 }
 /* channels picked out for something that acts on several at once */
 const CHSEL=new Set();
@@ -12691,7 +12720,11 @@ class Engine{
     if(isMaster){                       // this channel's held notes define the chord
       const pcs=[...new Set(midis.map(m=>pcOf(m)))];
       pcs.forEach(addPC);
-      chordHold=pcs.slice();          // ...and it survives the release
+      /* ...and it survives the release. A REPLAYED chord arrives one note per
+         call, so the notes of one moment are gathered: keeping only the last left
+         the whole desk on a single pitch between two chords. */
+      chordHold=durSec!=null&&Math.abs(at-chordHoldAt)<0.09?[...new Set([...chordHold,...pcs])]:pcs.slice();
+      chordHoldAt=at;
       if(durSec!=null)setTimeout(()=>pcs.forEach(subPC),Math.max(20,durSec*1000));
       else pcHandle=()=>pcs.forEach(subPC);
     }
@@ -16296,8 +16329,13 @@ function genLane(pat,pi,mutate,ctx){
        three notes into a lane whose PLAY rack fans each one out to a triad
        gives you nine, which is not a richer chord — it is the same chord three
        times over, an octave of mud, and three times the level. Give it the
-       root and let the rack be the reason it is a chord. */
-    const stacker=(S.presets[pi].ply||[]).some(sl=>sl&&sl.typ===1&&!sl.off);
+       root and let the rack be the reason it is a chord.
+       …BUT THE RACK STOPPED DOING IT (2026-08-18: a lane holds the chord, and a
+       replayed note is not chorded twice), so a root alone came out as ONE note
+       and every other channel was snapped onto it. The only chord slot that still
+       stacks a written note is one that sits after an arp. */
+    const ply=S.presets[pi].ply||[], ar=ply.findIndex(sl=>sl&&sl.typ===2&&!sl.off);
+    const stacker=ar>=0&&ply.some((sl,k)=>k>ar&&sl&&sl.typ===1&&!sl.off);
     for(let b=0;b<L;b+=2){
       const notes=stacker?[C.chords[cIdx(b)][0]]:C.chords[cIdx(b)];
       if(pad)notes.forEach((m,i)=>push(b+i*0.015,m,0.6,1.9));

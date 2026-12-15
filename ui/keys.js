@@ -113,12 +113,9 @@ host.addEventListener('pointerover', e => {
 addEventListener('pointerup', mUp); addEventListener('pointercancel', mUp); addEventListener('blur', mUp);
 
 const isNote = code => kbFull() ? KBSEQ.includes(code) : (code in NOTEKEYS_PIANO);
-const pitchOf = code => {
-  try {
-    if (kbFull()) return kbNote(code);
-    const o = NOTEKEYS_PIANO[code]; return o == null ? null : o;
-  } catch (_) { return null; }
-};
+/* the engine's own answer for the channel under your hands: a kit is read note by
+   note whatever the scale says, and the channel that sets the chord does not follow it */
+const pitchOf = code => { try { return noteOf(code, S.layer >= 2 ? S.editSnd : S.curPreset); } catch (_) { return null; } };
 /* a kit's keys are its pads: say the drum */
 const DRUM = { kik: 'Kick', snr: 'Snare', hh: 'Hi-hat', cymb: 'Cymbal', perc: 'Perc', tom: 'Tom', wood: 'Wood', zap: 'Zap' };
 const PCN = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
@@ -284,16 +281,27 @@ function escDoes() {
   if (document.querySelector('#st-pm.open,.ss-menu')) return 'close';
   if (stuck || CHSEL.size || SELALL != null) return 'let go';
   if (S.layer === 3 && !S.mSel) return 'never mind';
+  if (S.layer === 1 && placing()) return 'done';
   if (S.layer >= 2 || (document.getElementById('st-page') || {}).className === 'master') return 'back';
   return 'settings';
 }
 
 /* A STATE YOU CAN BE STUCK IN says its name and its way out, for as long as it
    lasts. Recording first, then what is sounding, then what is silent. */
+const placing = () => S.layer === 1 && !S.mSel && !!S.patterns[S.editPat] && S.patterns[S.editPat].state === 'edit';
 const nm = i => (S.presets[i] && W().name(S.presets[i].name)) || 'ch ' + i;
+/* the letters change while a chord channel plays: that is the point of it, and it
+   looks like a fault unless somebody says so */
+const followed = () => {
+  const p = S.presets[S.layer >= 2 ? S.editSnd : S.curPreset], c = p && !isChordMaster(p) && !isDrumCat(p.cat) && !isAudioCh(S.curPreset) && chordPCs();
+  if (!c) return '';
+  const i = CHANS().find(k => isChordMaster(S.presets[k]));
+  return 'the letters follow ' + (i ? nm(i) : 'the chord') + ': ' + c.map(n => PCN[n]).join(' ');
+};
 function standing() {
   if (S.layer < 1) return '';
   const p = S.patterns[S.editPat], ch = S.layer >= 2 ? S.editSnd : S.curPreset;
+  if (placing()) return 'a letter puts its note on the white line      ↑↓ moves the line, ⌫ empties it      esc when you are done';
   if (LATCH.on) return 'recording ' + nm(ch) + ' until you tap tab';
   if (MIC.latched) return 'the microphone is open      hold esc for a moment to close it';
   if (noteLatch.size) return noteLatch.size + (noteLatch.size === 1 ? ' note is' : ' notes are') + ' held for you      tap left ⌥ to let go';
@@ -334,6 +342,8 @@ ST.texts.push(() => {
     if (!LY && S.layer >= 1) {                          // the arrows and ⌫ mean one thing on the desk, another inside a sound
       if (trying && /^Arrow/.test(c)) { if (c === 'ArrowUD') { top = 'preset'; sub = 'try next'; } else { top = ''; kind = 'plain'; } }
       else if (trying && c === 'Backspace') { top = 'delete'; sub = 'if it is yours'; kind = 'arrow'; }
+      else if (c === 'ArrowUD' && placing()) { top = 'line'; sub = 'up, down'; kind = 'arrow'; }
+      else if (c === 'Backspace' && placing()) { top = 'empty'; sub = 'this step'; kind = 'arrow'; }
       else if (c === 'ArrowUD') { if (deep) { top = 'turn'; sub = 'the value'; } }
       else if (c === 'ArrowLeft') { top = deep ? 'back' : 'ch −'; sub = deep ? 'one dial' : 'previous'; kind = 'arrow'; }
       else if (c === 'ArrowRight') { top = deep ? 'next' : 'ch +'; sub = deep ? 'one dial' : 'next'; kind = 'arrow'; }
@@ -369,7 +379,7 @@ ST.texts.push(() => {
   const said = (performance.now() < flashUntil || (performance.now() < stay && !LY && !TEACH)) && flashMsg !== quiet && !(LY && LY.id === 'loop' && heardT < HOLD.tabAt) ? (/ has no /.test(flashMsg) && flashMsg.split(' — ')[0]) || W().flash(flashMsg) : '';
   const held = standing();
   put(info, said || (trying && !LY && !TEACH ? 'trying presets on ' + (W().name((S.presets[S.editSnd] || {}).name) || '') + '      ↑↓ the next one      return keeps it      esc goes back to yours' : '') || (TEACH && TEACH.text) || (stuck && LY ? LY.line + '      click ' + CAP[stuck] + ' again to let go' : '') || (LY && LY.line) || (LATCH.on && held) || (uk ? uk.n + (uk.n === 1 ? ' note is' : ' notes are') + ' not in the loop yet      tab keeps ' + (uk.n === 1 ? 'it' : 'them') : '') || held || (kbFull() ? 'full keyboard' : 'piano layout') + ' · octave ' + (o > 0 ? '+' + o : o)
-    + (CFG.scaleOn ? ' · ' + KEYN[CFG.key | 0] + ' ' + SCALES[CFG.scale | 0][0] : ' · chromatic'));
+    + (followed() ? ' · ' + followed() : CFG.scaleOn ? ' · ' + KEYN[CFG.key | 0] + ' ' + SCALES[CFG.scale | 0][0] : ' · chromatic'));
   put(info, said ? 'said' : LY || TEACH || trying || uk || held ? 'lay' : '', 'class'); ST.idle = !said && !LY && !TEACH && !trying && (!held || !!uk && !LATCH.on);
   put(host, LY ? 'layer' : '', 'class');
 });

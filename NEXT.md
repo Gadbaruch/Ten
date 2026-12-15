@@ -1,5 +1,30 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — 2026-12-14 (branch web-daw)
 
+## 2026-12-15, night 13 — notes by mouse, and three faults a newcomer would hit
+
+Gad: "keep going, make it even more intuitive". Played past the first steps.
+
+- **THE DICE WROTE ONE NOTE ON A CHORD CHANNEL, and it took the desk with it.** Since
+  e335bb8 (Aug 18) a replayed note is not chorded again, but genLane still wrote only the
+  root "for the rack to stack". So dice on Chords = single notes, and that one note became
+  THE CHORD for everybody: every letter on every channel was a C. Now it writes the whole
+  chord (3 notes a step). And `chordPCs` needs two pitches or the scale stands, and
+  `chordHold` gathers the notes of one moment, it kept only the last one replayed.
+  SETS DICED BEFORE THIS keep their single notes; roll Chords again for real ones.
+- **Drum names on a kit were wrong on 22 of 26 keys** with the scale on (the default).
+  The label asked kbNote, the key asks noteOf. `pitchOf` is noteOf now: 0 wrong.
+- **Left ⇧ P (place by step) was invisible in the studio.** Drawn now: the white line, the
+  sentence, esc reads "done", ↑↓ and ⌫ say what they do.
+- **NOTES WITH THE MOUSE**, on the channel you are on: double click an empty place adds,
+  double click a note removes, drag moves (down later, across higher, ⌘ off the grid), the
+  lower end stretches. Engine: handAdd / handDrop / handGrab / handMove, one undo each.
+  Double click on the LANE used to open the sound; the NAME still does, and takes do.
+- Play shows a stop square while playing. The line says when the letters follow a chord.
+  A sentence under Clips until a second clip exists (windows over 800 high).
+- New probe: `tools/probe.sh labels` (letters = what plays, dice chords, one-note chord).
+- Checks: labels 0 wrong, ui 74, moves 22, strip 63, hints 49, teach 25, features 0 wrong,
+  keys 941 of 943 on ch 1 and 5 (two known), frames 8.3 ms, the same as the build before.
+
 ## 2026-12-15, night 12 — esc, first steps, and what is not kept yet
 
 Gad: "there is no indication that tab will bring these notes to the loop, things like

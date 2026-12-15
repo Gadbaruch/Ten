@@ -907,3 +907,8 @@ html:not([data-look]) #st{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.sk.k-next,[data-next]{animation:none}}
 @media (max-width:1439px){#sk-Escape span{display:none}}
 .lk-flat #st-rec.keep{background:color-mix(in srgb,#FF6D83 20%,var(--s3))}.lk-flat #st-rec.keep :is(#st-mode,#st-snap){color:var(--hi)}
+
+/* playing: the button shows what the next press does */
+#st-play .sq,#st-play.on .pl{display:none}#st-play.on .sq{display:inline}
+#sp-clip-say{margin:6px 8px 0;font-size:11px;line-height:1.45;color:var(--t3);flex:none}#sp-clip-say:empty{display:none}
+@media (max-height:800px){#sp-clip-say{display:none}}

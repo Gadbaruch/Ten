@@ -78,7 +78,7 @@ const el = { set: $('st-set'), play: $('st-play'), pos: $('st-pos'), bpm: $('st-
 const ringEl = el.rec.querySelector('.ring');
 
 /* the play glyph is two shapes, swapped by class — never rebuilt per frame */
-el.play.innerHTML = '<svg width="11" height="13" viewBox="0 0 12 14" aria-hidden="true"><path class="pl" d="M1 1l10 6-10 6z" fill="#1B1730"/></svg>';
+el.play.innerHTML = '<svg width="11" height="13" viewBox="0 0 12 14" aria-hidden="true"><path class="pl" d="M1 1l10 6-10 6z" fill="#1B1730"/><path class="sq" d="M1 2h10v10H1z" fill="#1B1730"/></svg>';
 /* ---- THE MOUSE, for every part (Gad, 2026-12-14: "ALL UI must be usable
    with a mouse as well"). Two ways in and only two: press the KEY through the
    real handler, or call the engine's own mouse layer (mouseFocus, mouseBump,

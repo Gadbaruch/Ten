@@ -143,6 +143,9 @@ function lessonAt(t) {
   }
   const ad = t.closest('.ss-rk-add,.sg-add'); if (ad) return addLesson(+ad.dataset.g);
   const rm = t.closest('.lz-x'), lc = rm && ST.lens(); if (lc) { const D = safe(() => door(lc, lc.pi)); return L('remove it. ⌘ Z brings it back' + (D ? '      hold ⌃ ' + up(D.code) + (D.n ? ', then ' + (D.n + 1) : '') + ', then ⌫' : ''), D ? { ControlLeft: ['hold', 'first', 'lay'], [D.code]: [D.T2.name === 'sound' ? 'osc' : D.T2.name, 'hold too', 'lay now'], ...(D.n ? { [dig(D.n + 1)]: ['number ' + (D.n + 1), '', 'lay'] } : {}), Backspace: ['remove', 'it goes', 'lay now'] } : {}, HUE[lc.pi]); }
+  const N = t.closest('.sg-gl') && ST.noteAt && ST.noteAt();
+  if (N) { const K2 = { ...SH, KeyP: ['steps', 'on, off', 'lay now'] }, hue = HUE[N.i];
+    return L(N.ev ? (N.end ? 'pull to make this note longer or shorter' : 'drag this note to move it: down is later, across is higher. Double click removes it') : 'double click puts a note here. With the keys: hold left ⇧, then P', N.ev ? {} : K2, hue); }
   for (const [sel, f] of PLAIN) { const n = t.closest(sel); if (n) return f(n); }
   return null;
 }
