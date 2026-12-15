@@ -217,7 +217,7 @@ function layerNow() {
     return { id: 'tools', desk: true, dead: 'Minus Equal BracketLeft BracketRight Backquote Backslash Comma Period', out, hue: '#FFB547', line: 'tools · with ⇧: redo, save as, whole patch · arrows turn finely' }; }
   if (S.mSel) { const out = {}; for (const c in DJCODE) out[c] = [W().pad(djName(DJCODE[c])).replace('High-pass', 'Hi‑pass').replace('Low-pass', 'Lo‑pass'), djName(DJCODE[c]) === 'roll' ? ST.padName(DJCODE[c]).slice(5) : printed(c), 'lay pad' + (djHeld[DJCODE[c]] || djLatch[DJCODE[c]] ? ' now' : '')];
     for (const c in GMCODE) out[c] = [W().trick(GMFX[GMCODE[c]].n), W().tip(GMFX[GMCODE[c]].n), 'lay pad' + (gmHeld[GMCODE[c]] || gmLatch[GMCODE[c]] ? ' now' : '')];
-    out.Enter = ['shape', 'the effects', 'lay'];
+    out.Enter = ['edit', 'the effects', 'lay'];
     return { id: 'pads', desk: true, dead: 'Backquote Backslash', play: /^Key[QWERTYUIOP]$/, out, hue: '#E8EAF0', stay: true, line: 'hold a pad: effects on the home row, note tricks under it' }; }
   return null;
 }
@@ -242,6 +242,17 @@ function layerTick() {
   if (shown || l.stay || t - seenAt >= HOLDMS) { shown = true; LY = l; }
 }
 
+/* return inside a sound: diveIn's own order. On the '+' it adds, on a route's
+   destination it opens the list, anywhere else it closes what it opened */
+function onEnter() {
+  try {
+    if (S.mSel) return (S.mParam | 0) >= FX_P(S.master[S.mSlot | 0]).length + 1 ? 'add one' : 'close';
+    const M = MODULES[S.curMod]; if (!M.slot || M.prs) return 'close';
+    const sl = modHolder(S.presets[S.editSnd], M.id)[M.id][S.curSlot], sp = paramsFor(S.curMod, sl);
+    return M.id === 'mod' && sp[S.slotParam] && sp[S.slotParam].key === '_dest' ? 'pick a dial' : (S.slotParam | 0) >= sp.length ? 'add one' : 'close';
+  } catch (_) { return 'close'; }
+}
+
 /* ---- text: what each key is, at ≤30 Hz, written only on change ---- */
 ST.texts.push(() => {
   layerTick();
@@ -249,7 +260,7 @@ ST.texts.push(() => {
   const deep = S.layer >= 2;
   CTRL.ArrowUD[2] = S.layer >= 2 ? 'arrow' : 'plain';     // on the desk ↑↓ has nothing to turn
   const atSound = S.layer === 2 && !S.mSel && MODULES[S.curMod] && MODULES[S.curMod].prs && !isKit(S.presets[S.editSnd]);
-  CTRL.Enter[0] = S.layer === 1 ? 'shape' : atSound ? 'presets' : S.layer === 3 ? 'keep it' : '';
+  CTRL.Enter[0] = S.layer === 1 ? 'edit' : atSound ? 'presets' : S.layer === 3 ? 'keep it' : deep ? onEnter() : '';
   const trying = S.layer === 3 && !S.mSel;
   for (const r of ROWS) for (const [c] of r) {
     const k = K[c];

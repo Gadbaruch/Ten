@@ -25,6 +25,8 @@ host.innerHTML = ORDER.map(i => `
 
 /* the mouse picks a channel by pressing its digit, through the real handler */
 let footDragged = false;        // a drag on a foot is a mix move, not a channel pick
+/* a double click on a channel opens its sound, as it does on a track anywhere */
+host.addEventListener('dblclick', e => { const c = e.target.closest('.sg-gc'); if (c && !e.target.closest('.sg-gf') && S.curPreset === +c.dataset.ch) STUDIO.enter(); });
 host.addEventListener('click', e => {
   if (footDragged && e.target.closest('.sg-gf')) { footDragged = false; return; }
   const c = e.target.closest('.sg-gc'); if (!c) return;

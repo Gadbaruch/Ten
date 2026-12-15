@@ -1524,7 +1524,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-15.1544';
+const BUILD='2026-12-15.1557';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -23806,12 +23806,28 @@ function finalizeCaptures(force){
     if(!held&&elapsed-lastEnd>Math.max(1,Math.min(3,lastEnd*0.4)))finalizeCapture(lane);  // adaptive fallback
   }
 }
+/* OPENING A SOUND OPENS ON A SLOT (Gad, 2026-12-15: "when you open shape for
+   first time it doesnt show a selected slot so there is big empty space"). The
+   studio's strip picks the sound while it is folded, so return goes to what is IN
+   it: the slot you were on if this is the channel you were in, else its first. */
+let LANDAT=-1;
+function landSlot(same){
+  const pre=S.presets[S.editSnd], bare=isKit(pre)&&S.prepFocus==null, oi=MODULES.findIndex(M=>M&&M.id==='osc');
+  const live=(mi,si)=>MODULES[mi].abbr((modHolder(pre,MODULES[mi].id)[MODULES[mi].id]||[])[si]||{})!=='···';
+  const ok=(mi,si)=>{const M=MODULES[mi];
+    if(!M||!M.id||M.prs||(M.id==='vox'&&!voxShown(S.editSnd))||(bare&&M.id!=='osc'&&M.id!=='fx'))return false;
+    return !M.slot||flatView(mi)||(bare&&M.id==='osc')||!!(modHolder(pre,M.id)[M.id]||[])[si]&&live(mi,si);};
+  if(same&&ok(S.curMod,S.curSlot)){if(flatView(S.curMod))S.slotParam=0;return;}
+  S.curMod=oi; S.curSlot=0; S.curParam=0; S.slotParam=0;
+  if(MODULES[oi].slot&&!flatView(oi)&&!bare){const n=(modHolder(pre,'osc').osc||[]).findIndex((x,i)=>live(oi,i)); if(n>=0)S.curSlot=n;}
+}
 function diveIn(){
   if(S.layer===3&&MODULES[S.curMod].prs){      // explorer: enter = keep what's loaded
     S.libStash=null; S.layer=2;
     flash('✓ keeping '+S.presets[S.editSnd].name); dirty=true; return;
   }
   if(S.layer===-1){S.layer=1;}
+  else if(S.layer===1&&window.STUDIO&&!S.mSel){const pi=S.curPreset, same=LANDAT===pi; LANDAT=S.editSnd=pi; S.layer=2; landSlot(same);}
   else if(S.layer===1){S.editSnd=S.curPreset;S.layer=2;S.curMod=0;S.curParam=0;
     S.curSlot=0;S.slotParam=0;}  // land on the instrument, cursor rewound
   else if(S.layer===2){
@@ -23825,6 +23841,7 @@ function diveIn(){
       const slM=S.master[S.mSlot||0];
       const nP=FX_P(slM).length+1;                  // +1 for the route field
       if((S.mParam||0)>=nP)addSlotHere();
+      else if(window.STUDIO)surface();
       dirty=true; return;
     }
     const M=MODULES[S.curMod];
@@ -23846,6 +23863,7 @@ function diveIn(){
       S.libStash={name:p.name,cat:p.cat||'misc',data:presetData(p)};  // browsing is audition-only
       S.layer=3;
     }
+    else if(window.STUDIO)surface();               // return opened it, return closes it
     else flash('everything is already here — ⇧←→ picks a slot, ←→ its params');
   }
   dirty=true;

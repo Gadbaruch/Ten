@@ -387,7 +387,8 @@ body.studio #screen{display:none}
 .ss-go button{height:24px;min-width:26px;padding:0 8px;border:0;border-radius:7px;background:#161A20;color:var(--ink2);font:500 12px var(--sans);cursor:pointer;white-space:nowrap}
 .ss-go button:hover{background:#1F252E;color:var(--ink)}
 #ss-fold{margin-left:auto}.ss-go .gone{display:none}
-.shape #ss-fold{background:var(--hue);color:#07080B}
+.play #ss-fold{background:var(--hue);color:#07080B;font-weight:600}.play #ss-fold:hover{filter:brightness(1.12)}
+.play .ss-id{cursor:pointer}.play .ss-id:hover{background:#11151B}
 .play .ss-main{display:none}.play .ss-snd{flex:1}
 .play .lz-rec:not(.on){display:none}
 .mst .sb-e,.mst #sb-k{display:none!important}.play .mst .ss-main{display:flex}.play .mst .ss-snd{flex:none}.play .mst .sb-two,.play .mst #ss-lens{display:none}
@@ -430,6 +431,7 @@ body.studio #screen{display:none}
 #ss-lens{flex:1;min-height:0;display:flex;gap:20px;padding:6px 16px 12px}
 #ss-lens .sc-pic{flex:0 0 clamp(220px,32%,420px);border-radius:10px;background:#07090D;cursor:crosshair;touch-action:none;user-select:none}
 #ss-lens .sc-pic.wave{flex-basis:clamp(260px,44%,620px)}
+#ss-lens:has(.two) .sc-pic.wave{flex-basis:clamp(200px,30%,480px)}#ss-lens:has(.two) .lz-h{gap:2px 10px}
 .lz-r{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
 .lz-h{flex:none;display:flex;align-items:center;gap:4px 14px;min-height:26px;flex-wrap:wrap}
 .lz-h>b{font-size:15px;font-weight:600;margin-right:4px;white-space:nowrap}
@@ -495,7 +497,7 @@ body.studio #screen{display:none}
 .sb-e{flex:none;display:flex;box-sizing:border-box}
 .sb-e button{border:0;border-radius:7px;background:none;color:#B9BFCC;font:500 12.5px var(--sans);cursor:pointer;white-space:nowrap}
 .sb-e button:hover{color:#fff;background:#1E2430}
-.sb-e button.on{background:var(--hue);color:#07080B;font-weight:600}
+.sb-e button.on{background:#1E2430;color:var(--hue);font-weight:600}
 .sb-r{text-transform:capitalize;color:#8A90A0;white-space:nowrap;overflow:hidden}
 .sb-r.on{background:#1E2430;color:var(--ink);font-weight:600}
 .play .ss-snd{height:var(--chain)}

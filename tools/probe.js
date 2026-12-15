@@ -7478,11 +7478,11 @@ async function probeUi() {
         /* a tile is an XY pad: each axis turns its own param and nothing else */
         { const c0 = () => ST.stripCards().find(c => c.rid === 'flt' && c.slot && c.slot.typ), t = c0() && document.getElementById('ss-' + c0().key + '-c');
           if (!t) rows.push({ k: 'strip: tile XY', res: 'SKIP', note: 'no filter on ch ' + CH });
-          else { const snap = () => c0().dials.map(d => d.txt), ev = (n, x, y) => t.dispatchEvent(new PointerEvent(n, { bubbles: true, cancelable: true, pointerId: 9, button: 0, clientX: x, clientY: y }));
+          else { const snap = () => c0().dials.map(d => d.txt), live = () => document.getElementById(t.id) || t, ev = (n, x, y) => live().dispatchEvent(new PointerEvent(n, { bubbles: true, cancelable: true, pointerId: 9, button: 0, clientX: x, clientY: y }));
             for (const [ax, dx, dy, lbl] of [['↔', -40, 0, 'freq'], ['↕', 0, -40, 'reso']]) {
               sync(); const a = snap(); ev('pointerdown', 100, 100); ev('pointermove', 100 + dx, 100 + dy); ev('pointerup', 100 + dx, 100 + dy); sync();
               const b = snap(), mv = c0().dials.filter((d, i) => a[i] !== b[i]).map(d => d.lbl);
-              row('strip: filter tile ' + ax + ' turns ' + lbl, mv.length === 1 && mv[0] === lbl, 'moved ' + (mv.join(',') || 'nothing')); } } }
+              row('strip: filter tile ' + ax + ' turns ' + lbl, mv.length === 1 && mv[0] === lbl, 'moved ' + (mv.join(',') || 'nothing') + ' from ' + a.join(' ') + (t.isConnected ? '' : ' (tile was redrawn)') + ' layer ' + S.layer + ' on ' + MODULES[S.curMod].id + S.curSlot + ' p' + S.slotParam); } } }
         /* PLAY / SHAPE: the view is the layer. The chain does not move between
            them, a drag on the desk turns the param and stays on the desk, and a
            channel never opened before can be dragged the first time */
@@ -7490,7 +7490,10 @@ async function probeUi() {
           const is = (w, l) => body.className === w && S.layer === l, at = () => body.className + ' layer ' + S.layer;
           const desk = () => { for (let n = 0; n < 3 && S.layer !== 1; n++) { ST.tap('Escape'); sync(); } };
           desk(); const g1 = gh(), n1 = Math.round($('ss-title').getBoundingClientRect().left), k1 = top('st-keys'); row('escape folds to play', is('play', 1), at());
-          ST.tap('Enter'); sync(); const g2 = gh(); row('return opens shape', is('shape', 2), at());
+          ST.tap('Enter'); sync(); const g2 = gh(); row('return opens the sound', is('shape', 2), at());
+          { const lit = () => ST.stripCards().find(c => c.on && !c.prst), full = () => { const l = $('ss-lens'); return l.offsetHeight > 60 && !!l.querySelector('.ss-d,.ss-pads,.ss-c'); };
+            for (const pi of CHANS()) { desk(); mouseFocus('ch', pi); sync(); const n = isKit(S.presets[pi]) ? 'kit' : engineOf(S.presets[pi]); ST.tap('Enter'); sync(); sync(); if (!(lit() && full() && ST.lens() === lit())) row('ch ' + pi + ' (' + n + ') opens on a lit slot, with its dials', false, at() + ' ' + MODULES[S.curMod].id); }
+            row('every channel opens on a slot', !!lit(), ''); { const w = (ST.keyAt('Enter') || {}).word; ST.tap('Enter'); sync(); row('return closes what it opened, and says so', is('play', 1) && w === 'close', w + ' ' + at()); } desk(); mouseFocus('ch', CH); sync(); ST.tap('Enter'); sync(); }
           { const b = id => $(id).getBoundingClientRect(), n2 = Math.round(b('ss-title').left); row('the keyboard does not move, the name keeps its column', n2 === n1 && top('st-keys') === k1, n1 + '→' + n2 + ' · ' + k1 + '→' + top('st-keys'));
             row('open: name, engine, presets down the left, the slots above the editor', b('ss-title').bottom <= b('sb-e').top && b('sb-e').bottom <= b('sp-pre-b').top + 1 && b('ss-cells').bottom <= b('ss-lens').top + 1 && b('sp-pre-b').right <= b('ss-cells').left + 1, ''); }
           row('the mixer is taller in play', g1 > g2 + 100, g2 + ' → ' + g1);

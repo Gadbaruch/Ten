@@ -91,15 +91,9 @@ STUDIO.keyUp = (c, o) => fire('keyup', c, o);
 STUDIO.tap = (c, o) => { fire('keydown', c, o); fire('keyup', c, o); };
 /* a left-shift (global) chord: shift goes down, the letter is tapped, shift up */
 STUDIO.global = c => { fire('keydown', 'ShiftLeft', { key: 'Shift', shiftKey: true }); STUDIO.tap(c, { shiftKey: true }); fire('keyup', 'ShiftLeft', { key: 'Shift' }); };
-/* into the sound layer if we are not there, keeping the rack and slot the strip
-   was showing — `return` from the grid lands on PRST, which is not what you
-   clicked */
-STUDIO.enter = () => {
-  if (S.layer >= 2) return;
-  const mi = S.curMod, si = S.curSlot;
-  STUDIO.tap('Enter');
-  if (!S.mSel) { mouseFocus('mod', mi); if (MODULES[mi] && MODULES[mi].slot) mouseFocus('sl', si); }
-};
+/* into the sound layer if we are not there. Which slot it lands on is the
+   engine's answer (landSlot), the same for the key and the mouse */
+STUDIO.enter = () => { if (S.layer < 2) STUDIO.tap('Enter'); };
 /* a potentiometer: drag up/down (or across), the wheel, each STEP px one notch.
    down(e) runs first (focus, undo point); step(d, e, axis) does the notch. */
 STUDIO.dial = (node, { down, step, px = 6, axes = 'y', up, wheel = true }) => {

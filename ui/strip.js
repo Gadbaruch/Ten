@@ -165,7 +165,7 @@ function model() {
       return { lbl: fd.k, txt, n: null, info: INFO.has(fd.k), picks, now: picks && pickNow(fd.k, pre, txt) };
     });
     out.prst.dials.forEach(d => { d.side = inSide(pre, d.lbl); });
-    out.prst.bare = !out.prst.dials.some(d => !d.side);
+    { const own = out.prst.dials.filter(d => !d.side).length; out.prst.bare = !own; out.prst.solo = own === 1; }
     out.prst.title = kit ? 'This pad' : pre.cat === 'audio' ? 'Loop and keys' : word.param((out.prst.dials.find(d => !d.side) || {}).lbl || '', 'prs').replace(/^./, x => x.toUpperCase()) || 'Setup';
   }
   for (const { M, mi } of RACKS(pi)) {
@@ -222,6 +222,9 @@ function model() {
   }
   return out;
 }
+/* folded, the line under the name says what Edit opens */
+const COUNT = { osc: ['oscillator', 'oscillators'], flt: ['filter', 'filters'], fx: ['effect', 'effects'] };
+const inside = v => v.groups.map(g => { const n = g.cards.filter(c => c.rm || c.si < 0).length, w = COUNT[g.key]; return !w || !n || g.wait ? '' : g.cards[0].si < 0 ? (g.cards[0].pads ? '12 drums' : g.cards[0].key === 'code' ? g.cards[0].title + ' model' : 'a take') : n + ' ' + w[n > 1 ? 1 : 0]; }).filter(Boolean).join(', ') || v.sub;
 const kitCat = t => CATS.includes(t) ? word.cat(t) : t;
 const allCards = v => (v.prst ? [v.prst] : []).concat(...v.groups.map(g => g.cards));
 
@@ -378,6 +381,8 @@ const shaping = v => S.layer >= 2 ? !(DRAG && DRAG.desk) : !!v.held && allCards(
 /* out of the sound: escape's own last line. The library (layer 3) goes through
    escape itself, which puts back the sound you were auditioning over. */
 function leave() { if (S.layer === 3) ST.tap('Escape'); if (S.layer === 2) surface(); }
+/* folded, the whole corner with the name is the way in, not only its button */
+host.querySelector('.ss-id').addEventListener('click', e => { if (S.layer < 2 && !e.target.closest('button')) ST.enter(); });
 $('ss-fold').addEventListener('click', () => { if (S.layer >= 2) { leave(); return; } const h = held(); ST.enter(); if (h) { mouseFocus('mod', h.mi); mouseFocus('sl', h.si); } });
 
 /* ---- DOM, rebuilt only when the SHAPE changes: which cards, their params,
@@ -418,7 +423,7 @@ let LENS = '', L = null;                 // the card key in the lens, and its ca
 /* WHAT IS DRAWN FIRST: the pills in the header, then the dials. The Sound tile is
    one row, in its own order. ST.order is the same rule as indexes, for the
    engine's arrows (walkStrip): what they walk is what is drawn. */
-function prep(c) { c.dials.forEach(d => { d.kind = ctlKind(d); d.body = !!c.prst; if (c.prst && d.kind === 'dial') d.kind = 'step'; }); c.ek = c.key === 'aud' ? 'aud' : c.slot ? edKind(c.rid, c.slot) : null; }
+function prep(c) { c.dials.forEach(d => { d.kind = ctlKind(d); d.body = !!c.prst; if (c.prst && !c.solo && d.kind === 'dial') d.kind = 'step'; }); c.ek = c.key === 'aud' ? 'aud' : c.slot ? edKind(c.rid, c.slot) : null; }
 ST.order = (specs, M) => { const ix = specs.map((x, i) => i); if (M && M.prs) return ix;
   const hd = specs.map(sp => { const d = { sp: sp && sp.type ? sp : null, lbl: sp && (sp.lbl || sp.k) }; d.kind = ctlKind(d); return isHead(d); });
   return ix.filter(i => hd[i]).concat(ix.filter(i => !hd[i])); };
@@ -429,8 +434,8 @@ function tileHtml(c) {
 function lensHtml(c) {
   const body = c.pads ? `<div class="ss-pads">${c.pads.map(x => `<button type="button" data-pad="${x.i}"><b>${x.nn}</b>${x.name && x.name.toUpperCase() !== x.nn.toUpperCase() ? `<span>${esc(x.name)}</span>` : ''}</button>`).join('')}</div>`
     : c.closed ? '<div class="ss-none">↵ return opens it</div>'
-    : c.dials.length ? `<div class="lz-d${c.prst ? ' lz-c' : ''}${c.dials.filter(d => !isHead(d)).length > 10 && !c.prst ? ' two' : ''}">${c.dials.map((d, k) => isHead(d) || d.side ? '' : ctlHtml(c, d, k)).join('')}</div>` : '<div class="ss-none">nothing to set</div>';
-  return `${c.ek ? `<i class="sc-pic${c.ek === 'aud' ? ' wave' : ''}" id="${ID(c, 'p')}"></i>` : ''}<div class="lz-r"><div class="lz-h${c.prst ? ' gone' : ''}"><b id="ss-lz-t"></b>`
+    : c.dials.length ? `<div class="lz-d${c.prst && !c.solo ? ' lz-c' : ''}${c.dials.filter(d => !isHead(d)).length > 10 && !c.prst ? ' two' : ''}">${c.dials.map((d, k) => isHead(d) || d.side ? '' : ctlHtml(c, d, k)).join('')}</div>` : '<div class="ss-none">nothing to set</div>';
+  return `${c.ek ? `<i class="sc-pic${c.ek === 'aud' ? ' wave' : ''}" id="${ID(c, 'p')}"></i>` : ''}<div class="lz-r"><div class="lz-h${c.prst && !c.solo ? ' gone' : ''}"><b id="ss-lz-t"></b>`
     + c.dials.map((d, k) => isHead(d) ? ctlHtml(c, d, k) : '').join('') + (c.rid === 'mod' && c.si >= 0 ? '<button type="button" class="lz-aim">+ move another dial</button>' : '') + (c.rm ? '<button type="button" class="lz-x">remove</button>' : '') + `</div>${body}</div>`;
 }
 /* one control's gestures — the same for a pill on top, the shown param, or
@@ -648,17 +653,19 @@ ST.texts.push(() => {
      slot it already held (so flicking through channels compares like with
      like), else the first one */
   const onC = CARDS.find(c => c.on);
-  const want = (onC && !onC.bare ? onC : null) || CARDS.find(c => c.key === LENS) || CARDS.find(c => !c.prst) || null;
+  /* the arrows can stand in the browser (engine, kind): the editor keeps its slot */
+  const onE = onC && onC.prst && (onC.bare || (onC.dials[onC.foc] || {}).side) ? null : onC;
+  const want = onE || CARDS.find(c => c.key === LENS && !c.prst) || CARDS.find(c => !c.prst) || null;
   if (want !== L) showLens(want);
   put($('ss-key'), v.master ? '0' : String(v.pi));
   host.style.setProperty('--hue', v.hue);
   put($('ss-title'), v.title);
-  put($('ss-sub'), v.sub);
+  put($('ss-sub'), S.layer >= 2 || v.held || v.master ? v.sub : inside(v));
   put($('ss-pv'), v.master ? 'gone' : '', 'class'); put($('ss-nx'), v.master ? 'gone' : '', 'class');
   const shape = shaping(v);
   put(host, (shape ? 'live' : '') + (v.master ? ' mst' : ''), 'class');
   if (put(bodyEl, shape ? 'shape' : 'play', 'class')) { if (!shape) closeMenu(); else { fit(); lastOn = ''; } ST.moved(); }
-  put($('ss-fold'), v.held && shape ? 'Keep open' : shape ? 'Done esc' : 'Shape ↵');
+  put($('ss-fold'), v.held && shape ? 'Keep open' : shape ? 'Close ↵' : v.master ? 'Edit effects ↵' : 'Edit sound ↵');
   put($('ss-lz-t'), L ? (L.prst ? L.title : word.title(L.rid, L.title, true)) || '' : '');
   if (v.prst && $('ss-rkp')) put($('ss-rkp'), 'ss-rk' + (v.prst.on ? ' on' : ''), 'class');
   v.groups.forEach((g, gi) => { /* past a slot's last param the arrows stop on the engine's '+' (↑ opens

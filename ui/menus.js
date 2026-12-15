@@ -119,7 +119,7 @@ const pg = document.createElement('section');
 pg.id = 'st-page';
 pg.innerHTML = `
 <div id="pg-master" class="pg">
-  <div class="pg-t"><b>Master</b><span>Every channel lands here. Click an effect to shape it.</span></div>
+  <div class="pg-t"><b>Master</b><span>Every channel lands here. Click an effect to edit it.</span></div>
   <div class="pg-chain" id="pg-chain"></div>
   <div class="pg-two">
     <section class="pg-card"><div class="pg-ct"><b>Performance pads</b><span>hold one: it lasts as long as you hold it</span></div><div class="pg-pads" id="pg-pads"></div><div class="pg-ct pg-nt"><b>Note tricks</b><span>the same, on the notes of every channel</span></div><div class="pg-pads pg-notes" id="pg-notes"></div></section>

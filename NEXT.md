@@ -1,5 +1,36 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — 2026-12-14 (branch web-daw)
 
+## 2026-12-15, night 6 — "Edit sound", and it opens on a slot
+
+Gad: "opening shape isnt clear that its an option, and the word shape is confusing
+cause its also a noun. also when you open shape for first time it doesnt show a
+selected slot so there is big empty space".
+
+- **The empty space**: return put the cursor on the sound itself (`curMod 0`),
+  which is now the browser on the left. No slot was lit, and an audio channel got
+  an almost empty page. `landSlot` (index.html): back to the slot you were on if
+  this is the channel you were last in, else its first. Key, button, click alike.
+- With the arrows on engine, kind or preset the editor keeps its slot.
+- **Shape is now Edit sound** (Edit effects on the master), the one filled button
+  on the folded strip. The whole corner with the name opens it too, and so does a
+  double click on a channel. The line under the name says what is inside: "2
+  oscillators, 1 filter, 1 effect".
+- **Return closes what it opened**, and the key says so: close, add one (on the
+  +), pick a dial (on a modulator's destination). It used to be a blank key.
+- BEHAVIOUR CHANGE: return twice no longer opens the preset list to try sounds.
+  Hold ` for presets, or walk ← to the sound and press return.
+- A cloud's fifteen dials are bigger: its wave gives up width, its header is one row.
+- Checks: ui ch5 70, 8 72, 0 wrong (opening lands on a lit slot on all nine
+  channels; return closes); ui ch4 3 wrong, asking a take for oscillators; hints
+  49/49; walk 0 wrong 5, 4, 3; strip 0 wrong 5, 4, 3, master; moves 22/22; mods
+  46/46; teach 0 wrong; keys ch5 1 false of 923; frames 8.3 ms median, 9.4 max.
+- TRAP: a probe that keeps a tile's element across two drags can be holding one
+  the strip has redrawn. Look it up each time.
+
+**QA, most likely wrong first:** return on channel 9, then on each other channel:
+always a lit slot. Pick a modulator, return, return: back on it. Go to another
+channel, return: its first slot. Double click a channel.
+
 ## 2026-12-15, night 5 — folded, the strip is the sound; open, the slots are on top
 
 Gad: "maybe the strips collapsed version is just the engine/sound/preset selector
