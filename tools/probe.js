@@ -7694,6 +7694,38 @@ async function probeKeys() {
 /* teach — is what the mouse is told TRUE? Takes the lesson of every tile and
    every dial of the channel, then does exactly what it says with keys: the
    scope must open on that slot, and the named key must turn that dial. */
+/* WHAT MOVES A DIAL, by mouse (ui/moves.js): add, amount, own dial, change,
+   undo, remove, aim, record, play back, clear. Starts the transport: the
+   caller's speakers are at 4% while it runs. tools/probe.sh moves ch=5 */
+async function probeMoves() {
+  const X = window.STUDIO; if (!X || !X.mv) return { cols: [], rows: [], err: 'no studio (load ?ui=studio)' };
+  const rows = [], z = ms => new Promise(r => setTimeout(r, ms)), q = s => document.querySelector(s); let ok = 0;
+  const row = (k, good, note) => { if (good) ok++; else rows.push({ k, res: 'WRONG', note: String(note) }); };
+  const P = (el, n, x, y) => el.dispatchEvent(new PointerEvent(n, { bubbles: true, cancelable: true, pointerId: 1, button: 0, buttons: 1, clientX: x, clientY: y }));
+  const cap = Element.prototype.setPointerCapture, rel = Element.prototype.releasePointerCapture; Element.prototype.setPointerCapture = Element.prototype.releasePointerCapture = function () {};
+  const gn = AC.createGain(); gn.gain.value = 0.04; engine.comp.connect(gn); gn.connect(AC.destination);
+  try {
+    mouseFocus('ch', CH); X.enter(); const pre = S.presets[CH], fm = MODULES.findIndex(m => m && m.id === 'flt'); Object.assign(pre.flt[0], { typ: 1, off: false }); engine.rebuildRack(CH);
+    mouseFocus('mod', fm); mouseFocus('sl', 0); await z(250);
+    const di = l => X.lens().dials.findIndex(d => d.lbl === l), cell = l => X.lens().cells[di(l)], A = l => X.mv.addr(X.lens(), di(l)), by = l => moversOf(CH, A(l)), chip = l => cell(l).el.querySelector('.ss-by'), used = () => modRk(CH).filter(m => m.src).length;
+    const n0 = by('reso').length, u0 = used(); chip('reso').click(); await z(120); q('#mv-p [data-add="2"]').click(); await z(200); row('add an LFO', by('reso').length === n0 + 1 && used() === u0 + 1, by('reso').length);
+    const R = () => [...document.querySelectorAll('.mv-r')].pop(), last = () => by('reso').pop();
+    let b = R().querySelector('.mv-bar').getBoundingClientRect(); P(R().querySelector('.mv-bar'), 'pointerdown', b.x + b.width * 0.25, b.y + 4); P(R().querySelector('.mv-bar'), 'pointerup', b.x, b.y); await z(120); row('its amount goes negative', Math.abs(last().rt.amt + 100) < 4, last().rt.amt);
+    const o = R().querySelector('.mv-o'), w = last().m.rdiv; b = o.getBoundingClientRect(); P(o, 'pointerdown', b.x + 4, b.y + 4); P(o, 'pointermove', b.x + 4, b.y - 30); P(o, 'pointerup', b.x + 4, b.y - 30); await z(120); row('its speed turns', last().m.rdiv !== w, w + ' → ' + last().m.rdiv);
+    R().querySelector('.mv-s').click(); await z(80); q('[data-to="5"]').click(); await z(150); row('change it to random', last().m.src === 5, last().m.src); doUndo(); await z(250); row('undo', last().m.src === 2, last().m.src);
+    if (!q('#mv-p')) { chip('reso').click(); await z(120); } R().querySelector('.mv-del').click(); await z(200); row('remove frees the slot', by('reso').length === n0 && used() === u0, by('reso').length + ' / ' + used()); X.mv.close();
+    mouseFocus('mod', modMi()); mouseFocus('sl', 0); await z(250); const r0 = modRk(CH)[0].routes.length; q('.lz-aim').click(); mouseFocus('mod', fm); mouseFocus('sl', 0); await z(250); row('aim mode says so on the dials', /aim/.test(chip('reso').innerText), chip('reso').innerText); chip('reso').click(); await z(200); row('aimed at one more', by('reso').some(x => x.si === 0) && modRk(CH)[0].routes.length >= r0, modRk(CH)[0].routes.length);
+    const drag = async l => { const d = cell(l).el, B = d.getBoundingClientRect(), up = X.lens().dials[di(l)].n < 0.5 ? -1 : 1; let y = B.y + 30; P(d, 'pointerdown', B.x + 20, y); for (let n = 0; n < 16; n++) { y += (n < 8 ? 7 : -7) * up; P(d, 'pointermove', B.x + 20, y); await z(70); } const same = cell(l).el === d; P(d, 'pointerup', B.x + 20, y); await z(200); return same; };
+    const us = UNDO.stack.length; chip('freq').click(); await z(120); q('.mv-arm').click(); await z(400); const same = await drag('freq'), ln = () => autoLanes(S.presets[CH]);
+    row('recorded, and the dial stayed under the hand', ln().length === 1 && ln()[0].pts.length > 3 && same, ln().length + ' ' + same); row('letting go stops it', S.presets[CH].modLoop.state === 'on', S.presets[CH].modLoop.state); row('one undo', UNDO.stack.length === us + 1, UNDO.stack.length - us);
+    const seen = new Set(); for (let n = 0; n < 25; n++) { seen.add(X.lens().dials[di('freq')].txt); await z(90); } row('it plays back', seen.size > 3, seen.size); row('it is a tile', document.querySelectorAll('.tl.mv').length === 1, document.querySelectorAll('.tl.mv').length); X.mv.close();
+    q('.tl.mv .sc-x').click(); await z(200); row('× removes it', !ln().length, ln().length); doUndo(); await z(250); row('undo brings it back', ln().length === 1, ln().length);
+    q('.mv-rec').click(); await z(300); await drag('reso'); row('Record in the chain takes any dial', ln().length === 2, ln().length);
+    X.tap('Escape', { key: 'Escape' }); await z(150); q('.tl.mv').click(); await z(400); row('a tile opens its dial', S.layer === 2 && !!q('#mv-p'), S.layer); X.tap('Escape', { key: 'Escape' }); row('esc closes the panel only', !q('#mv-p') && S.layer === 2, S.layer);
+  } catch (e) { rows.push({ k: 'threw', res: 'WRONG', note: e.stack }); }
+  Element.prototype.setPointerCapture = cap; Element.prototype.releasePointerCapture = rel; if (T.playing) X.tap('Space', { key: ' ' }); gn.disconnect();
+  return { cols: ['k', 'res', 'note'], rows, notes: ['ok ' + ok + ' · wrong ' + rows.length + ' · ch ' + CH] };
+}
 async function probeTeach() {
   const ST = window.STUDIO; if (!ST || !ST.lessonAt) return { cols: [], rows: [], err: 'no studio (load ?ui=studio)' };
   const rows = [], st = stash(CH); let ok = 0, none = 0;
@@ -7747,7 +7779,7 @@ async function probeWalk() {
   if (bad >= 0) rows.push({ r: 'BACKWARDS DIFFERS', at: f2[bad], to: rev[bad] || '(end)' });
   unstash(CH, st0); return { cols: ['r', 'at', 'to'], rows, notes: ['stops ' + fwd.length + ' · drawn ' + want.length + ' · wrong ' + rows.length + ' · ' + [...new Set(fwd.map(o => o.key))].join(' ')] };
 }
-const PROBES = { mods: probeMods, walk: probeWalk, hints: probeHints, keys: probeKeys, teach: probeTeach, ui: probeUi, strip: probeStrip, level: probeLevel, spectrum: probeSpectrum, cursor: probeCursor,
+const PROBES = { moves: probeMoves, mods: probeMods, walk: probeWalk, hints: probeHints, keys: probeKeys, teach: probeTeach, ui: probeUi, strip: probeStrip, level: probeLevel, spectrum: probeSpectrum, cursor: probeCursor,
                    preset: probePreset, key: probeKey, keypath: probeKeyPath,
                    roundtrip: probeRoundTrip,
                    sweep: probeSweep,

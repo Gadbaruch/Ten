@@ -1524,7 +1524,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-15.1321';
+const BUILD='2026-12-15.1336';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -18248,6 +18248,67 @@ function instFields(){
       })
       .map(spec=>({k:spec.lbl,spec})));
 }
+/* WHAT MOVES A DIAL, ASKED FROM THE DIAL (Gad, 2026-12-15: "a lot more easy and
+   intuitive to set, edit, remove, change and control modulations"). The rack
+   answers "what does this modulator do"; a hand on the cutoff asks the other
+   way round. Same slots, same routes, one undo each. */
+const modMi=()=>MODULES.findIndex(m=>m&&m.id==='mod');
+const modRk=pi=>(modHolder(S.presets[pi],'mod')||{}).mod||[];
+function moversOf(pi,a){
+  const out=[], pre=S.presets[pi]; if(!a)return out;
+  modRk(pi).forEach((m,si)=>{ if(!m||!m.src)return;
+    (m.routes||[]).forEach((rt,ri)=>{const b=rt.addr; if(!b||b.rack!==a.rack||b.key!==a.key)return;
+      if(resolveDest(pre,b).some(h=>a.rack==='aud'||a.rack==='vox'||h.si===+a.slot||h.si==null))out.push({m,si,ri,rt});});});
+  return out;
+}
+const aimAt=(rt,a)=>{rt.addr={rack:a.rack,slot:a.slot,key:a.key,lbl:a.lbl}; if(a.sid!=null)rt.addr.sid=a.sid; rt.dst=0; rt.tgt=null; return rt;};
+const modDone=pi=>{engine.rebuildRack(pi); engine.refresh(pi); dirty=true; dirtySave=true;};
+function moverAdd(pi,a,src){
+  const rk=modRk(pi), free=rk.findIndex(x=>!x||!x.src);
+  if(free<0){flash('all '+rk.length+' modulators are in use: remove one first');return -1;}
+  pushUndo('add movement'); UNDO.lastLabel='';
+  Object.assign(rk[free],mkMod(free),{src,off:false},src===1?{d:0.4}:src===2?{syn:1,rdiv:4}:src===5?{rate:4}:src===7&&pi===1?{fch:2}:{});
+  aimAt(rk[free].routes[0],a).amt=src===7?-50:src===2||src===5?40:50;
+  modDone(pi); flash(MSRC[src]+' → '+destLabel(a)); return free;
+}
+function moverSrc(pi,si,src){ const m=modRk(pi)[si]; if(!m||m.src===src)return; pushUndo('change movement'); UNDO.lastLabel=''; m.src=src; modDone(pi); }
+function moverAmt(pi,si,ri,v){
+  const m=modRk(pi)[si]; if(!m)return; pushUndo('amount'); m.rsel=ri;
+  writeParam(pi,modMi(),si,paramsFor(modMi(),m).findIndex(s=>s.key==='amt'),clamp(Math.round(v),-200,200)); dirty=true; dirtySave=true;
+}
+/* one more dial for a modulator that is already there; its empty route first */
+function moverAim(pi,si,a){
+  const m=modRk(pi)[si]; if(!m)return; const e=m.routes.findIndex(r=>!r.addr&&!r.dst&&!r.tgt);
+  if(a.rack==='mod'&&+a.slot===si){flash('a modulator cannot move itself');return;}
+  if(moversOf(pi,a).some(x=>x.si===si)){flash('it already moves this');return;}
+  if(e<0&&m.routes.length>=8){flash('one modulator moves eight dials at most');return;}
+  pushUndo('aim'); UNDO.lastLabel='';
+  const rt=e<0?(m.routes.push(mkRoute()),m.routes[m.routes.length-1]):m.routes[e];
+  aimAt(rt,a); if(e<0)rt.amt=40; m.rsel=m.routes.indexOf(rt); modDone(pi); flash(MSRC[m.src]+' → '+destLabel(a));
+}
+/* the last dial it moves takes the modulator with it: one that moves nothing is
+   a slot used up in silence */
+function moverDrop(pi,si,ri){
+  const rk=modRk(pi), m=rk[si]; if(!m)return; pushUndo('remove movement'); UNDO.lastLabel='';
+  if(m.routes.length>1){m.routes.splice(ri,1); m.rsel=clamp(m.rsel|0,0,m.routes.length-1);}
+  else{rk.splice(si,1); rk.push(mkMod(rk.length));
+    if(S.curMod===modMi()&&S.curSlot>si)S.curSlot--;}
+  modDone(pi); flash('movement removed');
+}
+/* RECORD A MOVE: the channel's mod loop, armed from a button. Turning any dial
+   while it runs is written into the loop (recAuto), as it is under a held rec */
+const MREC={pi:-1,n0:0};
+function moveRec(pi,on){
+  if(MREC.pi>=0&&(!on||MREC.pi!==pi)){const m0=S.presets[MREC.pi].modLoop; m0.state='on'; while(UNDO.stack.length>MREC.n0)UNDO.stack.pop(); MREC.pi=-1;}
+  if(on){ if(MREC.pi===pi)return; pushUndo('record a move'); UNDO.lastLabel=''; MREC.pi=pi; MREC.n0=UNDO.stack.length; S.presets[pi].modLoop.state='rec'; }
+  dirty=true; dirtySave=true;
+}
+function moveClear(pi,k){
+  const pre=S.presets[pi], L=autoLanes(pre).find(x=>x.k===k); if(!L)return;
+  pushUndo('remove a recorded move'); UNDO.lastLabel='';
+  pre.modLoop.clear(ev=>sameAddr(evAddr(pre,ev),L.a)); flash('recorded move removed: '+destLabel(L.a)); dirty=true; dirtySave=true;
+}
+function moveLen(pi,d){ const ml=S.presets[pi].modLoop; pushUndo('move length'); if(d>0)ml.double(true); else if(ml.len>1)ml.halve(); ml._rev=(ml._rev|0)+1; dirty=true; dirtySave=true; }
 /* A CHOICE BY NAME, from a chooser that shows them all: straight to it, without
    loading everything on the way, and one undo whatever the field does inside. */
 function pickField(f,v){

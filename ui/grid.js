@@ -177,6 +177,7 @@ ST.draws.push((g, pos) => {
         g.fillRect(A.x, A.y + s * ch, A.w, Math.max(1, ch - 1));
       }
       const tape = isAudioCh(i) || isGranCh(i) ? takeLane(g, A, i, l, hue) : false;
+      if (i && ST.mv) ST.mv.down(g, A, i, len);       // recorded moves, as lines
       const evs = l.events.filter(e => e.t >= 0 && e.t < len - 1e-9);
       if (evs.length) {
         let lo = Infinity, hi = -Infinity;
@@ -208,7 +209,7 @@ ST.draws.push((g, pos) => {
         g.globalAlpha = 1;
       }
       /* nothing here yet, and it is the one you are on: say how it starts */
-      if (!tape && !l.events.length && i === S.curPreset && !S.mSel && H > 110 && A.w > 60) {
+      if (!tape && !l.events.length && !autoLanes(S.presets[i] || {}).length && i === S.curPreset && !S.mSel && H > 110 && A.w > 60) {
         const t = rec ? ['play', 'something'] : isAudioCh(i) ? ['no take yet', '', 'drop a file here', 'or hold esc + tab', 'to record'] : ['nothing yet', '', 'play, then tab'].concat(isGranCh(i) ? [] : 'or / rolls some');   // the dice cannot write for a cloud
         g.textAlign = 'center'; g.textBaseline = 'middle';
         t.forEach((w, n) => { g.font = (n ? '500 ' : '600 ') + '11px Inter, sans-serif'; g.fillStyle = n ? '#8A90A0' : '#C5CAD6'; g.fillText(w, A.x + A.w / 2, A.y + H / 2 + (n - (t.length - 1) / 2) * 16, A.w - 6); });

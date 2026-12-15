@@ -58,7 +58,9 @@ function norm(spec, v) {
   if (!spec || typeof v !== 'number' || !isFinite(v)) return null;
   if (spec.type === 'enum') { const n = (spec.opts || []).length; return n > 1 ? Math.max(0, Math.min(1, Math.round(v) / (n - 1))) : null; }
   const lo = spec.min, hi = spec.max;
-  if (typeof lo !== 'number' || typeof hi !== 'number' || hi <= lo) return Math.max(0, Math.min(1, v));
+  /* no range of its own: the engine's (destSpan). The cutoff and every time were
+     read as 0..1 here, so a 117 Hz cutoff drew a full dial */
+  if (typeof lo !== 'number' || typeof hi !== 'number' || hi <= lo) return spanPos(spec, v);
   let t = (v - lo) / (hi - lo);
   if ((spec.type === 'freq' || spec.type === 'time') && lo > 0) t = Math.log(v / lo) / Math.log(hi / lo);
   else if (spec.type === 'time') t = Math.sqrt(Math.max(0, t));
@@ -416,7 +418,7 @@ function lensHtml(c) {
     : c.closed ? '<div class="ss-none">↵ return opens it</div>'
     : c.dials.length ? `<div class="lz-d${c.prst ? ' lz-c' : ''}${c.dials.filter(d => !isHead(d)).length > 10 && !c.prst ? ' two' : ''}">${c.dials.map((d, k) => isHead(d) ? '' : ctlHtml(c, d, k)).join('')}</div>` : '<div class="ss-none">nothing to set</div>';
   return `${c.ek ? `<i class="sc-pic${c.ek === 'aud' ? ' wave' : ''}" id="${ID(c, 'p')}"></i>` : ''}<div class="lz-r"><div class="lz-h${c.prst ? ' gone' : ''}"><b id="ss-lz-t"></b>`
-    + c.dials.map((d, k) => isHead(d) ? ctlHtml(c, d, k) : '').join('') + (c.rm ? '<button type="button" class="lz-x">remove</button>' : '') + `</div>${body}</div>`;
+    + c.dials.map((d, k) => isHead(d) ? ctlHtml(c, d, k) : '').join('') + (c.rid === 'mod' && c.si >= 0 ? '<button type="button" class="lz-aim">+ move another dial</button>' : '') + (c.rm ? '<button type="button" class="lz-x">remove</button>' : '') + `</div>${body}</div>`;
 }
 /* one control's gestures — the same for a pill on top, the shown param, or
    a control in a full card */
@@ -510,15 +512,16 @@ function build(v) {
   CARDS = allCards(v); CARDS.forEach(prep);
   const head = (j, name, add) => `<div class="ss-rk" data-j="${j}" id="ss-rk${j}">${esc(name)}${add ? `<button type="button" class="ss-rk-add" data-g="${j}" title="add a ${esc(name.toLowerCase())} slot" aria-label="add to ${esc(name.toLowerCase())}">+</button>` : ''}</div>`;
   cellsEl.innerHTML = (v.prst ? `<div class="sg" id="ss-gp">${head('p', 'Sound', false)}<div class="sg-t">${tileHtml(v.prst)}</div></div>` : '')
-    + v.groups.map((g, gi) => `<div class="sg" id="ss-g${gi}">${head(gi, ST.word.rack(g.name), g.add)}<div class="sg-t">`
+    + v.groups.map((g, gi) => (g.key === 'mod' && ST.mv ? ST.mv.group(v) : '') + `<div class="sg" id="ss-g${gi}">${head(gi, ST.word.rack(g.name), g.add)}<div class="sg-t">`
       + g.cards.map(c => tileHtml(c)).join('')
       + (!g.cards.length ? (g.add ? `<button type="button" class="tl sg-add" data-g="${gi}">+</button>` : `<div class="tl wait">${g.wait ? 'per pad' : '—'}</div>`) : '')
       + `</div></div>`).join('');
+  if (ST.mv) ST.mv.wire(cellsEl);
   /* a long chain gets narrower tiles before it starts to scroll */
   cellsEl.className = 'ss-cells'; if (cellsEl.scrollWidth > cellsEl.clientWidth) cellsEl.className = 'ss-cells tight';
   CARDS.forEach(wireTile);
   document.querySelectorAll('.ss-rk-add,.sg-add').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); addTo(V.groups[+b.dataset.g]); }));
-  cellsEl.querySelectorAll('.ss-rk').forEach(r => r.addEventListener('click', () => {
+  cellsEl.querySelectorAll('.ss-rk[data-j]').forEach(r => r.addEventListener('click', () => {
     const j = r.dataset.j, g = j === 'p' ? null : V.groups[+j], c = j === 'p' ? V.prst : g && g.cards[0];
     if (c && !c.pads) goCard(fresh(c)); else if (g && g.mi >= 0) { ST.enter(); mouseFocus('mod', g.mi); }
   }));
@@ -593,6 +596,7 @@ function links(v) {
   }
   L.dials.forEach((d, i) => {
     const cell = L.cells && L.cells[i]; if (!cell || cell.kind !== 'dial') return;
+    if (ST.mv) { ST.mv.chip(L, i, cell); return; }
     const ms = by.get(i) || [], want = ms.map(m => m.key + '=' + String(m.title).split('→')[0]).join(' ');
     if (cell.by === want) return; cell.by = want;
     let box = cell.el.querySelector('.ss-by');
@@ -607,6 +611,10 @@ function links(v) {
   return out;
 }
 
+/* for ui/moves.js: the card in the editor, and the way to a dial */
+ST.lens = () => L; ST.clip = () => CLIP; ST.view = () => V; ST.norm = norm;
+ST.toDial = a => { const c = allCards(model()).find(x => x.rid === a.rack && (x.si < 0 || x.si === +a.slot)) || (a.rack === 'aud' && allCards(model()).find(x => x.key === 'aud')); if (!c) return null;
+  goCard(c); const f = fresh(c); prep(f); const i = f.dials.findIndex(d => d.sp && d.sp.key === a.key); if (i >= 0) mouseFocus(f.kind, i); return i < 0 ? null : { c: f, i }; };
 /* ---- text, ≤30 Hz ---- */
 ST.texts.push(() => {
   const v = model(); V = v;
@@ -856,6 +864,7 @@ ST.draws.push(g => {
       g.shadowBlur = 0;
       g.fillStyle = lv ? '#FFFFFF' : '#C3C8D4';
       g.beginPath(); g.arc(cx + Math.cos(to) * rad, cy + Math.sin(to) * rad, lv ? 3 : 2, 0, 6.2832); g.fill();
+      if (ST.mv) ST.mv.arc(g, c, i, cx, cy, rad, A0, SW, hue);
     });
     g.lineCap = 'butt';
     if (c.PB && c.ek && c.PB.w > 20 && c.PB.x + c.PB.w > box.x && c.PB.x < box.x + box.w) drawEditor(g, inset(c.PB, 9), c);

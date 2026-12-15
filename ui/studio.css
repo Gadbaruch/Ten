@@ -520,3 +520,34 @@ body.studio #screen{display:none}
 .sg-gc.sg-drop{box-shadow:inset 0 0 0 2px var(--hue),0 0 30px color-mix(in srgb,var(--hue) 30%,transparent)}
 .sg-gc.sg-drop .sg-gn span{color:var(--hue);font-weight:600}
 
+
+/* WHAT MOVES A DIAL: the chip, the panel, the recorded tiles (ui/moves.js) */
+button.ss-by{left:50%;right:auto;transform:translateX(-50%);top:1px;border:0;border-radius:6px;padding:1px 6px;background:none;color:#5E6575;font:500 11px var(--sans);cursor:pointer;white-space:nowrap;max-width:100%;display:flex;align-items:center;gap:4px}
+button.ss-by u{display:none;text-decoration:none}
+.ss-d:hover button.ss-by,.ss-d.foc button.ss-by{color:#C5CAD6;background:#1A1E27}
+.ss-d:hover button.ss-by u,.ss-d.foc button.ss-by u{display:inline}
+button.ss-by.has{color:color-mix(in srgb,var(--hue) 80%,#E8EAF0);background:color-mix(in srgb,var(--hue) 14%,transparent)}
+button.ss-by:hover,.ss-d button.ss-by.aim{background:var(--hue)!important;color:#07080B!important}
+button.ss-by i{width:6px;height:6px;border-radius:50%;background:#FF6B61}
+.ss-d.armed{box-shadow:inset 0 0 0 1px #FF6B6155}
+.lz-aim{border:0;border-radius:7px;padding:4px 9px;background:#14181F;color:#B9BFCC;font:500 12px var(--sans);cursor:pointer;white-space:nowrap}
+.lz-aim:hover{background:#1E2430;color:#fff}
+.mv-p{position:fixed;z-index:60;width:440px;max-width:calc(100vw - 16px);padding:14px 16px;border-radius:16px;background:#0D1015F7;box-shadow:inset 0 0 0 1px #2A2F3A,0 18px 60px #000C;color:#C5CAD6;font:500 13px var(--sans);user-select:none}
+.mv-p header{display:flex;align-items:baseline;gap:10px}.mv-p header b{font-size:16px;color:var(--ink)}.mv-p header span{font:500 13px var(--mono);color:var(--hue);flex:1}
+.mv-p h4{margin:12px 0 6px;font:600 12px var(--sans);color:#8A90A0}
+.mv-p button{border:0;border-radius:7px;background:#171B23;color:#C5CAD6;font:500 12px var(--sans);padding:5px 9px;cursor:pointer}
+.mv-p button:hover{background:#252B37;color:#fff}
+.mv-p .mv-x,.mv-p .mv-del{background:none;font-size:15px;padding:2px 6px;color:#8A90A0}
+.mv-r{display:grid;grid-template-columns:78px 1fr 46px 92px auto auto;align-items:center;gap:8px;padding:3px 0}.mv-r.off{opacity:.45}
+.mv-p .mv-s{background:color-mix(in srgb,var(--hue) 18%,#171B23);color:var(--ink);text-align:left}
+.mv-bar{position:relative;height:22px;border-radius:6px;background:#14181F;cursor:ew-resize;touch-action:none;overflow:hidden}
+.mv-bar u{position:absolute;top:0;bottom:0;background:var(--hue)}.mv-bar em{position:absolute;left:50%;top:0;bottom:0;width:1px;background:#5E6575}
+.mv-a{font:500 12px var(--mono);text-align:right}.mv-o{font-size:12px;color:#8A90A0;cursor:ns-resize;touch-action:none;white-space:nowrap}.mv-o b{font:500 12px var(--mono);color:#C5CAD6}
+.mv-add{display:flex;align-items:center;gap:5px;margin-top:6px}.mv-add span{font-size:12px;color:#8A90A0;margin-right:2px;white-space:nowrap}
+.mv-rec2{display:flex;gap:10px;align-items:stretch}.mv-rec2 canvas{flex:1;min-width:0;height:54px;border-radius:8px;background:#07080B}
+.mv-p .mv-arm{display:flex;align-items:center;gap:7px;color:#FF8A80;background:#FF6B6118}.mv-arm b,.mv-rec b{width:9px;height:9px;border-radius:50%;background:#FF6B61}
+.mv-p .mv-arm.on{background:#FF6B61;color:#07080B}.mv-arm.on b,.mv-rec.on b{background:#07080B;border-radius:2px}
+.mv-p p{margin:8px 0 0;font-size:12.5px;color:#8A90A0;display:flex;align-items:center;gap:6px}.mv-p p b{color:var(--ink)}.mv-p .mv-clr{margin-left:auto}
+.tl.mv-rec{display:grid;grid-template-columns:auto 1fr;align-content:center;align-items:center;gap:2px 7px;border:0;text-align:left;color:#FF8A80;font:600 12px var(--sans);cursor:pointer;background:#FF6B610D;box-shadow:inset 0 0 0 1px #FF6B6126}
+.tl.mv-rec small{grid-column:1/-1;font:500 11px var(--sans);color:#8A90A0}
+.tl.mv-rec:hover{background:#FF6B611C}.tl.mv-rec.on{background:#FF6B61;color:#07080B}.tl.mv-rec.on small{color:#07080BB0}

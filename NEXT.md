@@ -1,5 +1,38 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — 2026-12-14 (branch web-daw)
 
+## 2026-12-15, night — what moves a dial, asked from the dial
+
+Gad: "a lot more easy and intuitive to set, edit, remove, change and control
+modulations on different params, and … understand that you can record loops of
+params moving and so on and visualize them".
+
+- **Every dial in the editor has a chip** (`+`, or the names of what moves it).
+  It opens one panel, `ui/moves.js`: modulators with amount, speed, change, open,
+  remove, and the recorded move with its curve, length, record, remove. Writing
+  is in index.html (`moverAdd/Src/Amt/Aim/Drop`, `moveRec/Clear/Len`), one undo
+  each. Macro is not offered (on ice).
+- **The arc** carries a second ring: how far the dial is moved, and a white dot
+  for where it is now (`engine._modSrc`, display only). A red dot = recorded.
+- **Recorded moves are tiles** in the chain, next to a Record tile, and a red
+  line down the channel's lane. Tab's own recorder is the same one: ⌥+tab inside
+  a sound, ↑↓ turns, tab ends it (14 points from 14 presses).
+- **`+ move another dial`** on a modulator: then click `aim here` on any dial.
+- `norm()` in strip.js read params with no min/max (the cutoff, every time) as
+  0..1, so a 117 Hz cutoff drew a full dial. It asks `spanPos` now.
+- TRAP: the strip's rebuild drops the dial under the mouse. Recorded tiles fill
+  their own box for that reason; never put lane state in the strip's signature.
+- NOT POSSIBLE YET, engine limits: a kit's single drums cannot record moves, a
+  model's own dials (strike, tone …) take neither, the master takes neither.
+- NOT DONE: ⌃ scope on a kit with no drum picked still lets digits and ⌫ add or
+  remove slots in the unheard rack (the 21 false in `keys ch=2`).
+- Checks: `tools/probe.sh --long moves ch=N` is new, 18/18 on 5, 8, 3. strip 0
+  wrong on 5, 4, 2, master; walk 0 wrong 5, 4; hints 37/37; mods 46/46; frames
+  8.3 ms median, 9.4 max over 983, two moves playing. Sound not listened to.
+
+**QA, most likely wrong first:** record a move with a real mouse (chip → Record →
+drag the cutoff → let go); the panel at your window size; the white dot against
+what you hear; aim one LFO at two dials; undo each.
+
 ## 2026-12-15, later — the sound page shows its choices; files land where you aim
 
 - **Sound page** (`return` on a channel): engine and type are buttons, not −/+
