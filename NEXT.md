@@ -1,5 +1,23 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — 2026-12-14 (branch web-daw)
 
+## 2026-12-15, later — the sound page shows its choices; files land where you aim
+
+- **Sound page** (`return` on a channel): engine and type are buttons, not −/+
+  over a word. `pickField(f,v)` in index.html goes straight to the choice, one
+  undo. 8 choices each checked there, undone, redone: all ok. Kits show twelve
+  named pads, models all 24, audio its switches in words.
+- **Settings** in three columns by use, nothing below the fold at 1280x800; ←→
+  walks the 23 rows as drawn (`STUDIO.setCards`). Text-screen rows only show in
+  the old face.
+- **Dropping a file** goes to the channel under the pointer, which lights and
+  says "drop here" (it went to the selected one). 4 drops, one undo each.
+- **Env tile**: ↕ time, ↔ decay (Gad). It was amount, not release. `tm()` read
+  the stored 0.1..4 as percent, so every env picture was drawn 100x too fast.
+- **⌃O on audio/model** refuses; a held scope on a kit with no pad picked shows
+  the pads and its dials no longer turn a rack no voice reads.
+- Checks: strip ch5 536, ch4 101, ch2 683, ch3 148, master 23, 0 wrong. walk 0
+  wrong on 5, 4, 2, 3. hints 37/37, mods 46/46, teach 0 wrong.
+
 Gad, 2026-12-13: revive TEN as a keyboard-first, live-performance web DAW for
 ANY keyboard, with no MonsGeek board to ship. Big screen, beautiful, highest
 frame rate the browser gives, visualizers worth screen-capturing, the mouse as

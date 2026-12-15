@@ -181,13 +181,28 @@ const isWord = row => { try { return !isFinite(parseFloat(String(row.v()))); } c
 const isAct = row => typeof row.a === 'function' && row.a.length === 0;
 const kindOf = row => isAct(row) ? 'act' : isWord(row) ? 'word' : 'num';
 const stepRow = (row, d) => { try { row.a(d); saveCfg(); } catch (e) { console.error('setting', row.n, e); } };
-function buildSheet(vis) {
+/* THE ROWS BY WHAT THEY ARE FOR, in columns that fit without scrolling. The
+   engine's own three sections put seventeen rows in one. ←→ walks this order
+   (STUDIO.setCards, read by the key handler). The text screen's own rows change
+   nothing you can see from here, so they are only over there. */
+const CARDS = [['Your keys', 0, ['keys', 'vel', 'scale', 'key', 'mode', 'latch', 'midi in', 'dial', 'hid']],
+  ['Recording and loops', 1, ['rec', 'listen', 'defLen', 'swing', 'groove', 'smix']],
+  ['Microphone', 2, ['mic dev', 'mic gain', 'monitor', 'mic sync', 'mic trim']],
+  ['Help', 2, ['build', 'copy patch', 'stuck']]];
+ST.setCards = () => {
+  const vis = setVis().filter(x => x.g !== 'Look'), placed = new Set(CARDS.flatMap(c => c[2]));
+  const out = CARDS.map(([title, col, ns]) => ({ title, col, rows: ns.map(n => vis.find(x => x.n === n)).filter(Boolean) }));
+  out.find(c => c.col === 0).rows.push(...vis.filter(x => !placed.has(x.n)));   // a connected board brings its own rows
+  return out.filter(c => c.rows.length).sort((a, b) => a.col - b.col);
+};
+function buildSheet() {
   ST.forget('pg-sv'); ST.forget('pg-sr');
-  $('pg-sheet').innerHTML = SETSECT.map(g => `<section class="pg-card${g === 'Look' ? ' pg-old' : ''}"><div class="pg-ct"><b>${{ Behavior: 'Playing', Look: 'The old screen', Input: 'Mic and keys' }[g] || g}</b>${g === 'Look' ? '<span>these change only the text screen, not this one</span>' : ''}</div>` +
-    vis.filter(x => (x.g || SETSECT[0]) === g).map(row => {
+  const cs = ST.setCards();
+  $('pg-sheet').innerHTML = [0, 1, 2].map(col => `<div class="pg-col">${cs.filter(c => c.col === col).map(c => `<section class="pg-card"><div class="pg-ct"><b>${c.title}</b></div>` +
+    c.rows.map(row => {
       const i = SETTINGS.indexOf(row);
       return `<div class="pg-sr ${kindOf(row)}" id="pg-sr${i}" data-i="${i}"><span><em>${esc(ST.word.set(row.n))}</em>${ST.word.setSay(row.n) ? '<small>' + esc(ST.word.setSay(row.n)) + '</small>' : ''}</span><b id="pg-sv${i}"></b></div>`;
-    }).join('') + '</section>').join('');
+    }).join('') + '</section>').join('')}</div>`).join('');
   for (const r of $('pg-sheet').querySelectorAll('.pg-sr')) {
     const row = SETTINGS[+r.dataset.i];
     if (r.classList.contains('act')) r.addEventListener('click', () => stepRow(row, 1));

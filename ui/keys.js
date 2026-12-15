@@ -132,14 +132,17 @@ const TOOLS = { KeyC: 'copy', KeyX: 'cut', KeyV: 'paste', KeyZ: 'undo', KeyS: 's
 const NOWIS = { snap: () => CFG.qOn ? 'on' : 'off', click: () => S.metro ? 'on' : 'off', scale: () => CFG.scaleOn ? KEYN[CFG.key | 0] + ' ' + SCALES[CFG.scale | 0][0] : 'off', overdub: () => ['off', 'on', 'ducks'][CFG.overdub | 0], tap: () => T.bpm ? String(Math.round(T.bpm)) + ' bpm' : '' };
 /* ⌃'s other letters, from inside a scope: quieter, so the dials of the one you
    hold read first */
-const others = (out, kind) => { for (const c in OPTRACK) if (!out[c]) out[c] = [scopeWord(OPTRACK[c]), printed(c), kind]; if (!out.KeyV) out.KeyV = ['feel', printed('KeyV'), kind]; if (!out.KeyN) out.KeyN = ['notes', printed('KeyN'), kind]; return out; };
-const racks = out => { for (const c in OPTRACK) if (!out[c]) out[c] = [scopeWord(OPTRACK[c]), printed(c), 'lay']; return out; };
+const noOsc = c => !S.mSel && OPTRACK[c].id === 'osc' && (isAudioCh(focusCh()) || isCodeCh(focusCh()));
+const others = (out, kind) => { for (const c in OPTRACK) if (!out[c] && !noOsc(c)) out[c] = [scopeWord(OPTRACK[c]), printed(c), kind]; if (!out.KeyV) out.KeyV = ['feel', printed('KeyV'), kind]; if (!out.KeyN) out.KeyN = ['notes', printed('KeyN'), kind]; return out; };
+const racks = out => { for (const c in OPTRACK) if (!out[c] && !noOsc(c)) out[c] = [scopeWord(OPTRACK[c]), printed(c), 'lay']; return out; };
 function scopeLayer(H) {
   const T2 = OPTRACK[H.c], out = {}, riding = ALTSUS.has(H.c), latched = HOLD.optLatched, hue = HUE[H.ch];
   const two = (a, b, word, sa, sb) => { if (word) { out[a] = [word, sa, 'lay']; out[b] = [word, sb, 'lay']; } };
   let line = '';
   if (H.nav) {
     const C = magCtx(H); if (!C) return null;
+    if (T2.id !== 'fx' && isKit(S.presets[H.ch]) && S.prepFocus == null) { if (!latched) others(out, riding ? 'lay' : 'lay empty'); out[H.c] = [scopeWord(T2), printed(H.c), 'lay now'];
+      return { id: 'scope', out, hue, keep: riding || latched, dead: 'Backquote Minus Equal BracketLeft BracketRight Semicolon Quote Comma Period ArrowUD ArrowLeft ArrowRight Backslash Slash Backspace', line: 'click a drum first: ' + scopeWord(T2) + ' belongs to one drum' }; }
     const f = key => magSpec(C, magKey(key, C.slot)), w = key => { const F = f(key); return F ? W().param(F.spec.lbl, T2.id) : ''; };
     /* the two ways a pair goes, in the param's own terms */
     const ways = key => { const F = f(key), t = F && F.spec.type; return t === 'enum' ? ['previous', 'next'] : t === 'time' ? ['shorter', 'longer'] : t === 'freq' ? ['lower', 'higher'] : ['less', 'more']; };
@@ -212,9 +215,10 @@ function layerNow() {
     /* under ⌘ a letter that is not a tool is the browser's: nothing plays. The
        arrows are the fine step */
     return { id: 'tools', desk: true, dead: 'Minus Equal BracketLeft BracketRight Backquote Backslash Comma Period', out, hue: '#FFB547', line: 'tools · with ⇧: redo, save as, whole patch · arrows turn finely' }; }
-  if (S.mSel) { const out = {}; for (const c in DJCODE) out[c] = [W().pad(djName(DJCODE[c])), djName(DJCODE[c]) === 'roll' ? ST.padName(DJCODE[c]).slice(5) : printed(c), 'lay pad' + (djHeld[DJCODE[c]] || djLatch[DJCODE[c]] ? ' now' : '')];
+  if (S.mSel) { const out = {}; for (const c in DJCODE) out[c] = [W().pad(djName(DJCODE[c])).replace('-pass', '‑pass'), djName(DJCODE[c]) === 'roll' ? ST.padName(DJCODE[c]).slice(5) : printed(c), 'lay pad' + (djHeld[DJCODE[c]] || djLatch[DJCODE[c]] ? ' now' : '')];
     for (const c in GMCODE) out[c] = [GMFX[GMCODE[c]].n, printed(c), 'lay pad' + (gmHeld[GMCODE[c]] || gmLatch[GMCODE[c]] ? ' now' : '')];
-    return { id: 'pads', desk: true, play: /^Key[QWERTYUIOP]$/, out, hue: '#E8EAF0', stay: true, line: 'hold a pad: effects on the home row, note tricks under it' }; }
+    out.Enter = ['shape', 'the effects', 'lay'];
+    return { id: 'pads', desk: true, dead: 'Backquote Backslash', play: /^Key[QWERTYUIOP]$/, out, hue: '#E8EAF0', stay: true, line: 'hold a pad: effects on the home row, note tricks under it' }; }
   return null;
 }
 /* for tools/probe.js: the legend as it would be drawn right now */

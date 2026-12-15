@@ -7285,6 +7285,12 @@ async function probeStrip() {
         if (ok) tally.ok++;
         continue;
       }
+      /* a chooser: press another choice, then the one that was on */
+      const cb = el.classList.contains('pick') && [...el.querySelectorAll('[data-n]')];
+      if (cb && cb.length > 1) { const at = () => { sync(); const e2 = document.getElementById(el.id); return e2 ? [...e2.querySelectorAll('[data-n]')].findIndex(b => b.classList.contains('on')) : -2; };
+        const a = at(), n = a === 1 ? 0 : 1; click(cb[n]); const m = at(); if (m !== n) { bad(name, 'pick', 'DEAD', a + ' → ' + m); continue; }
+        if (a >= 0) { const b2 = [...document.getElementById(el.id).querySelectorAll('[data-n]')][a]; click(b2); if (at() !== a) { bad(name, 'pick', 'NO WAY BACK', a + ' → ' + at()); continue; } }
+        tally.ok++; continue; }
       bad(name, kind, 'UNKNOWN KIND', el.className);
     }
   }

@@ -54,13 +54,13 @@ ST.texts.push(() => {
   const sig = (S.mSel ? 'm' : ch() + ':' + (p && p.cat)) + ':' + list.length + (aud() ? LOOPCAT : '');
   if (sig !== preSig) {
     preSig = sig; ST.forget('sp-pr');
-    pB.innerHTML = S.mSel ? '<div class="sp-none">the master has no presets</div>'
+    pB.innerHTML = S.mSel ? '<div class="sp-none">what you change here changes every channel</div>'
       : list.length ? list.map((en, n) => `<div class="sp-row sp-pr" id="sp-pr${n}" data-n="${n}"><span class="sp-n">${n + 1}</span><span class="sp-name">${esc(en.name)}</span></div>`).join('')
       : `<div class="sp-none">no ${esc(p && p.cat || 'misc')} presets in the library</div>`;
   }
   put($('sp-pre-sub'), S.mSel ? '' : (p ? (aud() ? (LOOPCAT || 'all') : p.cat || 'misc') + ' · ' + list.length : ''));
   const name = aud() ? engine.audName[ch()] : p && p.name;
-  put($('sp-pre-t'), aud() ? 'Takes' : 'Presets'); put($('sp-save'), aud() ? 'sp-btn gone' : 'sp-btn', 'class');
+  put($('sp-pre-t'), aud() ? 'Takes' : 'Presets'); put($('sp-save'), aud() || S.mSel ? 'sp-btn gone' : 'sp-btn', 'class');
   list.forEach((en, n) => {
     const el = $('sp-pr' + n);
     if (el && put(el, 'sp-row sp-pr' + (en.name === name ? ' on' : ''), 'class') && en.name === name) el.scrollIntoView({ block: 'nearest' });

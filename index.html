@@ -1524,7 +1524,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-15.1214';
+const BUILD='2026-12-15.1321';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -3985,6 +3985,10 @@ const magMult=(e,H)=>{
    step, writeParam() for the engine, recAuto() so a scope moved with REC armed
    lands in the channel's mod loop like any other knob would. */
 function magDial(H,which,d,e){
+  /* a kit is twelve pads and only the fx are the channel's (modHolder). With no
+     pad picked the dials turned a rack no voice reads: numbers moved, silence */
+  if(H.ch&&OPTRACK[H.c]&&OPTRACK[H.c].id!=='fx'&&isKit(S.presets[H.ch])&&S.prepFocus==null){
+    flash('play a drum first: this belongs to one pad'); dirty=true; return true;}
   const C=magCtx(H); if(!C)return false;
   const key=which==='pri'?magCur(H,C)
            :which==='sec'?magKey(C.mag.sec,C.slot)
@@ -18244,6 +18248,21 @@ function instFields(){
       })
       .map(spec=>({k:spec.lbl,spec})));
 }
+/* A CHOICE BY NAME, from a chooser that shows them all: straight to it, without
+   loading everything on the way, and one undo whatever the field does inside. */
+function pickField(f,v){
+  const pi=S.editSnd, p=S.presets[pi], n0=UNDO.stack.length;
+  const to=(L,cur)=>L.indexOf(v)-Math.max(0,L.indexOf(cur));
+  if(f==='engine'){ if((engineOf(p)==='gran'?'audio':engineOf(p))===v)return;
+    pushUndo('sound'); setEngine(pi,v); S.curParam=0; flash('engine: '+(ENGINES.find(x=>x.k===v)||{n:v}).n); dirty=true; dirtySave=true; }
+  else{
+    const d=f==='model'?to(PROCNAMES,p.pmodel||PROCNAMES[0]):f==='sound'?to(CATS,(edKit(p)||{}).cat||'kik')
+      :f==='type'?(isAudioCh(pi)?to(LOOPCATS,LOOPCAT||'all'):to(SYNTHCATS,p.cat||'misc')):1;
+    if(!d)return;
+    pushUndo('sound'); prsAction(d);
+  }
+  while(UNDO.stack.length>n0+1)UNDO.stack.pop();
+}
 function prsAction(d){
   const f0=(prsFieldDefs()[S.curParam]||{}).k;
   _prsAction(d);
@@ -24100,6 +24119,10 @@ const onKeyDown=e=>{
          &&OPTRACK[HOLD.opt.c].mag.keys&&OPTRACK[HOLD.opt.c].mag.keys[e.code])){
     e.preventDefault();
     const c=e.code;
+    /* a take or a model is not built from oscillators: the rack is there in the
+       data and nothing plays it, so ⌃O turned dials you could not hear */
+    if(OPTRACK[c].id==='osc'&&(isAudioCh(focusCh())||isCodeCh(focusCh()))){
+      flash('no oscillators here: '+(isAudioCh(focusCh())?'this channel plays a take':'this channel is a model')); dirty=true; return;}
     /* switching out of a riding scope: the letter that was holding it has
        already gone up, so nothing else will ever take it out of ALTSUS */
     if(HOLD.opt&&HOLD.opt.c!==c&&ALTSUS.has(HOLD.opt.c))ALTSUS.delete(HOLD.opt.c);
@@ -24468,8 +24491,15 @@ const onKeyDown=e=>{
     else if(c==='Enter'&&!e.repeat){S.layer=1; dirty=true;}   // the way in is the way out
     else if(c==='ArrowLeft'||c==='ArrowRight'){
       const d2=c==='ArrowRight'?1:-1;
+      const cur2=SETTINGS[S.setSel||0]||setVis()[0];
+      /* the studio lays the rows out its own way, and ←→ walks what is drawn:
+         down one card and on into the next; ⇧ to the next card */
+      if(window.STUDIO&&STUDIO.setCards){
+        const cs=STUDIO.setCards(), all=cs.flatMap(x=>x.rows), at=all.indexOf(cur2), ci=cs.findIndex(x=>x.rows.includes(cur2));
+        const to=rs(e)?cs[fmod(Math.max(0,ci)+d2,cs.length)].rows[0]:all[at<0?0:fmod(at+d2,all.length)];
+        S.setSel=SETTINGS.indexOf(to); dirty=true; return;
+      }
       const vis=setVis();
-      const cur2=SETTINGS[S.setSel||0]||vis[0];
       if(rs(e)){                                  // ⇧←→ jumps section, like ⇧←→ jumps rack
         const gi=SETSECT.indexOf(cur2.g||SETSECT[0]);
         /* a section whose every row is hidden is not a place you can stand */
@@ -28057,15 +28087,20 @@ function exportJSON(){
    feedback has to say which channel that is, and whether it will land as
    tape or as cloud (⌥, or a channel already in gran mode). dragleave is not
    trustworthy across child elements, so the state times itself out. */
-const DRAGA={on:false,alt:false,at:0};
-const dragTgt=()=>S.layer>=2?S.editSnd:S.curPreset;
-function dragEnd(){if(!DRAGA.on)return; DRAGA.on=false; dirty=true;}
+/* …UNLESS THE FACE HAS COLUMNS. The studio draws each channel as a place, so a
+   file let go over channel 7 goes to channel 7 (2026-12-15: it went to the
+   selected one, wherever you aimed). 0 = not over a channel, or the old face. */
+const DRAGA={on:false,alt:false,at:0,ch:0};
+const dragOver=e=>{const g=e.target&&e.target.closest&&e.target.closest('#st-grid [data-ch]'); return g?+g.dataset.ch:0;};
+const dragTgt=()=>DRAGA.ch||(S.layer>=2?S.editSnd:S.curPreset);
+function dragEnd(){if(!DRAGA.on)return; DRAGA.on=false; DRAGA.ch=0; dirty=true;}
 document.addEventListener('dragover',e=>{
   e.preventDefault();
   const files=e.dataTransfer&&[...(e.dataTransfer.types||[])].includes('Files');
   if(!files)return;
-  if(!DRAGA.on||DRAGA.alt!==!!e.altKey){
-    DRAGA.on=true; DRAGA.alt=!!e.altKey; dirty=true;
+  const ov=dragOver(e);
+  if(!DRAGA.on||DRAGA.alt!==!!e.altKey||DRAGA.ch!==ov){
+    DRAGA.ch=ov; DRAGA.on=true; DRAGA.alt=!!e.altKey; dirty=true;
     const pi=dragTgt();
     const asCloud=DRAGA.alt||isGranCh(pi);
     flash('drop audio → channel '+pi+' · '+(asCloud?'the cloud':'tape')+
@@ -28077,19 +28112,21 @@ document.addEventListener('dragleave',()=>setTimeout(()=>{
   if(DRAGA.on&&performance.now()-DRAGA.at>250)dragEnd();},300));
 document.addEventListener('dragend',dragEnd);
 document.addEventListener('drop',e=>{
+  const aim=dragOver(e);
   dragEnd();
   e.preventDefault(); const f=e.dataTransfer.files[0]; if(!f)return;
   const dropAlt=!!e.altKey;
   if(/audio|\.(wav|mp3|aiff?|m4a|ogg|flac)$/i.test((f.type||'')+f.name)){
     f.arrayBuffer().then(ab=>AC.decodeAudioData(ab)).then(buf=>{
       poolAdd(buf,f.name.replace(/\.[^.]+$/,''),{k:'d',f:f.name});
-      if(S.layer>=3&&MODULES[S.curMod]&&MODULES[S.curMod].id==='osc'&&!isAudioCh(S.editSnd)){
+      if(aim&&aim!==dragTgt())mouseFocus('ch',aim);       // and you are on it, so its name and picture show
+      if(!aim&&S.layer>=3&&MODULES[S.curMod]&&MODULES[S.curMod].id==='osc'&&!isAudioCh(S.editSnd)){
         engine.opSamples.set(smpKeyUI(),buf);
         S.presets[S.editSnd].osc[S.curSlot].wav=WAVES.indexOf('smp');
         flash('sample → op '+((S.curSlot+1)%10)+' · '+f.name.slice(0,20));
-      }else if(dropAlt||isGranCh(S.layer>=2?S.editSnd:S.curPreset)){
+      }else if(dropAlt||isGranCh(aim||dragTgt())){
         /* ⌥-drop: the sample feeds the GRANULAR engine instead of the tape */
-        const pi=S.layer>=2?S.editSnd:S.curPreset;
+        const pi=aim||dragTgt();
         pushUndo('granular drop');
         setEngine(pi,'gran');
         S.presets[pi].gr=S.presets[pi].gr||{};
@@ -28098,7 +28135,7 @@ document.addEventListener('drop',e=>{
         engine.granCfg(pi);
         flash('granular → channel '+pi+' · '+f.name.slice(0,20)+' — letters play the cloud');
       }else{
-        const pi=S.layer>=2?S.editSnd:S.curPreset;
+        const pi=aim||dragTgt();
         pushUndo('audio drop');
         S.presets[pi].cat='audio'; audDefaults(S.presets[pi]);
         engine.granCfg(pi);

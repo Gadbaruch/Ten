@@ -69,15 +69,15 @@ const TIP = {
   tone: ['colour', 'darker or brighter'], ratio: ['strength', 'the ratio'], fine: ['detune', 'a small detune'], level: ['how loud', 'how loud it is'], width: ['how wide', 'the width'], wave: ['its shape', 'the shape of the wave'],
   threshold: ['starts at', 'the level where it starts working'], depth: ['how deep', 'how far it moves'], density: ['how many', 'how many pieces'], division: ['of the bar', 'how the bar is divided'], hits: ['per bar', 'how many hits'],
   /* the master's pads */
-  Hipass: ['thins out', 'sweeps the low end away while you hold it'], Lopass: ['muffles', 'sweeps the high end away while you hold it'], Buildup: ['rises', 'a build-up: thins, echoes and swells while you hold it'],
-  Delay: ['echoes', 'throws the mix into an echo'], Reverb: ['wash', 'washes the mix in reverb'], Roll: ['loops it', 'loops the last moment while you hold it'], Crush: ['distorts', 'distorts the whole mix'], Tape: ['wears it', 'runs the mix through tape'], Gate: ['chops it', 'chops the mix in rhythm'],
+  'High-pass': ['thins out', 'sweeps the low end away while you hold it'], 'High‑pass': ['thins out', 'sweeps the low end away while you hold it'], 'Low-pass': ['muffles', 'sweeps the high end away while you hold it'], 'Low‑pass': ['muffles', 'sweeps the high end away while you hold it'], 'Build-up': ['rises', 'a build-up: thins, echoes and swells while you hold it'],
+  Delay: ['echoes', 'throws the mix into an echo'], Reverb: ['wash', 'washes the mix in reverb'], Roll: ['loops it', 'loops the last moment while you hold it'], Saturate: ['distorts', 'distorts the whole mix'], Tape: ['wears it', 'runs the mix through tape'], Gate: ['chops it', 'chops the mix in rhythm'],
   scatter: ['jumps', 'notes jump to other places in the grid'], 'r-pitch': ['any pitch', 'random pitch, in the scale when one is on'], chop: ['shorter', 'every note cut to a third of itself'], 'oct dice': ['octaves', 'notes leap an octave at random'],
   ratchet: ['bursts', 'every note becomes a burst of three'], dropout: ['gaps', 'a third of the notes go missing'], ghost: ['soft', 'everything soft except the downbeats']
 };
 /* ---- the settings: [name, what it does], by the engine's own row name, and the
    few values that are short for something ---- */
 const SETW = {
-  keys: ['Keyboard layout', 'every letter a note, or laid out like a piano'], build: ['Version', 'click to look for a newer one'], 'copy patch': ['Copy this sound', 'the channel’s sound as text'],
+  keys: ['Keyboard layout', 'all letters, or like a piano'], build: ['Version', 'click to look for a newer one'], 'copy patch': ['Copy this sound', 'the channel’s sound as text'],
   dial: ['Arrow keys', 'even steps, or the deeper you press the bigger'], latch: ['Latch', 'hold left ⌥ and play: the notes stay on'], stuck: ['Notes sounding', 'click for a report if one hangs'],
   swing: ['Swing', 'how late the off-beats land'], groove: ['Groove', 'the pattern swing follows'], rec: ['Recording', 'what new notes do to the ones already there'],
   listen: ['Find the loop', 'the first thing you play sets the length'], defLen: ['New loop length', 'when it is not finding the loop for you'], smix: ['Smart mix', 'turns down what gets loud or harsh'],
@@ -108,8 +108,11 @@ const SAID = [
   [/^⟳ auto-roll latched — ch (\d)/, m => nameCh(+m[1]) + ' rolls again every time round      ⌥ / stops it'],
   [/^latch — released (\d+)/, m => 'let go of ' + m[1]], [/^latch$/, () => 'nothing was latched      hold ⌥ and play, and the notes stay on']
 ];
-const RACK = { TAKE: 'Take', SOUND: 'Sound', OSC: 'Oscillators', FILT: 'Filters', MOD: 'Movement', FX: 'Effects', VOICE: 'Voice', PLAY: 'Play style', MASTER: 'Master' };
+const RACK = { TAKE: 'Take', MODEL: 'Model', PADS: 'Pads', 'MASTER FX': 'Master effects', SOUND: 'Sound', OSC: 'Oscillators', FILT: 'Filters', MOD: 'Movement', FX: 'Effects', VOICE: 'Voice', PLAY: 'Play style', MASTER: 'Master' };
+const CATW = { kik: 'Kick', snr: 'Snare', hh: 'Hi-hat', cymb: 'Cymbal', perc: 'Perc', tom: 'Tom', wood: 'Wood', zap: 'Zap', bass: 'Bass', keys: 'Keys', chord: 'Chords', lead: 'Lead', pad: 'Pad', plk: 'Pluck', fx: 'Effect', misc: 'Other', all: 'All', kit: 'Kit', audio: 'Audio', proc: 'Procedural', 'e-piano': 'E-piano' };
 ST.word = {
+  cat: c => CATW[c] || String(c).charAt(0).toUpperCase() + String(c).slice(1),
+  engine: k => ({ synth: 'built from oscillators and filters', kit: 'a drum on every key', proc: 'a real instrument, modelled', audio: 'a recording or a sample that loops' })[k] || '',
   flash: m => { for (const [re, f] of SAID) { const x = re.exec(m); if (x) return f(x); } return m; },
   rack: n => RACK[n] || n,
   set: n => (SETW[n] || [n])[0], setSay: n => (SETW[n] || ['', ''])[1] || '', setVal: (n, v) => n === 'defLen' ? String(v).replace(/(\d+) ?bar/, (m, k) => k + (k === '1' ? ' bar' : ' bars')) : (SETV[n] && SETV[n][v]) || v,
@@ -117,7 +120,7 @@ ST.word = {
   /* …and the few params too long for one */
   key: w => ({ resonance: 'reso', feedback: 'repeat', threshold: 'thresh', saturation: 'sat' })[w] || w,
   /* a pad's name on a key: one word, one line */
-  pad: s => s === 'hp' ? 'Hipass' : s === 'lp' ? 'Lopass' : s === 'bld' ? 'Buildup' : s === 'sat' ? 'Crush' : (KIND.fx[s] || s),
+  pad: s => KIND.fx[s] || s,
   kind: (rid, s) => (KIND[rid] && KIND[rid][s]) || s,
   /* 'env→amp': short source on a tile, the whole word where there is room */
   title: (rid, s, full) => { s = String(s || ''); const i = s.indexOf('→'); if (rid === 'mod' && i > 0) { const a = s.slice(0, i); return ((full ? KIND.mod : SRC)[a] || a) + ' → ' + s.slice(i + 1); } return (KIND[rid] && KIND[rid][s]) || s; },

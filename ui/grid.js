@@ -61,10 +61,11 @@ ST.texts.push(() => {
     const sub = i === 0 ? 'scene ' + CLIPKEYS[S.sceneAt | 0]
       : (rec && i === S.curPreset && !S.mSel ? '● REC ' + CLIPKEYS[S.clipAt[i] | 0]
         : 'clip ' + CLIPKEYS[S.clipAt[i] | 0]);
-    put(document.getElementById('gs' + i), sub);
+    put(document.getElementById('gs' + i), DRAGA.on && i && i === dragTgt() ? 'drop here' : sub);
     const sel = i === 0 ? !!S.mSel : (i === S.curPreset && !S.mSel);
     const cls = 'sg-gc' + (sel ? ' sg-sel' : '') + (sel && rec ? ' sg-rec' : '') + (!audible(i) && i ? ' sg-dim' : '')
-      + (l && l.solo ? ' sg-solo' : '') + (CHSEL.has(i) ? ' sg-pick' : '');
+      + (l && l.solo ? ' sg-solo' : '') + (CHSEL.has(i) ? ' sg-pick' : '')
+      + (DRAGA.on && i && i === dragTgt() ? ' sg-drop' : '');
     put(document.getElementById('gc' + i), cls, 'class');
   }
 });

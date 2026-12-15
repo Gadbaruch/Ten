@@ -86,7 +86,7 @@ const PLYH = { chord: ['inv', 'sprd', 18, 18, 'chord'], arp: ['div', 'oct', 14, 
   spry: ['dens', 'sprd', 4, 5, 'chaos'] };
 const plyX = () => ({ chordShape, GROOVES, ARPDIVB, grvTyp: S.grv ? S.grv.typ : 0, t: T.playing ? ((posNow() % 4) + 4) % 4 / 4 : null });
 const FTW = sl => (typeof FTYPE_W !== 'undefined' && FTYPE_W[sl.typ]) || 'bandpass';
-const tm = sl => (sl.tmul ?? 100) / 100;
+const tm = sl => Math.max(0.1, Math.min(4, sl.tmul ?? 1));     // stored 0.1..4, the dial says 10..400
 const bus = pi => pi === 0 ? engine.mAn : engine.buses[pi] && engine.buses[pi].an;
 const live = (pi, si) => { const b = pi ? engine.buses[pi] : null; return b && b.fxLive && b.fxLive[si]; };
 
@@ -150,7 +150,10 @@ function model() {
     out.prst = { key: 'p', mi: pm, si: -1, rid: 'prs', kind: 'cp', title: pre.name || 'sound', pi, prst: true, on: onRack(pm), foc: S.curParam | 0, dials: [] };
     if (ed) out.prst.dials = (safe(() => instFields(), []) || []).map(fd => {
       if (fd.spec) { const v = safe(() => fd.spec.get ? fd.spec.get(pre.vox) : pre.vox[fd.spec.key], 0); return dOf(fd.spec, v, { lbl: fd.k }); }
-      return { lbl: fd.k, txt: String(safe(() => fd.v(), '')), n: null, info: INFO.has(fd.k) };
+      const txt = String(safe(() => fd.v(), ''));
+      if (fd.k === 'kinfo' || fd.k === 'pad') return { lbl: fd.k, txt, n: null, pads: pads12(pre), now: S.prepFocus == null ? -1 : pcOf(S.prepFocus) };
+      const picks = picksOf(fd.k, pre);
+      return { lbl: fd.k, txt, n: null, info: INFO.has(fd.k), picks, now: picks && pickNow(fd.k, pre, txt) };
     });
   }
   for (const { M, mi } of RACKS(pi)) {
@@ -162,9 +165,9 @@ function model() {
        channel's is the audio page — the arrows there go to codeAction /
        audAction by curParam, and the operators are not played at all */
     if (M.id === 'osc' && safe(() => isCodeCh(pi), false)) {
-      g.add = false;
+      g.add = false; g.name = 'MODEL';
       const cp = pre.cp || [1, 1, 1, 0.5, 0, 0, 0.5, 0.3];
-      g.cards.push(Object.assign({ key: 'code', si: -1, kind: 'cp', title: pre.pmodel || 'model', on: onRack(mi), foc: S.curParam | 0,
+      g.cards.push(Object.assign({ key: 'code', si: -1, kind: 'cp', title: word.cat(pre.pmodel || 'model'), on: onRack(mi), foc: S.curParam | 0,
         dials: ed ? (safe(() => CODEF(), []) || []).map((sp, i) => dOf(sp, cp[i] ?? 0, { bi: false })) : [], closed: !ed }, base));
       continue;
     }
@@ -180,7 +183,8 @@ function model() {
        nothing to edit — the pads stand in for OSC, the rest wait */
     if (noPad && M.id !== 'fx') {
       g.add = false;
-      if (M.id === 'osc') g.cards.push(Object.assign({ key: 'pads', si: -1, kind: 'cp', title: 'pick a pad', on: hs ? MODULES[hs.mi].id !== 'fx' : onRack(mi), foc: 0, pads: Array.from({ length: 12 }, (_, i) => ({ i, nn: NN[i], name: safe(() => (pre.kit && pre.kit[i] && pre.kit[i].name) || '', '') })), dials: [] }, base));
+      if (M.id === 'osc') g.name = 'PADS';
+      if (M.id === 'osc') g.cards.push(Object.assign({ key: 'pads', si: -1, kind: 'cp', title: 'play a pad', on: hs ? MODULES[hs.mi].id !== 'fx' : onRack(mi), foc: 0, pads: pads12(pre).map(([i, nn, name]) => ({ i, nn, name })), dials: [] }, base));
       else g.wait = true;
       continue;
     }
@@ -211,8 +215,28 @@ const allCards = v => (v.prst ? [v.prst] : []).concat(...v.groups.map(g => g.car
 /* ---- WHAT EACH PARAM GETS. A dial for an amount you sweep; two choices a
    toggle, a few a row of buttons, a long list a menu, a count a stepper. ---- */
 const optsOf = sp => (sp.opts || []).map((o, k) => ({ o: String(o), k })).filter(x => !(sp.skip && sp.skip.has && sp.skip.has(x.k)));
+/* THE SOUND PAGE SHOWS ITS CHOICES (2026-12-15). Engine and type were a − and a
+   + over a word: you could not see what there was to choose. [value, word] */
+const pads12 = pre => Array.from({ length: 12 }, (_, i) => [i, NN[i], word.cat((pre.kit && pre.kit[i] && pre.kit[i].cat) || '')]);
+function picksOf(lbl, pre) {
+  const aud = pre.cat === 'audio', two = (...a) => a.map(x => [x[0], x[1]]), w = L => L.map(c => [c, word.cat(c)]);
+  switch (lbl) {
+    case 'engine': return ENGINES.filter(e => !e.soon).map(e => [e.k, e.n]);
+    case 'type': return w(aud ? LOOPCATS : SYNTHCATS);
+    case 'model': return w(PROCNAMES);
+    case 'sound': return w(SYNTHCATS);
+    case 'auto': return two(['loop', 'yes'], ['off', 'no']);
+    case 'keys mode': return two(['position', 'from places'], ['pitch', 'as notes']);
+    case 'slices': return two(['rhythm', 'on the beat'], ['transient', 'on the hits']);
+    case 'input': return two(['mic', 'the mic'], ['mstr', 'the mix']);
+  }
+  return null;
+}
+const pickNow = (lbl, pre, txt) => lbl === 'engine' ? (engineOf(pre) === 'gran' ? 'audio' : engineOf(pre)) : lbl === 'type' ? (pre.cat === 'audio' ? LOOPCAT || 'all' : pre.cat || 'misc') : txt;
 function ctlKind(d) {
   const sp = d.sp;
+  if (d.pads) return 'pads';
+  if (d.picks) return 'pick';
   if (d.info) return 'info';
   if (!sp) return 'step';
   if (sp.type === 'enum') {
@@ -230,6 +254,8 @@ function ctlHtml(c, d, k) {
   const K = d.kind, id = s => ID(c, s + k);
   const lab = `<span class="ss-l" id="${id('l')}"></span>`;
   if (K === 'dial') return `<div class="ss-d" id="${id('d')}"><div class="ss-arc"></div><span class="ss-v" id="${id('v')}"></span>${lab}</div>`;
+  if (K === 'pick') return `<div class="ss-c pick${d.picks.length > 7 ? ' row' : ''}" id="${id('d')}">${lab}<div class="ss-segs">${d.picks.map(([v, w], n) => `<button type="button" data-n="${n}" id="${id('o')}_${n}">${esc(w)}</button>`).join('')}</div>${d.lbl === 'engine' ? `<small id="${id('s')}"></small>` : ''}</div>`;
+  if (K === 'pads') return `<div class="ss-c pick pads row" id="${id('d')}"><span class="ss-l">pads</span><div class="ss-segs">${d.pads.map(([v, nn, w], n) => `<button type="button" data-n="${n}" id="${id('o')}_${n}"><i>${nn}</i>${esc(w)}</button>`).join('')}</div></div>`;
   if (K === 'info') return `<div class="ss-c info" id="${id('d')}"><span class="ss-v" id="${id('v')}"></span></div>`;
   if (K === 'seg') return `<div class="ss-c seg" id="${id('d')}">${lab}<div class="ss-segs">${optsOf(d.sp).map(x => `<button data-o="${x.k}" id="${id('o')}_${x.k}">${esc(word.opt(c.rid, d.lbl, x.o))}</button>`).join('')}</div></div>`;
   if (K === 'step') return `<div class="ss-c step" id="${id('d')}">${lab}<div class="ss-stp"><button data-b="-1" aria-label="less">−</button><span class="ss-v" id="${id('v')}"></span><button data-b="1" aria-label="more">+</button></div></div>`;
@@ -363,6 +389,8 @@ const XLBL = { osc: ['width', 'ratio'], flt: ['reso'], mod: ['rate', 'div', 'dec
 function xyOf(c) {
   let y = mainOf(c), x = -1; if (c.prst || y < 0) return { x: -1, y: -1 };
   const core = coreOf(c), has = l => c.dials.findIndex(d => d.lbl === l);
+  /* an envelope: its time up and down (Gad, 2026-12-15), its decay across */
+  if (c.ek === 'env' && has('time') >= 0) return { x: has('dec'), y: has('time') };
   for (const l of XLBL[c.key === 'aud' ? 'aud' : c.rid] || []) { const i = has(l); if (i >= 0 && i !== y && core.includes(i)) { x = i; break; } }
   /* only a source with no shape (key, velocity…) has one amount and no partner */
   if (x < 0 && c.ek !== 'amt') x = core.find(i => i !== y) ?? -1;
@@ -375,7 +403,7 @@ let LENS = '', L = null;                 // the card key in the lens, and its ca
 /* WHAT IS DRAWN FIRST: the pills in the header, then the dials. The Sound tile is
    one row, in its own order. ST.order is the same rule as indexes, for the
    engine's arrows (walkStrip): what they walk is what is drawn. */
-function prep(c) { c.dials.forEach(d => { d.kind = ctlKind(d); d.body = !!c.prst; }); c.ek = c.key === 'aud' ? 'aud' : c.slot ? edKind(c.rid, c.slot) : null; }
+function prep(c) { c.dials.forEach(d => { d.kind = ctlKind(d); d.body = !!c.prst; if (c.prst && d.kind === 'dial') d.kind = 'step'; }); c.ek = c.key === 'aud' ? 'aud' : c.slot ? edKind(c.rid, c.slot) : null; }
 ST.order = (specs, M) => { const ix = specs.map((x, i) => i); if (M && M.prs) return ix;
   const hd = specs.map(sp => { const d = { sp: sp && sp.type ? sp : null, lbl: sp && (sp.lbl || sp.k) }; d.kind = ctlKind(d); return isHead(d); });
   return ix.filter(i => hd[i]).concat(ix.filter(i => !hd[i])); };
@@ -386,8 +414,8 @@ function tileHtml(c) {
 function lensHtml(c) {
   const body = c.pads ? `<div class="ss-pads">${c.pads.map(x => `<button type="button" data-pad="${x.i}"><b>${x.nn}</b>${x.name && x.name.toUpperCase() !== x.nn.toUpperCase() ? `<span>${esc(x.name)}</span>` : ''}</button>`).join('')}</div>`
     : c.closed ? '<div class="ss-none">↵ return opens it</div>'
-    : c.dials.length ? `<div class="lz-d${c.dials.filter(d => !isHead(d)).length > 10 ? ' two' : ''}">${c.dials.map((d, k) => isHead(d) ? '' : ctlHtml(c, d, k)).join('')}</div>` : '<div class="ss-none">nothing to set</div>';
-  return `${c.ek ? `<i class="sc-pic${c.ek === 'aud' ? ' wave' : ''}" id="${ID(c, 'p')}"></i>` : ''}<div class="lz-r"><div class="lz-h"><b id="ss-lz-t"></b>`
+    : c.dials.length ? `<div class="lz-d${c.prst ? ' lz-c' : ''}${c.dials.filter(d => !isHead(d)).length > 10 && !c.prst ? ' two' : ''}">${c.dials.map((d, k) => isHead(d) ? '' : ctlHtml(c, d, k)).join('')}</div>` : '<div class="ss-none">nothing to set</div>';
+  return `${c.ek ? `<i class="sc-pic${c.ek === 'aud' ? ' wave' : ''}" id="${ID(c, 'p')}"></i>` : ''}<div class="lz-r"><div class="lz-h${c.prst ? ' gone' : ''}"><b id="ss-lz-t"></b>`
     + c.dials.map((d, k) => isHead(d) ? ctlHtml(c, d, k) : '').join('') + (c.rm ? '<button type="button" class="lz-x">remove</button>' : '') + `</div>${body}</div>`;
 }
 /* one control's gestures — the same for a pill on top, the shown param, or
@@ -403,6 +431,10 @@ function wireCell(c, i, cel) {
       b.addEventListener('pointerdown', e => e.stopPropagation());
       b.addEventListener('click', e => { e.stopPropagation(); focusP(c, i); bump(+b.dataset.b, e.shiftKey, e.altKey); });
     });
+  } else if (d.kind === 'pick' || d.kind === 'pads') {
+    cel.addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (!b) return; e.stopPropagation();
+      if (d.kind === 'pads') { pickPad(c.dials[i].pads[+b.dataset.n][0]); return; }
+      focusP(c, i); pickField(c.dials[i].lbl, c.dials[i].picks[+b.dataset.n][0]); });
   } else if (d.kind === 'seg') {
     cel.addEventListener('click', e => { const o = e.target.closest('[data-o]'); if (o) { e.stopPropagation(); seek(c, i, +o.dataset.o); } });
   } else if (d.kind === 'tog') {
@@ -480,7 +512,7 @@ function build(v) {
   cellsEl.innerHTML = (v.prst ? `<div class="sg" id="ss-gp">${head('p', 'Sound', false)}<div class="sg-t">${tileHtml(v.prst)}</div></div>` : '')
     + v.groups.map((g, gi) => `<div class="sg" id="ss-g${gi}">${head(gi, ST.word.rack(g.name), g.add)}<div class="sg-t">`
       + g.cards.map(c => tileHtml(c)).join('')
-      + (!g.cards.length ? (g.add ? `<button type="button" class="tl sg-add" data-g="${gi}">+</button>` : `<div class="tl wait">${g.wait ? 'pick a pad' : '—'}</div>`) : '')
+      + (!g.cards.length ? (g.add ? `<button type="button" class="tl sg-add" data-g="${gi}">+</button>` : `<div class="tl wait">${g.wait ? 'per pad' : '—'}</div>`) : '')
       + `</div></div>`).join('');
   /* a long chain gets narrower tiles before it starts to scroll */
   cellsEl.className = 'ss-cells'; if (cellsEl.scrollWidth > cellsEl.clientWidth) cellsEl.className = 'ss-cells tight';
@@ -620,12 +652,13 @@ ST.texts.push(() => {
       if (c.el.title !== (c.hint = c.prst || q.y < 0 ? '' : 'drag ↕ ' + pn(dy) + (dx ? ' · ↔ ' + pn(dx) : ''))) c.el.title = c.hint; }
     c.dials.forEach((d, i) => {
       const vEl = $(ID(c, 'v' + i)); if (vEl) put(vEl, d.sp && d.sp.type === 'enum' ? word.opt(c.rid, d.lbl, d.txt) : d.txt);
-      put($(ID(c, 'l' + i)), word.param(d.lbl, c.rid));
+      put($(ID(c, 'l' + i)), d.lbl === 'auto' ? 'loops by itself' : word.param(d.lbl, c.rid));
       const cell = c.cells && c.cells[i]; if (!cell) return;
       const st = (c.on && i === c.foc ? (v.live ? ' foc live' : ' foc') : '') + (d.dot ? ' prep' : '');
       if (cell.kind === 'dial') put(cell.el, 'ss-d' + st + (d.n == null ? ' word' : ''), 'class');
       else {
-        put(cell.el, 'ss-c ' + cell.kind + st + (cell.kind === 'tog' && Math.round(d.raw) > 0 ? ' yes' : ''), 'class');
+        put(cell.el, 'ss-c ' + (cell.kind === 'pads' ? 'pick pads row' : cell.kind === 'pick' && d.picks.length > 7 ? 'pick row' : cell.kind) + st + (cell.kind === 'tog' && Math.round(d.raw) > 0 ? ' yes' : ''), 'class');
+        if (cell.kind === 'pick' || cell.kind === 'pads') { (d.picks || d.pads).forEach((x, n) => put($(ID(c, 'o' + i) + '_' + n), x[0] === d.now ? 'on' : '', 'class')); if (d.lbl === 'engine') put($(ID(c, 's' + i)), word.engine(d.now)); }
         if (cell.kind === 'seg') { const cur = Math.round(d.raw); optsOf(d.sp).forEach(x => put($(ID(c, 'o' + i) + '_' + x.k), x.k === cur ? 'on' : '', 'class')); }
       }
     });
