@@ -115,7 +115,7 @@ const pg = document.createElement('section');
 pg.id = 'st-page';
 pg.innerHTML = `
 <div id="pg-master" class="pg">
-  <div class="pg-t"><b>Master</b><span>Every channel lands here. Click a slot to open it in the strip above.</span></div>
+  <div class="pg-t"><b>Master</b><span>Every channel lands here. Click an effect to shape it.</span></div>
   <div class="pg-chain" id="pg-chain"></div>
   <div class="pg-two">
     <section class="pg-card"><div class="pg-ct"><b>Performance pads</b><span>the home row on the master · hold for a moment of it</span></div><div class="pg-pads" id="pg-pads"></div></section>
@@ -134,6 +134,7 @@ $('pg-chain').addEventListener('click', e => {
   const c = e.target.closest('.pg-slot'); if (!c) return;
   if (!S.mSel) ST.tap('Digit0', { key: '0' });
   ST.enter(); mouseFocus('msl', +c.dataset.i);
+  page = 'play'; ST.moved();             // the editor is on the desk: go where it opened
 });
 /* the pads: the home row's own keys, held while the mouse is */
 const DJC = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon'];
@@ -206,10 +207,10 @@ ST.texts.push(() => {
       chainSig = sig;
       const used = ms.map((sl, i) => ({ sl, i })).filter(x => x.sl && x.sl.typ);
       $('pg-chain').innerHTML = used.length ? used.map(({ sl, i }, n) => `${n ? '<span class="pg-arrow">→</span>' : ''}<button type="button" class="pg-slot${i === (S.mSlot | 0) ? ' on' : ''}${sl.off ? ' off' : ''}" data-i="${i}">
-          <span class="pg-sk">${(i + 1) % 10}</span><b>${esc(XTYPES[sl.typ] || '?')}</b><span>${sl.rt ? 'send' : 'insert'} · mix ${Math.round((sl.mix ?? 0) * 100)}%</span></button>`).join('') + '<span class="pg-arrow">→</span><span class="pg-out">OUT</span>'
+          <span class="pg-sk">${(i + 1) % 10}</span><b>${esc(ST.word.kind('fx', XTYPES[sl.typ] || '?'))}</b><span>${sl.rt ? 'send' : 'insert'} · mix ${Math.round((sl.mix ?? 0) * 100)}%</span></button>`).join('') + '<span class="pg-arrow">→</span><span class="pg-out">OUT</span>'
         : '<div class="sp-none">the master chain is empty</div>';
     }
-    const pads = (S.dj || []).map((p, i) => [DJKEYS[i], djName(i), !!(djHeld[i] || djLatch[i])]);
+    const pads = (S.dj || []).map((p, i) => [DJKEYS[i], ST.word.kind('fx', djName(i)), !!(djHeld[i] || djLatch[i])]);
     const box = $('pg-pads');
     if (box.childElementCount !== pads.length) box.innerHTML = pads.map(([k], i) => `<button type="button" class="pg-pad" id="pg-pad${i}" data-i="${i}" data-k="${esc(k)}"><span>${esc(k)}</span><b id="pg-pn${i}"></b></button>`).join('');
     pads.forEach(([k, n, on], i) => { put($('pg-pn' + i), n); put($('pg-pad' + i), 'pg-pad' + (on ? ' on' : '') + (n === 'off' ? ' dim' : ''), 'class'); });

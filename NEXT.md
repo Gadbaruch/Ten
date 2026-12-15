@@ -38,6 +38,47 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## THE KEYBOARD TELLS THE TRUTH, AND WORDS (2026-12-15, fourth pass)
+
+Gad: "keep going making it better and better, work on the UX and readability
+and intuitiveness".
+
+- **The drawn keyboard is the legend for whatever is held.** Every key shows
+  what it does NOW under ctrl, a held scope, left shift, option, backslash, a
+  held digit, and on the master. A key that does nothing goes dark.
+  `layerNow()` in ui/keys.js; the header says it in one line.
+- **`tools/probe.sh --long keys ch=N` is the proof, run it after touching a
+  key.** It reads what the board draws, then presses every key under every
+  modifier and compares. First run: 121 false of 853. Now 1 to 4 of about 860
+  on ch 2, 3, 8, 9. What is left is a dial at its end stop (vel 127, level 1,
+  attack 1ms) or a full FX rack, not a wrong label.
+  It found: shift+digit is MUTE and nothing on screen said so; with backslash
+  held the digits pick PRESETS, not channels; a kit has no preset or type dial;
+  eleven letters still PLAY under option.
+- **Words** (`ui/words.js`, display only): verb = Reverb, lp = Low-pass, dest =
+  moves (into, on an osc). The engine's names are unchanged, in the code, the
+  save file and its own messages.
+- **A held scope waits 160ms before the editor opens** (HOLDMS), so a tap does
+  not flash it. COST: legend and editor come 204ms median, 227 worst of 40,
+  after the press. The scope itself answers at once.
+- The engine's messages show above the keyboard on the desk, not in the top bar.
+- Master page: a click on an effect goes to the desk with it open.
+- Numbers: ui 64/0 at 1512, 63/0 at 1280 and 1920 · synth 543/0 · kit 606/0 ·
+  proc 155/0 · master 23/0 · audio the same known four. Playing while the legend
+  flips: 8.3ms median, 9.4 max over 915 frames.
+- TRAPS: a silent tab clamps timers to 1/s, so the keys probe can print "legend
+  late" when it is not. The browse daemon restarted once mid-run, cause not
+  found; the rerun was clean.
+- Simulated, not played by hand: every key hold here.
+- Left: the master pad "grs8" has no plain word. Opening a scope shows the
+  engine's own short-name message before the legend's line.
+
+QA: 1 hold ctrl, racks named · 2 ctrl+E, a/d/s/r light up · 3 tap ctrl+F fast,
+the editor must not flash · 4 hold option, gold keys are tools, the rest play ·
+5 hold left shift, digits say mute · 6 hold backslash, digits are presets ·
+7 hold a digit, letters are clips · 8 Master, click an effect · 9 read a filter
+and a reverb.
+
 ## PLAY / SHAPE (2026-12-15, third pass)
 
 Gad: "go, build play / shape".

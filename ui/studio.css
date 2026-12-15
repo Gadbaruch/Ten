@@ -35,6 +35,8 @@ body.studio #screen{display:none}
 .st-k b{color:var(--ink);font-weight:500}
 #st-flash{flex:1;min-width:0;text-align:center;font-size:13px;color:var(--sig);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:0;transition:opacity .25s}
 #st-flash.on{opacity:1}
+/* on the desk the keyboard's own header says it, in full, where the hands are */
+#st:not(.paged) #st-flash{visibility:hidden}
 #st-rec{display:flex;align-items:center;gap:12px;padding:6px 14px 6px 8px;border-radius:22px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--hair);font-size:12px;color:var(--mute);white-space:nowrap}
 #st-rec.on{background:#1C0C0E;box-shadow:inset 0 0 0 1px #FF5A5055;color:var(--ink2)}
 #st-rec .ring{width:28px;height:28px}        /* drawn on the canvas */
@@ -89,28 +91,43 @@ body.studio #screen{display:none}
 .sg-gf{flex:none;height:30px}
 
 /* ---- step 3: your keyboard (ui/keys.js) ---- */
-#st-keys{--u:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:0;min-width:0}
-.sk-head{display:flex;align-items:baseline;gap:14px;font-size:12px;color:var(--mute)}
+#st-keys{--u:64px;--uw:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:0;min-width:0}
+.sk-head{display:flex;align-items:baseline;justify-content:center;gap:14px;height:18px;max-width:100%;font-size:13px;color:var(--mute)}
+#sk-info{white-space:pre;overflow:hidden;text-overflow:ellipsis;min-width:0}
+#sk-info.lay{color:var(--ink)}
+#sk-info.said{color:var(--sig)}
+#sk-info.lay,#sk-info.said{font-weight:500}
+.sk-head:has(.lay,.said) .st-lbl{display:none}
 .sk-board{display:flex;flex-direction:column;gap:6px}
 .sk-row{display:flex;gap:6px}
-.sk{width:calc(var(--u) * var(--w) + 6px * (var(--w) - 1));height:var(--u);box-sizing:border-box;border-radius:calc(var(--u) * .18);
+.sk{width:calc(var(--uw) * var(--w) + 6px * (var(--w) - 1));height:var(--u);box-sizing:border-box;border-radius:calc(var(--u) * .18);
   padding:calc(var(--u) * .12) calc(var(--u) * .14);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden;
   background:#0B0C10;border:1px solid #14171E;border-bottom-width:3px;color:#2E3440;transition:transform .06s,background .12s,border-color .12s}
-.sk b{font:700 calc(var(--u) * .2) var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sk span{font:500 calc(var(--u) * .15) var(--mono);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.8}
+.sk b{font:700 max(10.5px,calc(var(--u) * .2)) var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sk span{font:500 max(9.5px,calc(var(--u) * .16)) var(--sans);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.9}
 .sk.k-note{background:#0E1A1F;border-color:#1C3540;color:#CFEFF7}
 .sk.k-note b,.sk.k-root b{font-size:calc(var(--u) * .34)}
-.sk.k-note span{color:#4C7480}
+.sk.k-note span{color:#6E9AA7}
 .sk.k-root{background:#11252C;border-color:#2C5A66;color:#E8FAFF}
-.sk.k-root span{color:#5D96A5}
+.sk.k-root span{color:#7FB7C6}
 .sk.k-ch{background:color-mix(in srgb,var(--hue) 13%,#0B0C10);border-color:color-mix(in srgb,var(--hue) 35%,transparent);color:var(--hue)}
 .sk.k-ch.k-sel{background:var(--hue);border-color:var(--hue);color:#07080B}
 .sk.k-rec{background:#2A0F12;border-color:#FF5A5088;color:#FF8A80}
 .sk.k-go{background:#101A17;border-color:#21443B;color:#8CF0D2}
 .sk.k-dice{background:#1A1426;border-color:#A88BFF88;color:#D9C9FF}
-.sk.k-mod{color:#5E6575}
+.sk.k-mod{color:#7A8294}
 .sk.k-arrow{color:#8A90A0;background:#0F1116;border-color:#1E222B}
-.sk.k-plain{color:#3A404D}
+.sk.k-plain{color:#5A6272}
+.sk.k-mix{color:#9AA1B0;background:#0F1116;border-color:#1E222B}
+/* a held layer: what the key does now, in the channel's colour; the rest go dark */
+.sk.k-lay{background:color-mix(in srgb,var(--hue) 15%,#0D0F14);border-color:color-mix(in srgb,var(--hue) 45%,transparent);color:#F2F4F8;padding:calc(var(--u) * .1) calc(var(--u) * .09)}
+.sk.k-lay b{font-weight:600;letter-spacing:-.01em;font-size:max(10.5px,calc(var(--u) * .22));white-space:normal;line-height:1.05;text-overflow:clip}
+.sk.k-lay span{color:color-mix(in srgb,var(--hue) 70%,#8A90A0)}
+.sk.k-lay.k-empty{background:#0D0F14;border-color:#1C2029;color:#6A7080}
+.sk.k-lay.k-now,.sk.k-lay.on{background:var(--hue);border-color:var(--hue);color:#07080B}
+.sk.k-lay.k-now span,.sk.k-lay.on span{color:#07080BB0}
+.sk.k-dark{color:#333945;background:#090A0D;border-color:#101218}
+.sk.k-dark b{font-weight:500}
 /* held under a finger: sinks a little and lights in its own colour */
 .sk.on{transform:translateY(2px);border-bottom-width:1px}
 .sk.k-note.on,.sk.k-root.on{background:#4FD8F0;border-color:#4FD8F0;color:#07080B}
@@ -334,13 +351,15 @@ body.studio #screen{display:none}
   background:color-mix(in srgb,var(--hue) 4%,#0B0D11);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--hue) 34%,#151820)}
 #st-strip:not(.live){background:#0B0D11;box-shadow:inset 0 0 0 1px #171B23}
 .ss-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end}
+/* a list that goes on fades out instead of cutting a name in half */
+#sp-pre-b{-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent);padding-bottom:20px}
 /* the strip's left end: which channel, which preset */
 .ss-pre{flex:none;width:clamp(168px,13vw,220px);display:flex;flex-direction:column;min-height:0;border-right:1px solid color-mix(in srgb,var(--hue) 12%,#151820)}
 .ss-id{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;align-items:center;align-content:center;height:var(--chain);box-sizing:border-box;padding:0 14px}
 .ss-go{grid-column:1/-1;display:flex;gap:4px;margin-top:5px}
 .ss-go button{height:24px;min-width:26px;padding:0 8px;border:0;border-radius:7px;background:#161A20;color:var(--ink2);font:500 12px var(--sans);cursor:pointer;white-space:nowrap}
 .ss-go button:hover{background:#1F252E;color:var(--ink)}
-#ss-fold{margin-left:auto}
+#ss-fold{margin-left:auto}.ss-go .gone{display:none}
 .shape #ss-fold{background:var(--hue);color:#07080B}
 .play #sp-pre,.play #ss-lens{display:none}
 .ss-key{width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center;background:var(--hue);color:#07080B;font:700 11px var(--mono)}
@@ -364,7 +383,7 @@ body.studio #screen{display:none}
 .tl.lens{background:#191E26}
 .tl.on{background:color-mix(in srgb,var(--hue) 16%,#11141A);box-shadow:inset 0 0 0 1.5px var(--hue)}
 .tl.off .tl-h{opacity:.45}
-.tl-p{flex:1;min-height:0;display:block}
+.tl-p{flex:1;min-height:0;display:block;margin-right:32px}
 .tl-h{flex:none;display:flex;align-items:baseline;justify-content:space-between;gap:6px;height:15px}
 .sc-t{min-width:0;font:500 11px var(--sans);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .tl.on .sc-t{color:var(--ink)}
@@ -410,7 +429,11 @@ body.studio #screen{display:none}
 .lz-d .ss-d{grid-template-rows:minmax(0,1fr) auto auto}
 .lz-d .ss-c{flex:1 1 0;min-width:78px;max-width:112px;flex-direction:column;justify-content:flex-end;align-items:center;gap:1px;padding:6px 2px;border-radius:10px}
 .lz-d .ss-c .ss-l{order:2;width:auto;flex:none;font-size:11px}
-.lz-d .ss-stp{flex:1}
+.lz-d .ss-stp{flex:1;width:100%;display:grid;grid-template:minmax(0,1fr) auto/1fr 1fr;gap:1px 4px;justify-items:center;align-items:center}
+.lz-d .ss-stp .ss-v{grid-area:2/1/3/3;font-size:12px;margin-bottom:2px}
+.lz-d .ss-stp button{align-self:end;margin-bottom:9px;width:28px;height:28px;border-radius:8px;font-size:14px;background:#161A20;color:var(--ink2)}
+.lz-d .ss-stp button:first-child{justify-self:end}.lz-d .ss-stp button:last-child{justify-self:start}
+.lz-d .ss-d{padding-top:16px}
 .lz-d .ss-c.foc.live,.ss-d.foc.live{background:color-mix(in srgb,var(--hue) 13%,transparent);box-shadow:none}
 .ss-d.foc{background:#151A22}
 .ss-d.foc .ss-v{font-weight:600}

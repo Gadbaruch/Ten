@@ -34,6 +34,7 @@
    ===================================================================== */
 (function(){
 const ST = window.STUDIO, put = ST.put, HUE = ST.HUE;
+const word = ST.word;
 const host = document.getElementById('st-strip');
 host.className = ''; host.textContent = '';
 host.innerHTML = `<div class="ss-pre"><div class="st-slot" data-p="0"></div>
@@ -103,7 +104,17 @@ function scope() {
     return { H, ch: H.ch, mi, si, key, foc: Math.max(0, paramsFor(mi, rk[si]).findIndex(x => x.key === key)) };
   }, null);
 }
-const held = () => S.layer === 1 && !S.mSel ? scope() : null;
+/* a TAP is not a hold: the editor waits a moment, so a quick ⌃F does not flash
+   it open and shut. Turning something (optUsed) or already being open skips
+   the wait, and so does the next letter of a riding scope. */
+let hSeen = 0, hOpen = false;
+function held() {
+  const h = S.layer === 1 && !S.mSel ? scope() : null;
+  if (!h) { hSeen = 0; hOpen = false; return null; }
+  if (!hSeen) hSeen = performance.now();
+  if (!hOpen && !HOLD.optUsed && !HOLD.optLatched && performance.now() - hSeen < 160) return null;
+  hOpen = true; return h;
+}
 
 /* ---- THE MODEL: every group and card, from the engine, every text tick ---- */
 function model() {
@@ -220,8 +231,8 @@ function ctlHtml(c, d, k) {
   const lab = `<span class="ss-l" id="${id('l')}"></span>`;
   if (K === 'dial') return `<div class="ss-d" id="${id('d')}"><div class="ss-arc"></div><span class="ss-v" id="${id('v')}"></span>${lab}</div>`;
   if (K === 'info') return `<div class="ss-c info" id="${id('d')}"><span class="ss-v" id="${id('v')}"></span></div>`;
-  if (K === 'seg') return `<div class="ss-c seg" id="${id('d')}">${lab}<div class="ss-segs">${optsOf(d.sp).map(x => `<button data-o="${x.k}" id="${id('o')}_${x.k}">${esc(x.o)}</button>`).join('')}</div></div>`;
-  if (K === 'step') return `<div class="ss-c step" id="${id('d')}">${lab}<div class="ss-stp"><button data-b="-1">−</button><span class="ss-v" id="${id('v')}"></span><button data-b="1">+</button></div></div>`;
+  if (K === 'seg') return `<div class="ss-c seg" id="${id('d')}">${lab}<div class="ss-segs">${optsOf(d.sp).map(x => `<button data-o="${x.k}" id="${id('o')}_${x.k}">${esc(word.opt(c.rid, d.lbl, x.o))}</button>`).join('')}</div></div>`;
+  if (K === 'step') return `<div class="ss-c step" id="${id('d')}">${lab}<div class="ss-stp"><button data-b="-1" aria-label="less">−</button><span class="ss-v" id="${id('v')}"></span><button data-b="1" aria-label="more">+</button></div></div>`;
   return `<div class="ss-c ${K}" id="${id('d')}">${lab}<button type="button" class="ss-pill"><span class="ss-v" id="${id('v')}"></span>${K === 'menu' ? '<i>▾</i>' : ''}</button></div>`;
 }
 
@@ -267,7 +278,7 @@ function openMenu(c, i, anchor) {
   closeMenu();
   const d = c.dials[i], b = anchor.getBoundingClientRect(), cur = Math.round(d.raw);
   menuEl = document.createElement('div'); menuEl.className = 'ss-menu'; menuEl.id = 'ss-menu'; menuEl.style.setProperty('--hue', V.hue);
-  menuEl.innerHTML = optsOf(d.sp).map(x => `<button data-o="${x.k}"${x.k === cur ? ' class="on"' : ''}>${esc(x.o)}</button>`).join('');
+  menuEl.innerHTML = optsOf(d.sp).map(x => `<button data-o="${x.k}"${x.k === cur ? ' class="on"' : ''}>${esc(word.opt(c.rid, d.lbl, x.o))}</button>`).join('');
   document.body.appendChild(menuEl);
   const h = menuEl.offsetHeight, up = b.top - h - 6 > 0;
   menuEl.style.left = Math.min(innerWidth - menuEl.offsetWidth - 8, b.left) + 'px';
@@ -458,7 +469,7 @@ function build(v) {
   closeMenu();
   const sl = cellsEl.scrollLeft;
   CARDS = allCards(v); CARDS.forEach(prep);
-  const head = (j, k, name, add) => `<div class="ss-rk" data-j="${j}" id="ss-rk${j}">${k ? '<i>' + k + '</i>' : ''}${esc(name)}${add ? `<button type="button" class="ss-rk-add" data-g="${j}" title="add a ${esc(name.toLowerCase())} slot">+</button>` : ''}</div>`;
+  const head = (j, k, name, add) => `<div class="ss-rk" data-j="${j}" id="ss-rk${j}">${k ? '<i>' + k + '</i>' : ''}${esc(name)}${add ? `<button type="button" class="ss-rk-add" data-g="${j}" title="add a ${esc(name.toLowerCase())} slot" aria-label="add to ${esc(name.toLowerCase())}">+</button>` : ''}</div>`;
   cellsEl.innerHTML = (v.prst ? `<div class="sg" id="ss-gp">${head('p', 1, 'SOUND', false)}<div class="sg-t">${tileHtml(v.prst)}</div></div>` : '')
     + v.groups.map((g, gi) => `<div class="sg" id="ss-g${gi}">${head(gi, g.k, g.name, g.add)}<div class="sg-t">`
       + g.cards.map(c => tileHtml(c)).join('')
@@ -550,7 +561,9 @@ function links(v) {
     if (!box) { box = document.createElement('span'); box.className = 'ss-by'; cell.el.appendChild(box);
       box.addEventListener('pointerdown', e => e.stopPropagation());
       box.addEventListener('click', e => { const b = e.target.closest('[data-m]'); if (!b) return; e.stopPropagation(); const c = CARDS.find(x => x.key === b.dataset.m); if (c) goCard(c); }); }
-    box.innerHTML = ms.slice(0, 4).map(m => `<button type="button" data-m="${m.key}" title="${esc(m.title)} — go to it">${esc(String(m.title).split('→')[0])}</button>`).join('') + (ms.length > 4 ? `<i>+${ms.length - 4}</i>` : '');
+    /* two key mods on one dial are one name with a count, not the name twice */
+    const bySrc = new Map(); for (const m of ms) { const n = word.title('mod', m.title).split(' →')[0]; if (!bySrc.has(n)) bySrc.set(n, []); bySrc.get(n).push(m); }
+    box.innerHTML = [...bySrc].slice(0, 3).map(([n, a]) => `<button type="button" data-m="${a[0].key}" title="${esc(word.title('mod', a[0].title, true))} — go to it">${esc(n)}${a.length > 1 ? '×' + a.length : ''}</button>`).join('') + (bySrc.size > 3 ? `<i>+${bySrc.size - 3}</i>` : '');
   });
   return out;
 }
@@ -577,10 +590,11 @@ ST.texts.push(() => {
   host.style.setProperty('--hue', v.hue);
   put($('ss-title'), v.title);
   put($('ss-sub'), v.sub);
+  put($('ss-pv'), v.master ? 'gone' : '', 'class'); put($('ss-nx'), v.master ? 'gone' : '', 'class');
   const shape = shaping(v);
   if (put(bodyEl, shape ? 'shape' : 'play', 'class') && !shape) closeMenu();
   put($('ss-fold'), v.held && shape ? 'Keep open' : shape ? 'Done esc' : 'Shape ↵');
-  put($('ss-lz-t'), L ? L.title || '' : '');
+  put($('ss-lz-t'), L ? (L.prst ? L.title : word.title(L.rid, L.title, true)) || '' : '');
   put(host, shape ? 'live' : '', 'class');
   if (v.prst) put($('ss-rkp'), 'ss-rk' + (v.prst.on ? ' on' : ''), 'class');
   v.groups.forEach((g, gi) => { /* past a slot's last param the arrows stop on the engine's '+' (↑ opens
@@ -589,15 +603,17 @@ ST.texts.push(() => {
     put($('ss-rk' + gi), 'ss-rk' + (g.on ? ' on' : '') + (plus ? ' plus' : ''), 'class'); });
   const tied = v.master || !shape ? new Set() : links(v);
   for (const c of CARDS) {
-    put($(ID(c, 'c')), 'tl' + (c.on ? ' on' : '') + (c.off ? ' off' : '') + (c === L && shape ? ' lens' : '') + (tied.has(c.key) ? ' tied' : ''), 'class');
+    put($(ID(c, 'c')), 'tl' + (c.on ? ' on' : '') + (c.off ? ' off' : '') + (c === L && shape ? ' lens' : '') + (tied.has(c.key) ? ' tied' : '') + (XY === c.key ? ' pad' : ''), 'class');
     { /* at rest: its name and its one number. Under a drag: both params, by name */
       const q = xyOf(c), m = c.dials[mainOf(c)], dx = c.dials[q.x], dy = c.dials[q.y], pad = XY === c.key;
-      put($(ID(c, 'mv')), pad ? (dy ? dy.lbl + ' ' + dy.txt : '') : m ? m.txt : '');
-      put($(ID(c, 't')), pad ? (dx ? dx.lbl + ' ' + dx.txt : c.title) : c.title || '');
-      if (c.el.title !== (c.hint = c.prst || q.y < 0 ? '' : 'drag ↕ ' + dy.lbl + (dx ? ' · ↔ ' + dx.lbl : ''))) c.el.title = c.hint; }
+      const pn = d => word.param(d.lbl, c.rid);
+      put($(ID(c, 'mv')), pad ? (dy ? pn(dy) + ' ' + dy.txt : '') : c.prst ? v.sub.split(' · ')[1] || '' : m ? m.txt : '');
+      const nm = c.prst ? c.title : word.title(c.rid, c.title);
+      put($(ID(c, 't')), pad ? (dx ? pn(dx) + ' ' + dx.txt : nm) : nm || '');
+      if (c.el.title !== (c.hint = c.prst || q.y < 0 ? '' : 'drag ↕ ' + pn(dy) + (dx ? ' · ↔ ' + pn(dx) : ''))) c.el.title = c.hint; }
     c.dials.forEach((d, i) => {
-      const vEl = $(ID(c, 'v' + i)); if (vEl) put(vEl, d.txt);
-      put($(ID(c, 'l' + i)), d.lbl);
+      const vEl = $(ID(c, 'v' + i)); if (vEl) put(vEl, d.sp && d.sp.type === 'enum' ? word.opt(c.rid, d.lbl, d.txt) : d.txt);
+      put($(ID(c, 'l' + i)), word.param(d.lbl, c.rid));
       const cell = c.cells && c.cells[i]; if (!cell) return;
       const st = (c.on && i === c.foc ? (v.live ? ' foc live' : ' foc') : '') + (d.dot ? ' prep' : '');
       if (cell.kind === 'dial') put(cell.el, 'ss-d' + st + (d.n == null ? ' word' : ''), 'class');
@@ -724,7 +740,9 @@ function drawEditor(g, B, c, mini) {
   } else if (EK === 'osc') {
     if (c.on && !mini) Dw.trace(g, B, an, '#8A90A066', 3);
     Dw.wave(g, B, WAVES[sl.wav | 0], sl.amt, hue, 2);
-    H('o', B.x + B.w * 0.125, B.y + B.h / 2 - B.h / 2 * 0.9 * Math.max(0.06, Math.min(1, sl.amt)), null, 'level', 0, 3);
+    /* the handle sits on the wave's own first peak, whatever its shape */
+    let pk = 0, at = 8; for (let i = 0; i <= 32; i++) { const v = Dw.waveAt(WAVES[sl.wav | 0], i / 64 * 2); if (v == null) break; if (v > pk + 0.001) { pk = v; at = i; } }
+    H('o', B.x + B.w * at / 64, B.y + B.h / 2 - B.h / 2 * 0.9 * (pk || 1) * Math.max(0.06, Math.min(1, sl.amt)), null, 'level', 0, 3);
   }
   if (!mini) for (const h of H0) dot(h);
   g.restore();

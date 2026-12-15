@@ -5583,6 +5583,7 @@ const HELP = {
     { k: 'dialstep', args: 'ch=4 — what ONE press moves, per modifier and per key depth, against the mac (board off) reference' },
     { k: 'arepinertia', args: 'ch=4 depth=1 shift=1 — how many repeat ticks land AFTER the key is released, and that a bounce still resumes' },
     { k: 'ratstep',  args: '— the hall dial is OFF the ratio: same 0.125 step at every key depth, with op level as the control that must still scale' },
+    { k: 'keys',     args: 'ch=N only=LAYER — is the drawn keyboard telling the truth: every key under every modifier' },
     { k: 'dyn',      args: 'cat=kik n=4 ch=4 — the dynamics layer: same roll at vel 1.0 vs 0.3' },
     { k: 'smploud',  args: 'ch=4 ms=200 names=a,b,c — perceptual loudness of samples vs a synth op, and the median deficit' },
     { k: 'smprate',  args: 'ch=4 notes=36,48,60,72 — which note plays a sample at its own speed' },
@@ -7494,7 +7495,7 @@ async function probeUi() {
           { const ctl = d => (d ? ST.keyDown : ST.keyUp)('ControlLeft', { key: 'Control', ctrlKey: d }), K = (c, d) => (d ? ST.keyDown : ST.keyUp)(c, { ctrlKey: true });
             const s4 = stash(CH), cur0 = [S.curMod, S.curSlot, S.editSnd].join('/'), on = () => ST.stripCards().find(c => c.on), lens = () => (($('ss-lens').querySelector('.sc-pic,.ss-d') || {}).id || '').split('-')[1];
             for (const [c, rid] of [['KeyF', 'flt'], ['KeyE', 'mod'], ['KeyL', 'mod'], ['KeyD', 'fx'], ['KeyO', 'osc'], ['KeyA', 'ply']]) {
-              ctl(true); K(c, true); sync(); const o = on(), a = at();
+              ctl(true); K(c, true); await sleep(200); sync(); const o = on(), a = at();
               const good = is('shape', 1) && o && o.rid === rid && lens() === o.key && $('ss-lens').offsetHeight > 60;
               const f0 = o && o.foc, t0 = o && o.dials[f0] && o.dials[f0].txt; ST.tap('ArrowUp', { ctrlKey: true }); sync(); const o2 = on(), turned = o2 && o2.dials[f0] && o2.dials[f0].txt !== t0;
               ST.tap('ArrowDown', { ctrlKey: true }); sync();
@@ -7502,18 +7503,19 @@ async function probeUi() {
               row('held ⌃' + c.slice(3) + ' opens the editor on its ' + rid + ', letting go folds', good && is('play', 1), a + ' on ' + (o && o.key) + ' lens ' + lens() + ' then ' + at());
               row('held ⌃' + c.slice(3) + ': the lit param is the one ↑ turns', turned, 'param ' + (o && o.dials[f0] && o.dials[f0].lbl) + ' ' + t0);
               if (c === 'KeyA') { unstash(CH, s4); sync(); } }
-            ctl(true); K('KeyF', true); K('KeyF', false); sync(); const ride = at(); K('KeyE', true); sync(); const sw = on() && on().rid; K('KeyE', false); ctl(false); sync();
+            ctl(true); K('KeyF', true); K('KeyF', false); sync(); const tap = at(); await sleep(200); sync(); const ride = at(); K('KeyE', true); sync(); const sw = on() && on().rid; K('KeyE', false); ctl(false); sync();
+            row('a quick tap does not flash the editor', /play/.test(tap), tap);
             row('a riding scope keeps it open, the next letter moves it, ⌃ up folds', /shape/.test(ride) && sw === 'mod' && is('play', 1), ride + ' then ' + sw + ' then ' + at());
             /* the mouse under a held scope turns the dial it is on, not the scope's */
-            ctl(true); K('KeyF', true); sync(); { const o = on(), i = o.dials.findIndex(d => d.lbl === 'reso'), a = o.dials.map(d => d.txt); wheel($('ss-' + o.key + '-d' + i), -60); sync();
+            ctl(true); K('KeyF', true); await sleep(200); sync(); { const o = on(), i = o.dials.findIndex(d => d.lbl === 'reso'), a = o.dials.map(d => d.txt); wheel($('ss-' + o.key + '-d' + i), -60); sync();
               const b = on().dials, mv = b.filter((d, k) => d.txt !== a[k]).map(d => d.lbl); row('held ⌃F: the wheel on reso turns reso only', mv.join() === 'reso' && is('shape', 1), 'moved ' + mv.join() + ' ' + at());
               const oc = ST.stripCards().find(c => c.rid === 'osc'); if (oc) { const p0 = JSON.stringify(presetData(S.presets[CH])); drag(oc.key, 40, -40); row('held ⌃F: a drag on another tile turns nothing', JSON.stringify(presetData(S.presets[CH])) === p0 && is('shape', 1), at()); } }
             K('KeyF', false); ctl(false); sync();
             row('a held scope moves no cursor', [S.curMod, S.curSlot, S.editSnd].join('/') === cur0, cur0 + ' → ' + [S.curMod, S.curSlot, S.editSnd].join('/'));
-            ctl(true); K('KeyF', true); sync(); click($('ss-fold')); sync(); K('KeyF', false); ctl(false); sync(); row('Keep open keeps it', is('shape', 2) && MODULES[S.curMod].id === 'flt', at()); desk();
+            ctl(true); K('KeyF', true); await sleep(200); sync(); click($('ss-fold')); sync(); K('KeyF', false); ctl(false); sync(); row('Keep open keeps it', is('shape', 2) && MODULES[S.curMod].id === 'flt', at()); desk();
             unstash(CH, s4); sync();
             /* a kit with no pad picked has nothing for ⌃F to edit: the pads open */
-            const kt = CHANS().find(i => isKit(S.presets[i])); if (kt) { const pf = S.prepFocus; mouseFocus('ch', kt); S.prepFocus = null; sync(); ctl(true); K('KeyF', true); sync();
+            const kt = CHANS().find(i => isKit(S.presets[i])); if (kt) { const pf = S.prepFocus; mouseFocus('ch', kt); S.prepFocus = null; sync(); ctl(true); K('KeyF', true); await sleep(200); sync();
               row('held ⌃F on a kit with no pad shows the pads', is('shape', 1) && !!document.querySelector('#ss-lens .ss-pads'), at());
               const pad = () => { click(document.querySelector('#ss-lens [data-pad="4"]')); sync(); }; pad(); K('KeyF', false); ctl(false); sync(); pad();
               row('…clicked, they stay open, and the next click picks', is('shape', 2) && S.prepFocus != null && pcOf(S.prepFocus) === 4, 'prepFocus ' + S.prepFocus + ' ' + at()); desk(); S.prepFocus = pf; mouseFocus('ch', CH); sync(); } }
@@ -7573,7 +7575,41 @@ async function probeUi() {
 }
 function hasClipP(pi, k) { return (S.clipAt && (S.clipAt[pi] ?? 0) === k) || !!(S.clips && S.clips[pi] && S.clips[pi][k]); }
 
-const PROBES = { ui: probeUi, strip: probeStrip, level: probeLevel, spectrum: probeSpectrum, cursor: probeCursor,
+/* keys — IS THE DRAWN KEYBOARD TELLING THE TRUTH? Holds each modifier and scope,
+   reads what the board DRAWS, then presses every key under it for real. A
+   labelled key that changes nothing is a lie; so is a dark key that does
+   something. `harm` = answers with a flash only ("env has no [ ]"), not a lie. */
+async function probeKeys() {
+  const ST = window.STUDIO; if (!ST || !ST.keyLayer) return { cols: [], rows: [], err: 'no studio (load ?ui=studio)' };
+  const rows = [], late = []; let okN = 0, n = 0; const st0 = stash(CH), cfg0 = JSON.stringify(CFG);
+  const codes = [...document.querySelectorAll('.sk')].map(k => k.dataset.code).filter(c => !/^(Shift|Control|Alt|Meta|Space|Caps)/.test(c));
+  const NOFILE = { KeyI: 1, KeyJ: 1, KeyE: 1, KeyV: 1, KeyC: 1 };               // file dialogs and the clipboard, under tools
+  const real = c => c === 'ArrowUD' ? 'ArrowUp' : c;
+  const state = () => JSON.stringify([S.curPreset, S.editSnd, S.layer, S.curMod, S.curSlot, S.oct, S.mSel, [...CHSEL], CFG, S.metro, taps.length, T.bpm, S.patterns[S.editPat].lanes, S.patterns[S.editPat].state, S.mLvl, presetData(S.presets[S.mSel ? CH : S.curPreset]), S.presets[CH].mix, S.presets[CH].vof, S.presets[CH].tr, S.presets[CH].trs, S.clipAt, S.sceneAt, !!PICK, [...kbHeld], UNDO.redo.length, Object.keys(djHeld), Object.keys(gmHeld), [...noteLatch.keys()], curHolder().state, HOLD.opt, HOLD.q, HOLD.v, HOLD.n, HOLD.m, HOLD.i, HOLD.r, HOLD.sc, HOLD.ms, HOLD.tab, HOLD.dig]);
+  const rest = () => { PICK = null; if (S.mSel) mouseFocus('ch', CH); CHSEL.clear(); unstash(CH, st0); HOLD.sc = false; HOLD.t = false; Object.assign(CFG, JSON.parse(cfg0)); const h = curHolder(); if (h.state !== 'on') h.state = 'on'; S.layer = 1; mouseFocus('ch', CH); };
+  const K = (c, d, o) => (d ? ST.keyDown : ST.keyUp)(c, o);
+  const mod = (c, key, flag) => ({ on: () => K(c, 1, { key, [flag]: true }), off: () => K(c, 0, { key }), o: { [flag]: true } });
+  const ctl = mod('ControlLeft', 'Control', 'ctrlKey'), L = { racks: ctl, shift: mod('ShiftLeft', 'Shift', 'shiftKey'), tools: mod('AltLeft', 'Alt', 'altKey') };
+  for (const c of ['KeyE', 'KeyF', 'KeyL', 'KeyD', 'KeyO', 'KeyK', 'KeyA', 'KeyU', 'KeyV', 'KeyN']) L['⌃' + c.slice(3)] = { on: () => { ctl.on(); K(c, 1, ctl.o); }, off: () => { K(c, 0, ctl.o); ctl.off(); }, o: ctl.o, own: c };
+  L['ride E'] = { on: () => { ctl.on(); K('KeyE', 1, ctl.o); K('KeyE', 0, ctl.o); }, off: ctl.off, o: ctl.o };
+  L['digit'] = { on: () => K('Digit' + CH, 1, {}), off: () => K('Digit' + CH, 0, {}), o: {}, own: 'Digit' + CH };
+  L['sound'] = { on: () => K('Backslash', 1, {}), off: () => K('Backslash', 0, {}), o: {}, own: 'Backslash' };
+  L['master'] = { on: () => { if (!S.mSel) ST.tap('Digit0', { key: '0' }); }, off: () => {}, o: {}, own: 'Digit0' };
+  L['bare'] = { on: () => {}, off: () => {}, o: {}, own: 'Digit' + CH };
+  try { for (const name in L) {
+    if (P.only && P.only !== name) continue;
+    const l = L[name]; rest(); l.on(); const t0 = performance.now(); await sleep(260); while (ST.keyLayer() && !document.querySelector('.sk.k-lay') && performance.now() - t0 < 2000) await sleep(20); const w = Math.round(performance.now() - t0); if (w > 320) late.push(name + ' ' + w + 'ms'); const cls = {}, txt = {}; for (const c of codes) { const e = document.getElementById('sk-' + c); cls[c] = e.className; txt[c] = e.textContent; } l.off();
+    for (const c of codes) {
+      if (c === l.own || (name === 'tools' && NOFILE[c])) continue;
+      if (/k-(now|sel)\b/.test(cls[c])) continue;      /* where you already are */
+      const said = /k-(lay|mix|go|rec|dice|arrow|ch|note|root|pad)\b/.test(cls[c]), dark = /k-dark/.test(cls[c]); if (!said && !dark) continue;
+      rest(); if (c === 'Period' && /oct/.test(txt[c])) S.oct = 0; l.on(); const a = state(); K(real(c), 1, l.o); const b = state(); K(real(c), 0, l.o); const d = state(); l.off(); n++;
+      const did = a !== b || a !== d; if (said === did) okN++; else { const x = JSON.parse(a), y = JSON.parse(a !== b ? b : d); rows.push({ hold: name, key: c, drawn: said ? txt[c] : 'dark', res: said ? 'DOES NOTHING' : 'DOES SOMETHING', what: x.map((v, i) => JSON.stringify(v) === JSON.stringify(y[i]) ? '' : '#' + i + (a !== b ? ' down ' : ' up ') + JSON.stringify(y[i] ?? null).slice(0, 40)).filter(Boolean).join(' ') + (said ? ' ' + (flashMsg || '') : '') }); }
+      if (n % 60 === 0) await sleep(0);
+    } } } finally { rest(); Object.assign(CFG, JSON.parse(cfg0)); saveCfg(); }
+  return { cols: ['hold', 'key', 'drawn', 'res', 'what'], rows, notes: ['pressed ' + n + ' · true ' + okN + ' · false ' + rows.length + (late.length ? ' · legend late: ' + late.join(', ') : '')] };
+}
+const PROBES = { keys: probeKeys, ui: probeUi, strip: probeStrip, level: probeLevel, spectrum: probeSpectrum, cursor: probeCursor,
                    preset: probePreset, key: probeKey, keypath: probeKeyPath,
                    roundtrip: probeRoundTrip,
                    sweep: probeSweep,
