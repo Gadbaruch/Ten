@@ -31,6 +31,8 @@ host.addEventListener('click', e => {
   if (footDragged && e.target.closest('.sg-gf')) { footDragged = false; return; }
   const c = e.target.closest('.sg-gc'); if (!c) return;
   const code = 'Digit' + c.dataset.ch;
+  /* ⇧ click picks channels out, as right ⇧ and the digit do */
+  if (e.shiftKey && +c.dataset.ch) { ST.chord(['ShiftRight', code]); return; }
   document.dispatchEvent(new KeyboardEvent('keydown', { code, key: c.dataset.ch, bubbles: true }));
   document.dispatchEvent(new KeyboardEvent('keyup', { code, key: c.dataset.ch, bubbles: true }));
 });

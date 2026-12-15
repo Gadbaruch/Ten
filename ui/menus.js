@@ -48,8 +48,12 @@ pm.innerHTML = `<div class="pm-h">Sets <span>kept in this browser. Click one to 
     <button type="button" data-a="new">New set</button>
   </div>
   <div class="pm-row">
-    <button type="button" data-a="export">Export file <span class="st-cap">⌘E</span></button>
-    <button type="button" data-a="import">Import file <span class="st-cap">⌘I</span></button>
+    <button type="button" data-a="export">Export… <span class="st-cap">⌘E</span></button>
+    <button type="button" data-a="import">Import… <span class="st-cap">⌘I</span></button>
+  </div>
+  <div class="pm-row">
+    <button type="button" data-a="link">Keep in a file <span class="st-cap">⌘⇧E</span></button>
+    <button type="button" data-a="bak">Go back… <span class="st-cap">⌘L B</span></button>
   </div>
   <div class="pm-row">
     <button type="button" data-a="undo">Undo <span class="st-cap">⌘Z</span></button>
@@ -87,7 +91,10 @@ pm.addEventListener('click', e => {
     if (!askedTwice('new', 0)) { flash('a new set empties the desk — click again (undo brings it back)'); ST.moved(); return; }
     newSet();
   }
-  if (a === 'export') exportSet();
+  /* the engine's own choosers, drawn by ui/find.js */
+  if (a === 'export') { pmOpen = false; ST.chord(['MetaLeft', 'KeyE']); }
+  if (a === 'bak') { pmOpen = false; ST.chord(['MetaLeft', 'KeyL']); ST.tap('KeyB'); }
+  if (a === 'link') linkFile();
   if (a === 'import') importSet();
   if (a === 'undo') doUndo();
   if (a === 'redo') doRedo();

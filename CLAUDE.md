@@ -56,6 +56,20 @@ not the last one pushed. Live is for confirming a ship.
 Commit messages say WHY and what the evidence was — the numbers before and
 after, not a list of files touched.
 
+## Every feature has a line in ui/features.js
+
+Gad, 2026-12-15: "make sure everything is accounted for and findable in the UI,
+and create some system". **No key or control lands without its line there.** Find
+(⌘F or F1) shows that list; two checks keep it true, run both before a commit:
+
+- `node tools/features.js` fails if a key branch in `onKeyDown` belongs to no
+  feature, and writes `FEATURES.md` (what, keys, mouse).
+- `tools/probe.sh features at=desk` (then `at=browse,page,set,menu`, then
+  `at=edit`) holds every gesture and asks if the key is named on the drawn
+  keyboard and the control is on screen.
+
+An engine state that takes over the keys (`PICK`) MUST be drawn by the studio.
+
 ## Invariants
 
 - **No backticks inside the worklet code strings.** They live in a template

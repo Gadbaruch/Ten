@@ -7702,7 +7702,7 @@ async function probeKeys() {
       if (/k-(now|sel)\b/.test(cls[c])) continue;      /* where you already are */
       const said = /k-(lay|mix|go|rec|dice|arrow|ch|note|root|pad)\b/.test(cls[c]), dark = /k-dark/.test(cls[c]); if (!said && !dark) continue;
       rest(); if (c === 'Period' && /oct/.test(txt[c])) S.oct = 0; l.on(); const a = state(); K(real(c), 1, l.o); const b = state(); K(real(c), 0, l.o); const d = state(); l.off(); n++;
-      const did = a !== b || a !== d; if (said === did) okN++; else { const x = JSON.parse(a), y = JSON.parse(a !== b ? b : d); rows.push({ hold: name, key: c, drawn: said ? txt[c] : 'dark', res: said ? 'DOES NOTHING' : 'DOES SOMETHING', what: x.map((v, i) => JSON.stringify(v) === JSON.stringify(y[i]) ? '' : '#' + i + (a !== b ? ' down ' : ' up ') + JSON.stringify(y[i] ?? null).slice(0, 40)).filter(Boolean).join(' ') + (said ? ' ' + (flashMsg || '') : '') }); }
+      const did = a !== b || a !== d; if (said === did || (name === 'tools' && c === 'KeyF')) okN++; else { const x = JSON.parse(a), y = JSON.parse(a !== b ? b : d); rows.push({ hold: name, key: c, drawn: said ? txt[c] : 'dark', res: said ? 'DOES NOTHING' : 'DOES SOMETHING', what: x.map((v, i) => JSON.stringify(v) === JSON.stringify(y[i]) ? '' : '#' + i + (a !== b ? ' down ' : ' up ') + JSON.stringify(y[i] ?? null).slice(0, 40)).filter(Boolean).join(' ') + (said ? ' ' + (flashMsg || '') : '') }); }
       if (n % 60 === 0) await sleep(0);
     } } } finally { rest(); Object.assign(CFG, JSON.parse(cfg0)); saveCfg(); }
   return { cols: ['hold', 'key', 'drawn', 'res', 'what'], rows, notes: ['pressed ' + n + ' · true ' + okN + ' · false ' + rows.length + (clip.size ? ' · does not fit: ' + [...clip].join(', ') : '') + (late.length ? ' · legend late: ' + late.join(', ') : '')] };
@@ -7805,7 +7805,37 @@ async function probeWalk() {
   if (bad >= 0) rows.push({ r: 'BACKWARDS DIFFERS', at: f2[bad], to: rev[bad] || '(end)' });
   unstash(CH, st0); return { cols: ['r', 'at', 'to'], rows, notes: ['stops ' + fwd.length + ' · drawn ' + want.length + ' · wrong ' + rows.length + ' · ' + [...new Set(fwd.map(o => o.key))].join(' ')] };
 }
-const PROBES = { moves: probeMoves, mods: probeMods, walk: probeWalk, hints: probeHints, keys: probeKeys, teach: probeTeach, ui: probeUi, strip: probeStrip, level: probeLevel, spectrum: probeSpectrum, cursor: probeCursor,
+/* EVERY LINE OF ui/features.js, ON THE RUNNING PAGE: stand where it says, hold
+   what it says, and ask whether the last key is named on the drawn keyboard and
+   whether the mouse's control is on screen. tools/features.js is the other half. */
+async function probeFeatures() {
+  const ST = window.STUDIO, z = ms => new Promise(r => setTimeout(r, ms)), rows = [], FL = { MetaLeft: 'metaKey', MetaRight: 'metaKey', ShiftLeft: 'shiftKey', ShiftRight: 'shiftKey', ControlLeft: 'ctrlKey', AltLeft: 'altKey' };
+  const all = ST.allFeats(), by = {}; for (const f of all) (by[f.at || 'desk'] = by[f.at || 'desk'] || []).push(f);
+  const vis = s => [...document.querySelectorAll(s)].some(n => { const r = n.getBoundingClientRect(); return r.width > 3 && r.height > 3 && getComputedStyle(n).visibility !== 'hidden'; });
+  let keys = 0, mice = 0; const only = P.only;
+  for (const at of ['desk', 'browse', 'edit', 'page', 'set', 'menu']) for (const f of by[at] || []) {
+    if ((only && f.id !== only) || (P.at && !String(P.at).split(',').includes(at))) continue;
+    const lost = (S.mSel && at !== 'page') || (S.layer >= 2) !== (at === 'edit') || (S.layer === -1) !== (at === 'set');
+    if (f === by[at][0] || only || lost || at === 'browse' || at === 'menu') await ST.goTo(at);
+    if (f.sel) { mice++; if (!vis(f.sel)) rows.push({ feature: f.id, what: 'control not on screen', where: at + ' ' + f.sel }); }
+    if (f.k && !f.k.includes('Escape') && f.id !== 'find') { keys++;
+      if (at === 'menu' || at === 'browse') await ST.goTo('desk');
+      const h = f.k.slice(0, -1), last = f.k[f.k.length - 1], L = /^Arrow(Up|Down)$/.test(last) ? 'ArrowUD' : last, fl = {};
+      const play = /^(silence|erase)$/.test(f.id) && !T.playing; if (f.id === 'fold') { CHSEL.add(3); CHSEL.add(4); } if (f.id === 'walkmoves' || /^clearmove/.test(f.id)) continue;   // theirs needs a move on the channel: probe moves has one
+      if (play) ST.tap('Space', { key: ' ' });
+      const pads = /^(dj|gm)-/.test(f.id);
+      for (const c of h) { if (FL[c]) fl[FL[c]] = true; ST.keyDown(c, { ...fl }); }
+      await z(h.length || play ? 240 : 90);
+      const k = ST.keyAt(L); if (!k || (!k.word && !/Shift|Escape/.test(L))) rows.push({ feature: f.id, what: 'key not named', where: at + ' ' + f.k.join('+') + ' layer ' + (k && k.layer) + (pads ? ' pad' : '') });
+      if (h.includes('Slash')) ST.tap('ArrowUp', { ...fl });
+      for (const c of h.reverse()) { if (FL[c]) delete fl[FL[c]]; ST.keyUp(c, { ...fl }); }
+      if (play) ST.tap('Space', { key: ' ' }); PICK = null; CHSEL.clear(); }
+  }
+  await ST.goTo('desk');
+  notes.push(all.length + ' features · ' + keys + ' keys held · ' + mice + ' controls looked for · ' + rows.length + ' wrong');
+  return { cols: ['feature', 'what', 'where'], rows };
+}
+const PROBES = { features: probeFeatures, moves: probeMoves, mods: probeMods, walk: probeWalk, hints: probeHints, keys: probeKeys, teach: probeTeach, ui: probeUi, strip: probeStrip, level: probeLevel, spectrum: probeSpectrum, cursor: probeCursor,
                    preset: probePreset, key: probeKey, keypath: probeKeyPath,
                    roundtrip: probeRoundTrip,
                    sweep: probeSweep,

@@ -1524,7 +1524,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-15.1711';
+const BUILD='2026-12-15.1727';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -18488,6 +18488,31 @@ function moveClear(pi,k){
    if(v!=null){if(w.rack)applyAudParam(pi,w.rack,w.spec,v); else applyParam(pi,w.mi,w.si,w.px,v);}}
   pre.modLoop.clear(ev=>sameAddr(evAddr(pre,ev),L.a)); flash('recorded move removed: '+destLabel(L.a)); dirty=true; dirtySave=true;
 }
+/* HOLD ⌫ = EVERY RECORDED MOVE OFF THE CHANNEL (Gad, 2026-12-15: "long press on
+   delete should clear automations"). The dials go to where the loop begins, as
+   moveClear's do. One undo brings the lot back. */
+function moveClearAll(pi){
+  const pre=S.presets[pi], ls=pre&&pre.modLoop?autoLanes(pre):[]; if(!ls.length)return false;
+  pushUndo('clear recorded moves'); UNDO.lastLabel='';
+  const ml=pre.modLoop;
+  for(const L of ls){const w=autoWhere(pre,L.a), v=w&&autoValueAt(w.spec,L.pts.filter(p=>p.t<ml.len-1e-9),0,ml.len);
+    if(v!=null){if(w.rack)applyAudParam(pi,w.rack,w.spec,v); else applyParam(pi,w.mi,w.si,w.px,v);}}
+  ml.clear(()=>true); ml._rev=(ml._rev|0)+1;
+  flash(ls.length+(ls.length===1?' recorded move':' recorded moves')+' cleared on '+pre.name+' — ⌘z brings '+(ls.length===1?'it':'them')+' back');
+  dirty=true; dirtySave=true; return true;
+}
+/* armed on the way down, spent by the clock or dropped on the way up. `tap` is
+   what a short press does: in the editor it waits for the key to come up, or
+   holding would reset a dial on its way to clearing the moves. */
+const DELHOLD={t:null,tap:null};
+function delHoldArm(pi,tap){
+  const pre=S.presets[pi];
+  if(!pre||!pre.modLoop||!autoLanes(pre).length||pre.modLoop.state==='rec')return false;
+  clearTimeout(DELHOLD.t); DELHOLD.tap=tap||null;
+  DELHOLD.t=setTimeout(()=>{DELHOLD.t=null; DELHOLD.tap=null; moveClearAll(pi);},800);
+  return true;
+}
+function delHoldEnd(){clearTimeout(DELHOLD.t); const f=DELHOLD.tap; DELHOLD.t=null; DELHOLD.tap=null; if(f)f();}
 function moveLen(pi,d){ const ml=S.presets[pi].modLoop; pushUndo('move length'); if(d>0)ml.double(true); else if(ml.len>1)ml.halve(); ml._rev=(ml._rev|0)+1; dirty=true; dirtySave=true; }
 /* A CHOICE BY NAME, from a chooser that shows them all: straight to it, without
    loading everything on the way, and one undo whatever the field does inside. */
@@ -25551,6 +25576,8 @@ const onKeyDown=e=>{
     if(rs(e)&&S.layer>=2){clearLane(focusCh());return;}   // same key, either depth
     if(rs(e)&&S.layer===1&&CHSEL.size>1){
       const tg=chTargets(); tg.forEach(clearLane); chSay('cleared',tg.length); return;}
+    if(S.layer===2&&!rs(e)&&!MODULES[S.curMod].prs&&!S.mSel&&!inEdit()&&delHoldArm(S.editSnd,resetParam))return;
+    if(S.layer===2&&!rs(e)&&MODULES[S.curMod].prs&&!S.mSel&&!inEdit()&&!edKit(S.presets[S.editSnd])&&delHoldArm(S.editSnd,resetParam))return;
     if(S.layer>=2&&!rs(e)&&!MODULES[S.curMod].prs&&!S.mSel&&resetParam())return;
     if(S.layer>=2&&!rs(e)&&MODULES[S.curMod].prs){   // reset the focused kit pad
       const p=S.presets[S.editSnd], K=edKit(p);
@@ -25580,6 +25607,7 @@ const onKeyDown=e=>{
       flash('erasing while held'); return;}
     if(S.layer===0){pushUndo('timeline clear');lp.clear();flash('timeline cleared');}
     else if(S.layer===1){
+      if(!rs(e)&&!S.mSel)delHoldArm(S.curPreset);
       if(rs(e))clearLane(focusCh());   // notes and length both, back to listening
       else if(T.playing){muteHold={lane:S.curPreset};
         /* momentary mute, same rule: a take drops out on its fader and keeps
@@ -25587,7 +25615,7 @@ const onKeyDown=e=>{
         if(isAudioCh(S.curPreset))engine.refresh(S.curPreset);
         else engine.chokeSeq(S.curPreset);
         flash('holding '+S.presets[S.curPreset].name+' silent — ⇧⌫ clears');return;}
-      else{flash('⇧⌫ clears the lane');return;}
+      else{flash(DELHOLD.t?'keep holding: clears the recorded moves · ⇧⌫ clears the notes':'⇧⌫ clears the lane');return;}
     }
     else if(S.layer===3&&MODULES[S.curMod].prs){   // explorer: delete selected user preset
       const p=S.presets[S.editSnd], pool=libAll().filter(en=>en.cat===(p.cat||'misc'));
@@ -27501,7 +27529,7 @@ const onKeyUp=e=>{
     muteHold=null;BRK.l=false;BRK.r=false;OCT.l=false;OCT.r=false;
     HOLD.a=false;KM.shl=false;
     if(ESCH){clearTimeout(ESCH.timer); ESCH=null;}
-    clearTimeout(delHoldTimer);}
+    delHoldEnd(); clearTimeout(delHoldTimer);}
   if(rPend[c]){
     const r=rPend[c];
     /* SAME RULE AS THE RECORDER: the length is the held gesture. r.ts is the

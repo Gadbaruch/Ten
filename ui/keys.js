@@ -127,7 +127,7 @@ const scopeWord = T2 => SCN[T2.name] || T2.name;
 const SHIFT = { KeyQ: 'snap', KeyO: 'overdub', KeyB: 'tap', KeyM: 'click', KeyP: 'steps', Semicolon: 'mute', Quote: 'solo' };
 /* Q, M and N are left out: ⌘Q ⌘M ⌘N are the Mac's before they are ours. Snap
    and click are on left ⇧, a new set is in the project menu */
-const TOOLS = { KeyC: 'copy', KeyX: 'cut', KeyV: 'paste', KeyZ: 'undo', KeyS: 'save', KeyL: 'load', KeyE: 'export', KeyI: 'import', KeyK: 'scale', KeyB: 'tap', KeyO: 'overdub', KeyJ: 'as text' };
+const TOOLS = { KeyC: 'copy', KeyX: 'cut', KeyV: 'paste', KeyZ: 'undo', KeyS: 'save', KeyL: 'load', KeyE: 'export', KeyI: 'import', KeyK: 'scale', KeyB: 'tap', KeyO: 'overdub', KeyJ: 'as text', KeyF: 'find' };
 /* a setting's key says how it is set, not only what it is */
 const NOWIS = { snap: () => CFG.qOn ? 'on' : 'off', click: () => S.metro ? 'on' : 'off', scale: () => CFG.scaleOn ? KEYN[CFG.key | 0] + ' ' + SCALES[CFG.scale | 0][0] : 'off', overdub: () => ['off', 'on', 'ducks'][CFG.overdub | 0], tap: () => T.bpm ? String(Math.round(T.bpm)) + ' bpm' : '' };
 /* ⌃'s other letters, from inside a scope: quieter, so the dials of the one you
@@ -175,6 +175,10 @@ function scopeLayer(H) {
   return { id: 'scope', out, hue, keep: riding || latched, desk: !H.nav, dead: 'Backquote ' + (H.nav ? 'Minus Equal BracketLeft BracketRight Semicolon Quote Comma Period ' : T2.size ? '' : 'Comma Period ') + (latched ? '' : 'Backslash Slash Backspace'), line: scopeWord(T2) + ' · ch ' + H.ch + '   ' + line };
 }
 function layerNow() {
+  /* one of the engine's windows is up (ui/find.js draws it): every key is its */
+  if (PICK) { const out = {}, n = PICK.mode === 'export' ? 3 : PICK.mode === 'new' ? 0 : 10; for (let i = 0; i < n; i++) out['Digit' + (i + 1) % 10] = [PICK.mode === 'export' ? ['set', 'mix', 'parts'][i] : PICK.mode === 'bak' ? 'moment' : 'set ' + (i + 1) % 10, 'pick it', 'lay' + (i === PICK.sel ? ' now' : '')];
+    out.Tab = ['', '', 'lay empty']; out.Enter = ['do it', 'this one', 'lay now']; if (n) { out.ArrowLeft = ['back', 'one', 'lay']; out.ArrowRight = ['next', 'one', 'lay']; } if (n !== 3) out.KeyB = ['go back', 'snapshots', 'lay']; if (PICK.mode === 'save' || PICK.mode === 'load') out.Slash = ['dice', 'a new song', 'lay'];
+    return { id: 'pick', desk: true, dead: 'Tab Comma Period Minus Equal BracketLeft BracketRight Backquote Backslash Backspace ArrowUD' + (n === 3 ? ' Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Digit0 Slash' : n ? '' : ' Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Digit0 Slash'), out, hue: '#8CF0D2', stay: true, line: 'pick one, then return      esc cancels' }; }
   if (S.layer < 1) return null;
   if (HOLD.opt) { const l = scopeLayer(HOLD.opt); if (l) return l; }
   if (HOLD.dig >= 0) {
@@ -190,6 +194,8 @@ function layerNow() {
       ArrowUD: ['length', '×2, half', 'lay'], ArrowLeft: ['shorter', 'one step', 'lay'], ArrowRight: ['longer', 'one step', 'lay'],
       Minus: ['slower', 'half speed', 'lay'], Equal: ['faster', 'double', 'lay'] };
     if (T.playing) out.Backspace = ['erase', 'while held', 'lay'];
+    if (KM.sr) { Object.assign(out, { ArrowUD: ['slide', 'the notes', 'lay now'], ArrowLeft: ['unit', 'smaller', 'lay now'], ArrowRight: ['unit', 'bigger', 'lay now'], Backspace: ['default', 'loop length', 'lay now'] });
+      return { id: 'loop', out, hue: '#FF8A80', desk: true, play: /^Key/, line: 'the loop of ' + (W().name((S.presets[ch] || {}).name) || 'ch ' + ch) + '      ↑↓ slides its notes   ←→ what it counts in   ⌫ back to default' }; }
     if (!aud) for (let n = 1; n <= 10; n++) out['Digit' + n % 10] = ['last ' + n, n === 1 ? 'bar' : 'bars', 'lay'];
     return { id: 'loop', out, hue: '#FF8A80', desk: true, play: /^Key/, line: aud ? 'the loop of ' + (W().name((S.presets[ch] || {}).name) || 'ch ' + ch) + '      ↑↓ ←→ length   - = speed' : 'recording ' + (W().name((S.presets[ch] || {}).name) || 'ch ' + ch) + (S.layer >= 2 ? ': play, or turn a dial with the mouse. Let go and it loops' : ': play, then let go') + '      or a digit keeps the last bars' }; }
   if (HOLD.i) { const out = {}, two = (a, b, w) => { out[a] = [w, 'previous', 'lay']; out[b] = [w, 'next', 'lay']; };
@@ -205,12 +211,23 @@ function layerNow() {
     out[c] = [v ? 'feel' : 'notes', printed(c), 'lay now'];
     if (!v) out.Backspace = ['clear notes', '⌫', 'lay'];
     return { id: v ? 'feel' : 'notes', desk: true, dead: 'Minus Equal Backquote Backslash Comma Period' + (v ? ' Backspace ArrowLeft ArrowRight' : ''), out: others(out, 'lay empty'), hue: HUE[S.curPreset], line: (v ? 'how hard ch ' + S.curPreset + ' plays   ↑↓' : 'the pitch of ch ' + S.curPreset + '   ↑↓ octave   ←→ semitone') + '   / dice' }; }
-  if (KM.scp) { const out = racks({}); out.KeyV = ['feel', printed('KeyV'), 'lay']; out.KeyN = ['notes', printed('KeyN'), 'lay'];
+  /* held from inside another hold: each of these is a window of its own */
+  if (HOLD.q) { const out = { KeyQ: ['snap', 'held', 'lay now'], KeyS: ['snap now', 'what is there', 'lay'], KeyM: ['hear it', 'grid or live', 'lay'], Digit0: ['off', 'no snap', 'lay' + (CFG.qOn ? '' : ' now')] }, G = ['', 'beats', '8ths', '8 triplet', '16ths', '8 dotted', '16 triplet', '7ths', '32nds'];
+    for (let n = 1; n < 9; n++) out['Digit' + n] = [G[n], 'the grid', 'lay' + (CFG.qOn && Math.abs(CFG.grid - GRIDS[n]) < 1e-6 ? ' now' : '')];
+    return { id: 'snap', desk: true, dead: 'Comma Period', out, hue: '#8CF0D2', line: 'the snap grid, for everything      a digit picks it   S snaps the notes already there' }; }
+  if (HOLD.m) return { id: 'tempo', desk: true, out: { KeyM: ['click', 'tap: on, off', 'lay now'], ArrowUD: ['tempo', 'faster, slower', 'lay now'], KeyB: ['tap', 'in time', 'lay'] }, hue: '#8CF0D2', line: Math.round(T.bpm) + ' bpm      ↑↓ changes it' };
+  if (HOLD.sc) return { id: 'scale', desk: true, out: { KeyK: ['scale', CFG.scaleOn ? 'on' : 'off', 'lay now'], ArrowUD: ['key', KEYN[CFG.key | 0], 'lay now'], ArrowLeft: ['scale', 'previous', 'lay'], ArrowRight: ['scale', 'next', 'lay'] }, hue: '#FFB547', line: KEYN[CFG.key | 0] + ' ' + SCALES[CFG.scale | 0][0] + '      ↑↓ the key   ←→ the scale' };
+  if (HOLD.r) return { id: 'dice', desk: true, keep: true, out: { Slash: ['dice', 'let go: roll', 'lay now'], ArrowUD: ['wild', (CFG.wild ?? 35) + '%', 'lay now'] }, hue: '#A88BFF', line: 'let go to roll      ↑↓ how wild: ' + (CFG.wild ?? 35) + '%' };
+  if (KM.metaR && S.layer >= 2 && !S.mSel) return { id: 'note', desk: true, keep: true, out: { ArrowUD: ['this note', 'and no other', 'lay now'] }, hue: HUE[S.editSnd], line: 'the lit dial, for the last note you played only      ↑↓' };
+  if (KM.scp) { const out = racks({}); if (S.layer >= 2) { out.Equal = ['add', 'a part', 'lay']; out.Minus = ['remove', 'this part', 'lay']; out.Slash = ['dice', 'this part', 'lay']; if (hasMoves()) { out.Backspace = ['clear', 'its moves', 'lay']; if (autoOn()) out.Backquote = ['next', 'moving dial', 'lay']; } } out.KeyV = ['feel', printed('KeyV'), 'lay']; out.KeyN = ['notes', printed('KeyN'), 'lay'];
     return { id: 'racks', desk: true, dead: 'Comma Period Minus Equal Backquote Backslash', out, hue: HUE[S.curPreset], line: 'hold a letter to open that part of ch ' + S.curPreset }; }
+  if ((KM.tl || HOLD.t) && KM.shl) return { id: 'tools', desk: true, dead: 'Minus Equal BracketLeft BracketRight Backquote Backslash Comma Period', out: { KeyZ: ['redo', printed('KeyZ'), 'lay'], KeyC: ['copy patch', 'all of it', 'lay'], KeyS: ['save as', 'somewhere else', 'lay'], KeyE: ['to a file', 'as you work', 'lay'], KeyF: ['', '', 'lay empty'], ...(CHSEL.size > 1 && KM.sl ? { KeyK: ['one kit', 'of these', 'lay now'] } : {}) }, hue: '#FFB547', line: 'tools with ⇧' };
   if (KM.shl) { const out = {}; for (const c in SHIFT) out[c] = [SHIFT[c], NOWIS[SHIFT[c]] ? NOWIS[SHIFT[c]]() : printed(c), 'lay'];
     const pat = S.patterns[S.editPat]; for (const i of CHANS()) if (i) { const m = pat && pat.lanes[i] && pat.lanes[i].mute; out['Digit' + i] = [m ? 'unmute' : 'mute', (S.presets[i] && W().name(S.presets[i].name)) || 'ch ' + i, m ? 'lay now' : 'lay']; }
     out.Comma = ['softer', ',', 'lay']; out.Period = ['harder', '.', 'lay'];
     return { id: 'shift', desk: true, out, hue: '#8CF0D2', line: 'for the whole instrument   digits mute   esc settings' }; }
+  if (KM.sr && !HOLD.ms && !S.mSel) { const out = { Slash: ['dice', 'something new', 'lay'], Backspace: ['clear', 'this channel', 'lay'] }; for (const i of CHANS()) if (i) out['Digit' + i] = [CHSEL.has(i) ? 'let go' : 'pick', W().name((S.presets[i] || {}).name) || 'ch ' + i, CHSEL.has(i) ? 'lay now' : 'lay'];
+    return { id: 'right', desk: true, keep: true, out, hue: HUE[S.curPreset], line: 'digits pick channels to work on together' + (CHSEL.size ? '      esc lets go' : '') + '      arrows take big steps' }; }
   if (KM.tl || HOLD.t) { const out = {}; for (const c in TOOLS) out[c] = [TOOLS[c], NOWIS[TOOLS[c]] ? NOWIS[TOOLS[c]]() : printed(c), 'lay']; 
     /* under ⌘ a letter that is not a tool is the browser's: nothing plays. The
        arrows are the fine step */
@@ -234,6 +251,7 @@ let TEACH = null, quiet = '';
 ST.teach = t => { TEACH = t; };
 ST.keyAt = c => K[c] && { word: K[c].word, more: K[c].more, kind: K[c].kind, layer: LY && LY.id };
 ST.printed = c => CAP[c] || printed(c);
+const hasMoves = () => { const p = S.presets[S.layer >= 2 ? S.editSnd : S.curPreset]; return !!(p && p.modLoop && autoLanes(p).length); };
 let LY = null, seenAt = 0, shown = false;
 function layerTick() {
   const l = layerNow(), t = performance.now();
@@ -285,8 +303,8 @@ ST.texts.push(() => {
       else if (c === 'ArrowLeft') { top = deep ? 'back' : 'ch −'; sub = deep ? 'one dial' : 'previous'; kind = 'arrow'; }
       else if (c === 'ArrowRight') { top = deep ? 'next' : 'ch +'; sub = deep ? 'one dial' : 'next'; kind = 'arrow'; }
       else if (c === 'Backspace' && !S.mSel && T.playing && curHolder().state === 'rec') { top = 'erase'; sub = 'while held'; kind = 'arrow'; }
-      else if (c === 'Backspace' && !deep && !S.mSel) { if (T.playing) { top = 'silence'; sub = 'while held'; kind = 'arrow'; } }
-      else if (c === 'Backspace' && deep && !S.mSel) { top = 'turn off'; kind = 'arrow'; }
+      else if (c === 'Backspace' && !deep && !S.mSel) { const mv = hasMoves(); if (T.playing) { top = 'silence'; sub = mv ? 'long: clear moves' : 'while held'; kind = 'arrow'; } else if (mv) { top = 'clear moves'; sub = 'hold it'; kind = 'arrow'; } }
+      else if (c === 'Backspace' && deep && !S.mSel) { top = 'turn off'; if (hasMoves()) sub = 'long: clear moves'; kind = 'arrow'; }
     }
     if (LY) {
       const a = LY.out[c];

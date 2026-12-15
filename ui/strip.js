@@ -35,7 +35,7 @@ const word = ST.word;
 const host = document.getElementById('st-strip');
 host.className = ''; host.textContent = '';
 host.innerHTML = `<div class="ss-snd"><div class="ss-brw" id="ss-brw"><div class="sb-e" id="sb-e"></div><div class="sb-two"><div class="sp-b" id="sb-k"></div><div class="sp-b" id="sp-pre-b"></div></div></div>
-  <div class="ss-id"><span class="ss-key" id="ss-key"></span><b id="ss-title"></b><span class="ss-sub" id="ss-sub"></span><span class="ss-in" id="ss-in"></span>
+  <div class="ss-id"><span class="ss-key" id="ss-key"></span><b id="ss-title"></b><span class="ss-sub" id="ss-sub"></span><span class="ss-in" id="ss-in"></span><span class="ss-lp" id="ss-lp">Loop <button type="button" id="ss-lp1" aria-label="Loop half as long">−</button><b id="ss-lpv"></b><button type="button" id="ss-lp2" aria-label="Loop twice as long">+</button></span>
     <button type="button" id="ss-rec" class="lz-rec"><b></b><span>Rec dial</span><i>tab</i></button><div class="ss-go"><button type="button" id="ss-pv" title="previous preset" aria-label="Previous preset">‹</button><button type="button" id="ss-nx" title="next preset" aria-label="Next preset">›</button><button type="button" id="sp-save" title="save this sound to the library">save</button><button type="button" id="ss-fold"></button></div></div></div>
   <div class="ss-main"><div class="ss-cells" id="ss-cells"></div><div id="ss-lens"></div></div>`;
 const bodyEl = document.getElementById('st-body');
@@ -375,6 +375,10 @@ const brwKey = () => { const l = S.layer === 1 && !S.mSel && ST.keyLayer && ST.k
 host.querySelector('.ss-id').addEventListener('click', e => { if (S.layer >= 2 || e.target.closest('button')) return; if (S.mSel) ST.enter(); else ST.browse(); });
 addEventListener('pointerdown', e => { if (BRW && !e.target.closest('.ss-snd')) BRW = false; }, true);
 addEventListener('keydown', e => { if (!BRW) return; if (e.code === 'Escape' || e.code === 'Enter') { BRW = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+/* THE LOOP'S LENGTH was nowhere on this face and had no mouse at all (the sweep,
+   2026-12-15). The buttons press tab and an arrow, which is the whole gesture */
+for (const [id, d] of [['ss-lp1', 0], ['ss-lp2', 1]]) $(id).addEventListener('click', e => ST.chord(['Tab', e.shiftKey ? (d ? 'ArrowRight' : 'ArrowLeft') : (d ? 'ArrowUp' : 'ArrowDown')]));
+const loopSay = l => { if (!l) return ''; if (l.auto && !l.events.length) return 'auto'; const b = l.len / 4, n = x => String(+x.toFixed(2)); return b >= 1 && !(b * 2 % 1) ? n(b) + (b === 1 ? ' bar' : ' bars') : n(l.len) + (l.len === 1 ? ' beat' : ' beats'); };
 $('ss-fold').addEventListener('click', () => { if (S.layer >= 2) { leave(); return; } const h = held(); ST.enter(); if (h) { mouseFocus('mod', h.mi); mouseFocus('sl', h.si); } });
 
 /* ---- DOM, rebuilt only when the SHAPE changes: which cards, their params,
@@ -662,6 +666,7 @@ ST.texts.push(() => {
   host.style.setProperty('--hue', v.hue);
   put($('ss-title'), v.title);
   put($('ss-sub'), S.layer >= 2 || v.held ? v.sub : v.master ? v.groups[0].cards.map(c => nameOf(c)).join('  →  ') : kindLine(v));
+  put($('ss-lp'), 'ss-lp' + (v.master ? ' gone' : ''), 'class'); if (!v.master) put($('ss-lpv'), loopSay(S.patterns[S.editPat].lanes[S.curPreset]));
   put($('ss-in'), S.layer >= 2 || v.held || v.master ? '' : inside(v));
   if (S.layer !== 1 || S.mSel) BRW = false;
   put($('ss-pv'), v.master ? 'gone' : '', 'class'); put($('ss-nx'), v.master ? 'gone' : '', 'class');

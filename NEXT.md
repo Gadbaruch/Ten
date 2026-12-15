@@ -1,5 +1,38 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — 2026-12-14 (branch web-daw)
 
+## 2026-12-15, night 9 — the feature list, Find, and keys taught where you click
+
+Gad: "need more connection to teach key command everywhere", "long press on delete
+should clear automations", "a code sweep of ALL features ... create some system".
+
+- **ui/features.js is the list**: 96 features, plus what the engine names itself
+  (scopes, settings, pads, tricks). Find (⌘F, F1) searches it, shows the place, and
+  can press the keys (Do it). FEATURES.md is written from it.
+- **Two checks** (CLAUDE.md has the rule): `node tools/features.js`, 70 key branches,
+  0 unclaimed. `tools/probe.sh features at=…`, 118 gestures held and 128 controls
+  looked for: 64 misses on the first run (some were the probe standing in the wrong
+  place), 0 now.
+- **What the sweep found.** ⌘S on a new set, ⌘L, ⌘E and F1 put the engine in a window
+  this face never drew: every key went dead until esc. Drawn now (ui/find.js). Loop
+  length was shown nowhere and had no mouse: it is on the strip. Holding right ⇧,
+  ⇧Q, ⇧M, ⌘K, /, ⌘⇧ and tab + right ⇧ had no legend: they have one.
+- **Keys taught at the mouse**: pressing or turning anything shows its keys beside it
+  and on the keyboard for 3.5 s. A dial being turned says tab records it.
+- **Hold ⌫ 0.8 s clears the channel's recorded moves**; one undo. In the editor, on a
+  channel with moves, a short ⌫ now acts when the key comes up. COST: a long silence
+  with ⌫ on the desk also clears them.
+- Played and not kept: outlined notes in the lane, and tab reads "keep, 4 notes".
+- A clip click goes to its channel. ⇧ click on channel names picks several.
+- Key only, no mouse at all (9): latch, erase while playing, clear another channel by
+  its digit, one-note dials, channel pitch, channel feel, mic, mic take, slice edits.
+- The old renderHelp text is STALE (⌘A and ⌘D no longer exist). ⌘⌥⇧K is checked as
+  drawn, not pressed.
+- Checks: ui ch5 73, ch8 75, strip 62, moves 22, hints 49/49, teach 30, 0 wrong.
+
+**QA, most likely wrong first:** hold ⌫ as a silence on a channel with moves: is the
+clearing in the way? ⌘S on a new set. The label beside the mouse: helpful or too much?
+Export a WAV from the new window (NOT run here). ⇧ click three channels, then dice.
+
 ## 2026-12-15, night 8 — quiet: one line folded, no frames
 
 Gad: "the collapsed strip can look much more minimal without ALL the options on

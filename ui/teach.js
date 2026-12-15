@@ -85,6 +85,8 @@ const PLAIN = [
   ['#st-key', () => L('the scale your keys play      hold left ⌘, then K: on and off. Keep ⌘ down, ↑↓ key, ←→ scale', { ...OP, KeyK: ['scale', 'on, off', 'lay now'] })],
   ['#st-nav-play', () => L('back to the notes      esc', { }, null)],
   ['#st-proj', () => L('your sets: open, save, start a new one      hold left ⌘, then S saves, L opens', { ...OP, KeyS: ['save', 'this set', 'lay now'], KeyL: ['load', 'a set', 'lay now'] })],
+  ['#ss-lp', () => L('how long this channel’s loop is. ⇧ click: one step at a time      hold tab, then ↑↓', { Tab: ['hold', 'first', 'lay'], ArrowUD: ['length', '×2, half', 'lay now'] }, '#FF8A80')],
+  ['#st-nav-find', () => L('search everything TEN can do      ⌘ F, or F1', { ...OP, KeyF: ['find', 'anything', 'lay now'] })],
   ['#sp-save', () => L('keep this sound as a preset of your own', {})],
   ['#st-nav-master', () => L('the whole mix      0', { Digit0: ['Master', 'the mix', 'lay now'] })],
   ['#st-nav-set', () => L('settings      left ⇧ and esc', { ShiftLeft: ['hold', 'then esc', 'lay now'] })],
@@ -129,9 +131,9 @@ function addLesson(gi) {
 function lessonAt(t) {
   if (!t || !t.closest) return null;
   const key = t.closest('.sk'); if (key) return keyLesson(key.dataset.code);
-  if (t.closest('.lz-rec,.mv-arm')) return L('press, turn a dial, let go: the move loops      or hold tab and drag a dial. All keys: ⌥ + tab, ↑↓ turns, tab ends it', { AltLeft: ['hold', 'first', 'lay'], Tab: ['rec', 'tap it', 'lay now'], ArrowUD: ['turn', 'the dial', 'lay'] }, '#FF8A80');
+  if (t.closest('.lz-rec,.mv-arm')) return L('press, turn a dial, let go: the move loops. All keys: ⌥ + tab, ↑↓ turns, tab ends it      or hold tab and turn a dial', { AltLeft: ['hold', 'first', 'lay'], Tab: ['rec', 'tap it', 'lay now'], ArrowUD: ['turn', 'the dial', 'lay'] }, '#FF8A80');
   if (t.closest('.ss-by')) return L('what moves this dial: add, change or remove it      or hold ⌃, then M', { ControlLeft: ['hold', 'first', 'lay'], KeyM: ['mod', 'move it', 'lay now'] }, HUE[S.curPreset]);
-  if (t.closest('.tl-mv')) return L('a recorded move on this part: click to open its dial', {}, '#FF8A80');
+  if (t.closest('.tl-mv')) return L('a recorded move on this part: click to open its dial      hold ⌫ to clear every move', { Backspace: ['clear moves', 'hold it', 'lay now'] }, '#FF8A80');
   if (t.closest('.lz-aim')) return L('let this modulator move one more dial: press, then click the dial', {}, HUE[S.curPreset]);
   const el = t.closest('[id^="ss-"]') && t.closest('#st-strip');
   if (el) for (let n = t; n && n !== el; n = n.parentElement) {
