@@ -7454,6 +7454,14 @@ async function probeUi() {
         const ph = document.getElementById('sp-prst-b'), side = !!(ph && ph.offsetParent);
         row('PRST is reachable (' + (side ? 'left panel' : 'front of the strip') + ')', !!document.getElementById('ss-p-c'), side ? 'in #sp-prst-b' : 'in the strip');
         row('channel scope panel is there', !!document.getElementById('sp-chs-b') && !document.getElementById('sp-set'), '');
+        /* a tile is an XY pad: each axis turns its own param and nothing else */
+        { const c0 = () => ST.stripCards().find(c => c.rid === 'flt' && c.slot && c.slot.typ), t = c0() && document.getElementById('ss-' + c0().key + '-c');
+          if (!t) rows.push({ k: 'strip: tile XY', res: 'SKIP', note: 'no filter on ch ' + CH });
+          else { const snap = () => c0().dials.map(d => d.txt), ev = (n, x, y) => t.dispatchEvent(new PointerEvent(n, { bubbles: true, cancelable: true, pointerId: 9, button: 0, clientX: x, clientY: y }));
+            for (const [ax, dx, dy, lbl] of [['↔', -40, 0, 'freq'], ['↕', 0, -40, 'reso']]) {
+              sync(); const a = snap(); ev('pointerdown', 100, 100); ev('pointermove', 100 + dx, 100 + dy); ev('pointerup', 100 + dx, 100 + dy); sync();
+              const b = snap(), mv = c0().dials.filter((d, i) => a[i] !== b[i]).map(d => d.lbl);
+              row('strip: filter tile ' + ax + ' turns ' + lbl, mv.length === 1 && mv[0] === lbl, 'moved ' + (mv.join(',') || 'nothing')); } } }
         const cl = document.getElementById('ss-cells');
         if (cl.scrollWidth > cl.clientWidth) { cl.scrollLeft = 0; wheel(cl, 120); row('strip: the wheel scrolls sideways', cl.scrollLeft > 0, 'scrollLeft ' + cl.scrollLeft); cl.scrollLeft = 0; }
       } finally { unstash(CH, st2); sync(); }

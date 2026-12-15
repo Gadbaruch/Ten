@@ -38,6 +38,41 @@ first would mean building its views twice.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
 
+## PRESETS AND SOUND INSIDE THE STRIP, XY TILES, LINKS (2026-12-15, second pass)
+
+Gad: "its great … bring back sound and presets inside of it … since the strip
+is in a way inside the preset … channel viz on the right, and clips top right
+close to mixer grid", then "the minimized slots could work like XY".
+
+- **No left column.** The strip's left end is the channel + its preset list
+  (`#sp-pre`, still built by ui/panels.js into the strip's own slot); SOUND
+  (PRST) is the chain's first tile at every width, edited in the lens like any
+  slot. The Sound panel, `c.side` and `prstHtml` are gone. Presets are now
+  reachable at 1280 too, where the side columns hide.
+- **Right column by row:** mixer ↔ Clips + Scenes, strip ↔ Channel,
+  keyboard ↔ Master. Clip rows stretch with the mixer.
+- **XY tiles** (`xyOf`): ↕ the tile's number, ↔ its partner — filter reso/freq,
+  osc level/width, env amt/decay, lfo amt/rate, fx mix/(time, size, drive…),
+  voice uni/wide. While dragging, the tile says both by name and shows a puck.
+  key→/vel→ mods have one amount: ↕ only. The Sound tile does not drag.
+- **Links** (`links`): read off each mod's own `routes[].addr`. A lit mod marks
+  what it moves; a lit slot marks the mods that move it; a dial names its mods
+  and a click on a name goes there.
+
+Measured (3032): sweeps every type, 0 wrong on ch 1 (543), 6 (475), kit 606,
+proc 155, master 23, ch 5 at 1280 543; ui 30 at 1920 / 31 at 1280 (it now drags
+a filter tile both ways). Audio 536 + the same 4 quirks. Playing, ch 6 with 12
+tiles: median 8.3 ms, max 9.4 ms over 736 frames. Not played by hand.
+
+QA:
+1. Drag a filter tile diagonally while a loop plays: is 5 px a step right?
+   Guess, not felt by a hand.
+2. Is ↔ the partner you would pick on each tile? One table to change (`XLBL`).
+3. Pick presets from the strip on a few channels; the chain follows.
+4. Light the filter: its mods are marked; click "env" over freq → that env.
+5. Sound tile → engine, type, voices, glide, uni in the lens. One click further
+   than the old Sound panel: is that missed?
+
 ## THE CHAIN AND THE LENS (2026-12-15, branch `studio-redesign`)
 
 Gad: "im still not happy with the placement of the strip and the slots are too

@@ -45,13 +45,12 @@ body.studio #screen{display:none}
 
 /* the regions still to come — each says which step of NEXT.md fills it */
 .st-slot{border-radius:16px;background:var(--surf);border:1px dashed #1C2029;display:flex;align-items:center;justify-content:center;color:#3A404D;font-size:12px;letter-spacing:.1em;min-width:0;min-height:0}
-/* three columns, each whole from top to bottom: what to LOAD on the left, what
-   you PLAY in the middle (channels, the chosen one's sound, the keyboard),
-   what is RUNNING on the right */
-#st-body{display:grid;grid-template-columns:clamp(224px,16vw,300px) minmax(0,1fr) clamp(224px,16vw,300px);grid-template-rows:minmax(0,1fr) clamp(236px,27vh,310px) min(330px,33vh);
-  grid-template-areas:"tl grid tr" "tl strip tr" "tl kb tr";gap:14px 20px;padding:14px 28px 16px;min-height:0;min-width:0}
-.st-wing{display:flex;flex-direction:column;gap:14px;min-height:0;min-width:0}
-#st-tl{grid-area:tl}#st-tr{grid-area:tr}
+/* three rows, each with its own right end: the channels and their CLIPS, the
+   chosen one's sound and its PICTURE, the keyboard and the MASTER */
+#st-body{display:grid;grid-template-columns:minmax(0,1fr) clamp(220px,16vw,300px);grid-template-rows:minmax(0,1fr) clamp(240px,28vh,320px) min(330px,33vh);
+  grid-template-areas:"grid tr" "strip mr" "kb br";gap:14px 20px;padding:14px 28px 16px;min-height:0;min-width:0}
+.st-wing{display:flex;flex-direction:column;gap:10px;min-height:0;min-width:0}
+#st-tr{grid-area:tr}#st-mr{grid-area:mr}#st-br{grid-area:br}
 #st-grid{grid-area:grid}#st-kb,#st-keys{grid-area:kb}
 
 /* a smaller screen keeps the instrument and folds the wings away */
@@ -164,9 +163,9 @@ body.studio #screen{display:none}
 
 /* ---- step 6: the side panels ---- */
 .st-panel{display:flex;flex-direction:column;min-height:0;min-width:0;border-radius:16px;background:var(--surf);box-shadow:inset 0 0 0 1px var(--hair);overflow:hidden}
-#sp-pre{flex:1}
-#sp-set{flex:none;height:min(300px,34vh)}
-#sp-scn{flex:none}
+#sp-clip{flex:1 1 0;min-height:0}
+#sp-scn{flex:none;flex-direction:row;align-items:center}
+#sp-scn .sp-h{padding:8px 4px 8px 14px}#sp-scn .sp-sub{display:none}#sp-scn .sp-b{padding:7px 8px 7px 4px}
 #sp-viz{flex:1 1 0;min-height:90px}
 .sp-h{flex:none;display:flex;align-items:center;gap:10px;padding:12px 14px 8px;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
 .sp-h b{font-weight:600;color:#C5CAD6}
@@ -189,18 +188,21 @@ body.studio #screen{display:none}
 .sp-set.num{cursor:ns-resize;touch-action:none}
 .sp-set.word .sp-v{color:#C5CAD6}
 #sp-clip-b{display:flex;flex-direction:column;gap:3px}
-.sp-cr{display:grid;grid-template-columns:18px repeat(var(--n),minmax(0,1fr));gap:3px;align-items:center}
+#sp-clip-b .sp-cr:not(.sp-chd){flex:1 1 0;min-height:9px;max-height:26px;grid-template-rows:minmax(0,1fr)}
+.sp-cn{line-height:1}
+.sp-cr{display:grid;grid-template-columns:18px repeat(var(--n),minmax(0,1fr));gap:3px;align-items:stretch}
+.sp-cn{align-self:center}
 .sp-chd span{text-align:center;font:500 10px var(--mono);color:#4A505E}
 .sp-ck{cursor:pointer;border-radius:4px}
 .sp-ck:hover{color:var(--ink);background:#141821}
 .sp-cn{font:600 10px var(--mono);color:var(--hue)}
-.sp-c{height:16px;border-radius:4px;background:#12151B;cursor:pointer}
+.sp-c{box-sizing:border-box;padding:0;border:0;height:100%;min-height:0;border-radius:4px;background:#12151B;cursor:pointer}
 .sp-c:hover{box-shadow:inset 0 0 0 1px #3A404D}
 .sp-c.full{background:color-mix(in srgb,var(--hue) 28%,#12151B)}
 .sp-c.at{background:var(--hue);box-shadow:0 0 10px color-mix(in srgb,var(--hue) 45%,transparent)}
 .sp-c.cur:not(.at){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 55%,transparent)}
 #sp-scn-b{display:flex;flex-wrap:wrap;gap:6px;overflow:visible}
-.sp-s{width:34px;height:30px;border:0;border-radius:8px;background:#12151B;color:#5A6070;font:600 12px var(--mono);cursor:pointer}
+.sp-s{width:30px;height:26px;border:0;border-radius:8px;background:#12151B;color:#5A6070;font:600 12px var(--mono);cursor:pointer}
 .sp-s:hover{background:#1A1E27;color:var(--ink)}
 .sp-s.full{background:#1E2430;color:#C5CAD6}
 .sp-s.at{background:#E8EAF0;color:#07080B}
@@ -322,15 +324,18 @@ body.studio #screen{display:none}
 .ss-pads button:hover{background:#1A1E27;color:var(--ink)}
 
 /* ---- the channel's sound (ui/strip.js): a CHAIN of quiet tiles, one LENS ---- */
-#st-strip{--hue:#8CF0D2;grid-area:strip;margin:0;display:flex;flex-direction:column;min-height:0;min-width:0;border-radius:16px;overflow:hidden;
+#st-strip{--hue:#8CF0D2;grid-area:strip;margin:0;display:flex;align-items:stretch;min-height:0;min-width:0;border-radius:16px;overflow:hidden;
   background:color-mix(in srgb,var(--hue) 4%,#0B0D11);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--hue) 34%,#151820)}
 #st-strip.closed{background:#0B0D11;box-shadow:inset 0 0 0 1px #171B23}
-.ss-chain{flex:none;display:flex;align-items:stretch;min-width:0;padding:10px 0 0 16px;gap:16px}
-.ss-id{flex:none;width:92px;display:grid;grid-template-columns:auto minmax(0,1fr);align-content:center;gap:3px 8px;align-items:center}
+.ss-main{flex:1;min-width:0;display:flex;flex-direction:column;padding-top:10px}
+/* the strip's left end: which channel, which preset */
+.ss-pre{flex:none;width:clamp(168px,13vw,220px);display:flex;flex-direction:column;min-height:0;border-right:1px solid color-mix(in srgb,var(--hue) 12%,#151820)}
+.ss-id{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr);gap:3px 8px;align-items:center;padding:13px 14px 4px}
 .ss-key{width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center;background:var(--hue);color:#07080B;font:700 11px var(--mono)}
 .ss-id b{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ss-sub{grid-column:1/-1;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ss-cells{position:relative;flex:1;display:flex;gap:18px;min-width:0;overflow-x:auto;overflow-y:hidden;padding:0 16px 6px 0}
+
+.ss-cells{position:relative;flex:none;display:flex;gap:18px;min-width:0;overflow-x:auto;overflow-y:hidden;padding:0 16px 6px}
 /* the bar is always drawn, so a chain that runs off the edge says so */
 .ss-cells::-webkit-scrollbar{height:4px}.ss-cells::-webkit-scrollbar-thumb{border-radius:2px;background:#2E3542}
 .ss-cells.tight{gap:12px}.tight .tl{width:92px;padding:5px 6px 4px}.tight .sg-t{gap:4px}.tight .tl.sg-add{width:40px}
@@ -373,16 +378,16 @@ body.studio #screen{display:none}
 .lz-h .ss-c{padding:0;gap:6px}
 .lz-h .ss-c .ss-l{width:auto;flex:none;font-size:11px}
 .ss-c.foc,.ss-c.foc.live{background:none;box-shadow:none}
-.lz-h .ss-c button,#sp-prst .ss-c button{background:transparent;height:24px;padding:0 5px;font-size:12px;color:var(--ink)}
-.lz-h .ss-c button:hover,#sp-prst .ss-c button:hover{background:#1A1F28}
-.lz-h .ss-c .ss-v,#sp-prst .ss-c .ss-v{font-size:12px}
+.lz-h .ss-c button{background:transparent;height:24px;padding:0 5px;font-size:12px;color:var(--ink)}
+.lz-h .ss-c button:hover{background:#1A1F28}
+.lz-h .ss-c .ss-v{font-size:12px}
 .lz-h .ss-stp button{width:18px;color:var(--mute)}
 .lz-h .ss-c.menu .ss-pill{max-width:130px}
-.lz-h .ss-c.foc.live .ss-pill,.lz-h .ss-c.foc.live .ss-stp,.lz-h .ss-c.foc.live .ss-segs,#sp-prst .ss-c.foc.live .ss-pill,#sp-prst .ss-c.foc.live .ss-stp,#sp-prst .ss-c.foc.live .ss-segs{box-shadow:inset 0 0 0 1.5px var(--hue);border-radius:6px}
+.lz-h .ss-c.foc.live .ss-pill,.lz-h .ss-c.foc.live .ss-stp,.lz-h .ss-c.foc.live .ss-segs{box-shadow:inset 0 0 0 1.5px var(--hue);border-radius:6px}
 .ss-c.tog.yes .ss-pill,.ss-c.tog.yes .ss-pill .ss-v{background:transparent;color:var(--hue)}
 .ss-segs{background:none;padding:0;gap:0}
-.lz-h .ss-segs button,#sp-prst .ss-segs button{color:#6A7080}
-.lz-h .ss-segs button.on,#sp-prst .ss-segs button.on{background:transparent;color:var(--hue)}
+.lz-h .ss-segs button{color:#6A7080}
+.lz-h .ss-segs button.on{background:transparent;color:var(--hue)}
 /* an amount: dial, value, name — the row ←→ walks */
 .ss-v{font:500 12px var(--mono);color:var(--ink);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .ss-l{font:500 11px var(--sans);color:var(--mute);white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
@@ -404,17 +409,18 @@ body.studio #screen{display:none}
 .ss-d.word .ss-arc{display:none}
 .ss-none{color:var(--mute);font-size:12px;align-self:center;padding:8px 6px}
 .lz-r .ss-pads{flex:1}
-/* the left column's SOUND panel: a word to a row, name left, value right */
-#sp-prst{flex:none}
-#sp-prst-b{overflow:visible;padding:0 14px 12px}
-#sp-prst .sc-ctl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px 4px}
-#sp-prst .ss-c{grid-column:1/-1;display:flex;justify-content:space-between;height:27px;padding:0;min-width:0}
-#sp-prst .ss-c .ss-l{flex:none;width:auto;text-align:left;font-size:12px}
-#sp-prst .ss-c.info{height:auto;white-space:normal;padding:2px 0}
-#sp-prst .ss-stp .ss-v{min-width:64px}
-#sp-prst .ss-stp button{width:22px;color:var(--mute)}
-#sp-prst .ss-c.menu .ss-pill{max-width:160px}
-#sp-prst .ss-d{height:78px;margin-top:6px}
+/* tied to the slot in the lens: a mod and what it moves */
+.tl.tied:not(.on){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 45%,transparent)}
+.tl.tied:not(.on)::after{content:'';position:absolute;left:7px;top:7px;width:5px;height:5px;border-radius:50%;background:var(--hue)}
+.ss-d{position:relative}
+.ss-by{position:absolute;left:0;right:0;top:3px;display:flex;justify-content:center;gap:1px;overflow:hidden}
+.ss-by button{border:0;border-radius:4px;padding:1px 3px;background:none;color:color-mix(in srgb,var(--hue) 75%,#E8EAF0);font:500 10px var(--mono);cursor:pointer}
+.ss-by button:hover{background:var(--hue);color:#07080B}
+.ss-by i{font:500 10px var(--mono);color:var(--mute)}
+/* presets, inside the strip */
+#sp-pre{flex:1;min-height:0;background:none;box-shadow:none;border-radius:0}
+#sp-pre .sp-h{padding:4px 14px 2px;gap:6px}
+#sp-pre .sp-h b{display:none}
+#sp-pre .sp-row{height:26px;font-size:12px}
 #sp-chs{flex:1 1 0;min-height:110px}
 #sp-chs-b{flex:1;min-height:60px}
-#sp-clip{flex:none}

@@ -55,11 +55,12 @@ root.innerHTML = `
   <span id="st-meter"></span>
 </header>
 <div id="st-body">
-  <aside class="st-wing" id="st-tl"><div class="st-slot" data-p="1">SOUND</div><div class="st-slot" data-p="0">PRESETS</div></aside>
   <section id="st-grid" aria-label="Channels"></section>
-  <aside class="st-wing" id="st-tr"><div class="st-slot" data-p="2">CHANNEL</div><div class="st-slot" data-p="3">CLIPS</div><div class="st-slot" data-p="4">SCENES</div><div class="st-slot" data-p="5">MASTER</div></aside>
+  <aside class="st-wing" id="st-tr"><div class="st-slot" data-p="3">CLIPS</div><div class="st-slot" data-p="4">SCENES</div></aside>
   <section id="st-strip" class="st-slot">THE CHANNEL STRIP</section>
+  <aside class="st-wing" id="st-mr"><div class="st-slot" data-p="2">CHANNEL</div></aside>
   <div id="st-kb" class="st-slot">YOUR KEYBOARD</div>
+  <aside class="st-wing" id="st-br"><div class="st-slot" data-p="5">MASTER</div></aside>
 </div>`;
 document.body.appendChild(root);
 

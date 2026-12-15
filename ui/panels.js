@@ -1,8 +1,8 @@
 "use strict";
 /* =====================================================================
    TEN · Studio — step 6: the side panels.
-     left   PRESETS  the library for the focused channel's category
-            SOUND    the channel's PRST rack (built by ui/strip.js)
+     strip  PRESETS  the library for the focused channel's category, at the
+                     strip's left end: the strip is what is inside it
      right  CHANNEL  this channel, live (drawn by ui/strip.js)
             CLIPS    a launcher: channels down, letters across
             SCENES   desk-wide snapshots
@@ -15,17 +15,15 @@
 const ST = window.STUDIO, put = ST.put, HUE = ST.HUE;
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const slots = [...document.querySelectorAll('.st-wing>.st-slot[data-p]')].sort((a, b) => a.dataset.p - b.dataset.p);
+const slots = {}; document.querySelectorAll('.st-slot[data-p]').forEach(e => { slots[e.dataset.p] = e; });
 const panel = (n, id, title, extra) => {
   const s = slots[n]; s.className = 'st-panel'; s.removeAttribute('style'); s.id = id; s.textContent = '';
   s.innerHTML = `<div class="sp-h"><b>${title}</b><span class="sp-sub" id="${id}-sub"></span>${extra || ''}</div><div class="sp-b" id="${id}-b"></div>`;
   return $(id + '-b');
 };
 const pB = panel(0, 'sp-pre', 'Presets', '<button type="button" class="sp-btn" id="sp-save" title="save this sound to the library">save</button>');
-/* the left's second panel is the channel's PRST rack, and the right's first
-   is the channel scope: both are the strip's, built in ui/strip.js into
-   #sp-prst-b / #sp-chs-b. Settings left this column for the top bar's tab. */
-panel(1, 'sp-prst', 'Sound');
+/* the channel scope is drawn by ui/strip.js into #sp-chs-b. The channel's own
+   PRST rack is the first tile of the strip's chain. */
 panel(2, 'sp-chs', 'Channel');
 const cB = panel(3, 'sp-clip', 'Clips');
 const nB = panel(4, 'sp-scn', 'Scenes');
