@@ -6,24 +6,20 @@
    slots are too buzy, especially on their top parts". Every slot used to show
    all of its wiring at once. Now:
 
-     the CHAIN      one line of quiet tiles in the order ⇧←→ walks them: a
-                    picture, a name, one number. Every active slot is there,
-                    always, the same size; a drag on a tile turns that number.
-     the LENS       ONE editor above it, always in the same place and size, for
-                    the lit slot: its picture, its choices as a line of words
-                    (wave, dest, route…), its amounts in a row — the order ←→
-                    walks them, turned by ↑↓. Moving to another slot changes
-                    what is in the lens and moves nothing.
-     PLAY / SHAPE   the engine's own two depths and nothing else. On the desk
-                    (layer 1) the lens is folded and the mixer has its room;
-                    inside a sound (`return`, or a click on a tile) the lens
-                    stands ON the chain. The chain, the channel's name and the
-                    keyboard sit in the same place in both. A drag on a tile
-                    plays it without leaving the desk.
-     SOUND          the strip's left end (filled by ui/panels.js): engine, kind and
-                    presets in one browser, above the channel's name. The strip is
-                    what is INSIDE the preset, so picking one lives on it
-     SOUND          PRST, the engine's first rack, is the chain's first tile
+     FOLDED         the sound and nothing else: which channel, engine, kind,
+                    presets (Gad, 2026-12-15: "maybe the strips collapsed
+                    version is just the engine/sound/preset selector"). Drawn by
+                    ui/panels.js. What you reach for while playing is which
+                    sound, not what is in it.
+     OPEN           the same selector down the left, then the CHAIN on top: a
+                    line of quiet tiles in the order the arrows walk, a picture,
+                    a name, one number; a drag on a tile turns it. Under it the
+                    LENS: one editor, always the same size, for the lit slot.
+     PLAY / SHAPE   folded and open ARE the engine's own two depths. A held
+                    scope opens it for as long as it is held. The channel's name
+                    and its buttons come first in both, and the sound under or
+                    beside them (Gad: "under the main title and stuff").
+     MASTER         has no sound to pick: folded, it shows its effects
      LINKS          a lit mod marks the slots it moves; a dial that mods move
                     names them, and a click on a name goes to that mod
 
@@ -38,10 +34,10 @@ const ST = window.STUDIO, put = ST.put, HUE = ST.HUE;
 const word = ST.word;
 const host = document.getElementById('st-strip');
 host.className = ''; host.textContent = '';
-host.innerHTML = `<div class="ss-top"><div class="st-slot" data-p="0"></div><div id="ss-lens"></div></div>
-  <div class="ss-bot"><div class="ss-id"><span class="ss-key" id="ss-key"></span><b id="ss-title"></b><span class="ss-sub" id="ss-sub"></span>
-    <button type="button" id="ss-rec" class="lz-rec"><b></b><span>Rec dial</span></button><div class="ss-go"><button type="button" id="ss-pv" title="previous preset" aria-label="Previous preset">‹</button><button type="button" id="ss-nx" title="next preset" aria-label="Next preset">›</button><button type="button" id="ss-fold"></button></div></div>
-  <div class="ss-cells" id="ss-cells"></div></div>`;
+host.innerHTML = `<div class="ss-snd"><div class="sb-e" id="sb-e"></div><div class="sb-two"><div class="sp-b" id="sb-k"></div><div class="sp-b" id="sp-pre-b"></div></div>
+  <div class="ss-id"><span class="ss-key" id="ss-key"></span><b id="ss-title"></b><span class="ss-sub" id="ss-sub"></span>
+    <button type="button" id="ss-rec" class="lz-rec"><b></b><span>Rec dial</span></button><div class="ss-go"><button type="button" id="ss-pv" title="previous preset" aria-label="Previous preset">‹</button><button type="button" id="ss-nx" title="next preset" aria-label="Next preset">›</button><button type="button" id="sp-save" title="save this sound to the library">save</button><button type="button" id="ss-fold"></button></div></div></div>
+  <div class="ss-main"><div class="ss-cells" id="ss-cells"></div><div id="ss-lens"></div></div>`;
 const bodyEl = document.getElementById('st-body');
 const lensEl = document.getElementById('ss-lens');
 const cellsEl = document.getElementById('ss-cells');
@@ -523,6 +519,12 @@ function showLens(c) {
   if (pp) pp.addEventListener('click', e => { const b = e.target.closest('[data-pad]'); if (b) pickPad(+b.dataset.pad); });
   ST.moved();
 }
+/* a long chain gets narrower tiles before it starts to scroll. Folded, it has no
+   width to measure: opening it asks again */
+function fit() {
+  for (const k of ['', ' tight', ' tight tiny']) { cellsEl.className = 'ss-cells' + k; if (cellsEl.scrollWidth <= cellsEl.clientWidth + 1) break; }
+}
+addEventListener('resize', () => fit());
 function build(v) {
   closeMenu();
   const sl = cellsEl.scrollLeft;
@@ -533,8 +535,7 @@ function build(v) {
       + g.cards.map(c => tileHtml(c)).join('')
       + (!g.cards.length ? (g.add ? `<button type="button" class="tl sg-add" data-g="${gi}">+</button>` : `<div class="tl wait">${g.wait ? 'per pad' : '—'}</div>`) : '')
       + `</div></div>`).join('');
-  /* a long chain gets narrower tiles before it starts to scroll */
-  cellsEl.className = 'ss-cells'; if (cellsEl.scrollWidth > cellsEl.clientWidth) cellsEl.className = 'ss-cells tight';
+  fit();
   CARDS.forEach(wireTile);
   document.querySelectorAll('.ss-rk-add,.sg-add').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); addTo(V.groups[+b.dataset.g]); }));
   cellsEl.querySelectorAll('.ss-rk[data-j]').forEach(r => r.addEventListener('click', () => {
@@ -655,10 +656,10 @@ ST.texts.push(() => {
   put($('ss-sub'), v.sub);
   put($('ss-pv'), v.master ? 'gone' : '', 'class'); put($('ss-nx'), v.master ? 'gone' : '', 'class');
   const shape = shaping(v);
-  if (put(bodyEl, shape ? 'shape' : 'play', 'class') && !shape) closeMenu();
+  put(host, (shape ? 'live' : '') + (v.master ? ' mst' : ''), 'class');
+  if (put(bodyEl, shape ? 'shape' : 'play', 'class')) { if (!shape) closeMenu(); else { fit(); lastOn = ''; } ST.moved(); }
   put($('ss-fold'), v.held && shape ? 'Keep open' : shape ? 'Done esc' : 'Shape ↵');
   put($('ss-lz-t'), L ? (L.prst ? L.title : word.title(L.rid, L.title, true)) || '' : '');
-  put(host, shape ? 'live' : '', 'class');
   if (v.prst && $('ss-rkp')) put($('ss-rkp'), 'ss-rk' + (v.prst.on ? ' on' : ''), 'class');
   v.groups.forEach((g, gi) => { /* past a slot's last param the arrows stop on the engine's '+' (↑ opens
        a new slot there): light the rack's own + so the cursor is never nowhere */
@@ -699,7 +700,7 @@ ST.stripView = () => model();
 ST.stripCards = () => CARDS;
 /* for the browser (ui/panels.js): the sound's own fields, and a choice by name */
 ST.sound = { card: () => V && !V.master ? V.prst : null, pad: pickPad, open: () => { if (V && V.prst) goCard(V.prst); },
-  pick(lbl, v) { ST.enter(); const c = fresh(V.prst), i = c ? c.dials.findIndex(d => d.lbl === lbl) : -1; if (i < 0) return; focusP(c, i); if (aimed) pickField(lbl, v); },
+  pick(lbl, v) { const desk = S.layer < 2; ST.enter(); const c = fresh(V.prst), i = c ? c.dials.findIndex(d => d.lbl === lbl) : -1; if (i < 0) return; focusP(c, i); if (aimed) pickField(lbl, v); if (desk && S.layer === 2) surface(); },     // picked on the desk: stay on the desk
   picks: lbl => picksOf(lbl, S.presets[V.pi]) || [], now: lbl => { const p = S.presets[V.pi]; return pickNow(lbl, p, lbl === 'model' ? p.pmodel || PROCNAMES[0] : ''); } };
 
 /* ---- measure: arcs and pictures, and the box each is clipped to ---- */

@@ -1,5 +1,32 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — 2026-12-14 (branch web-daw)
 
+## 2026-12-15, night 5 — folded, the strip is the sound; open, the slots are on top
+
+Gad: "maybe the strips collapsed version is just the engine/sound/preset selector
+... the open version can have the racks/slots on top and selected slot under",
+then "sound block can flip tho with preset view under the main title and stuff".
+
+- **Folded (Play)**: name and buttons, engine, kind, presets, four rows each. No
+  slots, no Rec dial unless it is recording. A click on an engine, a kind or a
+  preset is one undo and stays on the desk. A drum on a kit opens it.
+- **Open (Shape)**: name, engine, kind and presets down the left; the slots on top,
+  the selected one under them. A held scope opens this too.
+- **The master has no sound**, so folded it still shows its effects.
+- Long chains get a third, narrower tile (60 px: picture and name, no number)
+  before they scroll. A bass with five modulators now fits at 1440.
+- COST: a slot can no longer be dragged from the desk; return or a held scope
+  first. The name and its buttons move up when the strip opens.
+- Checks: ui ch5 69 at 1440, 68 at 1280, 0 wrong; ui ch4 3 wrong, asking a take for
+  oscillators; hints 49/49; walk 0 wrong 5, 2; strip 0 wrong 5, 4, 3, master; moves
+  22/22; mods 46/46; teach 0 wrong; keys ch5 1 false of 923 (dial at its stop);
+  frames 8.3 ms median, 9.4 max. `ui ch=2` (a kit, no drum picked) is 16 wrong and
+  was never run before: what I read of it asks a kit for oscillators, filters and
+  kinds. Not gone through one by one.
+
+**QA, most likely wrong first:** on the desk click a kind, then a preset, while a
+loop plays: it changes and the strip stays folded. Return, then esc. Hold ⌃ F on the
+desk: opens on the filter, folds when let go. On a kit click a drum. Press 0.
+
 ## 2026-12-15, night 4 — effect dials turn live; the sound is a browser on the left
 
 Gad: "Yes, do it" (drive, reverb size and the like, turning smoothly), then "can

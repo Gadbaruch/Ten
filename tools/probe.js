@@ -7489,25 +7489,24 @@ async function probeUi() {
         { const body = $('st-body'), top = id => Math.round($(id).getBoundingClientRect().top), gh = () => Math.round($('st-grid').getBoundingClientRect().height);
           const is = (w, l) => body.className === w && S.layer === l, at = () => body.className + ' layer ' + S.layer;
           const desk = () => { for (let n = 0; n < 3 && S.layer !== 1; n++) { ST.tap('Escape'); sync(); } };
-          desk(); const g1 = gh(), y1 = top('ss-cells'), n1 = top('ss-title'), k1 = top('st-keys'); row('escape folds to play', is('play', 1), at());
+          desk(); const g1 = gh(), n1 = Math.round($('ss-title').getBoundingClientRect().left), k1 = top('st-keys'); row('escape folds to play', is('play', 1), at());
           ST.tap('Enter'); sync(); const g2 = gh(); row('return opens shape', is('shape', 2), at());
-          row('the chain, the name and the keyboard do not move', top('ss-cells') === y1 && top('ss-title') === n1 && top('st-keys') === k1, y1 + '→' + top('ss-cells') + ' · ' + n1 + '→' + top('ss-title') + ' · ' + k1 + '→' + top('st-keys'));
+          { const b = id => $(id).getBoundingClientRect(), n2 = Math.round(b('ss-title').left); row('the keyboard does not move, the name keeps its column', n2 === n1 && top('st-keys') === k1, n1 + '→' + n2 + ' · ' + k1 + '→' + top('st-keys'));
+            row('open: name, engine, presets down the left, the slots above the editor', b('ss-title').bottom <= b('sb-e').top && b('sb-e').bottom <= b('sp-pre-b').top + 1 && b('ss-cells').bottom <= b('ss-lens').top + 1 && b('sp-pre-b').right <= b('ss-cells').left + 1, ''); }
           row('the mixer is taller in play', g1 > g2 + 100, g2 + ' → ' + g1);
           click($('ss-fold')); sync(); row('Done folds', is('play', 1), at());
           click($('ss-fold')); sync(); row('Shape opens', is('shape', 2), at());
           desk();
+          /* folded, it is the sound and nothing else, and a pick stays on the desk */
+          { const vis = x => { const e = document.querySelector(x); return !!(e && e.offsetParent); }, s7 = stash(CH);
+            row('folded: engine, kind and presets, no slots', vis('#sb-e .on') && vis('#sb-k .on') && vis('.sp-pr') && !vis('#ss-cells') && !vis('#ss-lens'), '');
+            for (const [w, q, f] of [['kind', '#sb-k [data-v="keys"]', () => S.presets[CH].cat], ['engine', '#sb-e [data-v="proc"]', () => engineOf(S.presets[CH])], ['preset', '.sp-pr:not(.on)', () => S.presets[CH].name]]) { if (isAudioCh(CH) && w === 'kind') continue;
+              sync(); const a = f(), n = UNDO.stack.length; click(document.querySelector(q)); sync(); row('folded: a ' + w + ' is one click, one undo, still on the desk', f() !== a && is('play', 1) && UNDO.stack.length === n + 1, a + ' → ' + f() + ' undo +' + (UNDO.stack.length - n) + ' ' + at()); }
+            unstash(CH, s7); sync(); }
           const drag = (key, dx, dy) => { const el = $('ss-' + key + '-c'), b = el.getBoundingClientRect(), x = b.x + 20, y = b.y + 20;
             const ev = (n, t, X, Y) => t.dispatchEvent(new PointerEvent(n, { bubbles: true, cancelable: true, pointerId: 9, button: 0, clientX: X, clientY: Y }));
             ev('pointerdown', el, x, y); ev('pointermove', $('ss-cells'), x + dx / 2, y + dy / 2); sync(); const mid = body.className, lit = $('ss-' + key + '-c').classList.contains('on');
             ev('pointermove', $('ss-cells'), x + dx, y + dy); ev('pointerup', $('ss-cells'), x + dx, y + dy); sync(); return { mid, lit }; };
-          const dragRow = (k, pi) => { const c = ST.stripCards().find(x => x.key === k); const a = JSON.stringify(presetData(S.presets[pi])), nU = UNDO.stack.length;
-            const m = drag(k, 60, -60), b = JSON.stringify(presetData(S.presets[pi]));
-            row('play: a drag on ch ' + pi + ' ' + k + ' turns it and stays on the desk', a !== b && m.mid === 'play' && m.lit && is('play', 1), 'changed ' + (a !== b) + ' mid ' + m.mid + ' lit ' + m.lit + ' end ' + at() + ' undo +' + (UNDO.stack.length - nU)); };
-          const f = ST.stripCards().find(c => c.rid === 'flt' && c.rm); if (f) dragRow(f.key, CH);
-          for (const pi of CHANS()) { if (pi === CH) continue; const kind = isCodeCh(pi) ? 'code' : isAudioCh(pi) || isGranCh(pi) ? 'aud' : null; if (!kind && pi !== (CH % 9) + 1) continue;
-            const s3 = stash(pi); mouseFocus('ch', pi); sync(); desk(); S.editSnd = CH; sync();
-            const c = kind ? ST.stripCards().find(x => x.key === kind) : ST.stripCards().find(x => !x.prst && !x.pads && x.rm); if (c) dragRow(c.key, pi);
-            unstash(pi, s3); }
           mouseFocus('ch', CH); sync();
           /* A HELD SCOPE OPENS THE EDITOR on its slot, and letting go folds it —
              without the engine's layer or cursor moving */
@@ -7538,13 +7537,12 @@ async function probeUi() {
               row('held ⌃F on a kit with no pad shows the pads', is('shape', 1) && !!document.querySelector('#ss-lens .ss-pads'), at());
               const pad = () => { click(document.querySelector('#ss-lens [data-pad="4"]')); sync(); }; pad(); K('KeyF', false); ctl(false); sync(); pad();
               row('…clicked, they stay open, and the next click picks', is('shape', 2) && S.prepFocus != null && pcOf(S.prepFocus) === 4, 'prepFocus ' + S.prepFocus + ' ' + at()); desk(); S.prepFocus = pf; mouseFocus('ch', CH); sync(); } }
-          const t = ST.stripCards().find(c => c.rid === 'flt') || ST.stripCards().find(c => !c.prst); { const el = $('ss-' + t.key + '-c'); for (const n of ['pointerdown', 'pointerup']) el.dispatchEvent(new PointerEvent(n, { bubbles: true, cancelable: true, pointerId: 9, button: 0 })); click(el); } sync(); row('play: a click on a tile opens shape on it', is('shape', 2) && S.curMod === t.mi, at() + ' curMod ' + S.curMod);
+          ST.enter(); sync(); const t = ST.stripCards().find(c => c.rid === 'flt') || ST.stripCards().find(c => !c.prst); { const el = $('ss-' + t.key + '-c'); for (const n of ['pointerdown', 'pointerup']) el.dispatchEvent(new PointerEvent(n, { bubbles: true, cancelable: true, pointerId: 9, button: 0 })); click(el); } sync(); row('a click on a tile puts it in the editor', is('shape', 2) && S.curMod === t.mi, at() + ' curMod ' + S.curMod);
           desk(); const nm = S.presets[CH].name; click($('ss-nx')); sync(); const nm2 = S.presets[CH].name; click($('ss-pv')); sync();
           row('play: › then ‹ walks the presets', nm2 !== nm && is('play', 1), nm + ' → ' + nm2 + ' → ' + S.presets[CH].name);
-          const rm = ST.stripCards().find(c => c.rm); if (rm) { const n = ST.stripCards().length; click(document.querySelector('#ss-' + rm.key + '-c .sc-x')); sync(); row('play: × removes and stays on the desk', ST.stripCards().length < n && is('play', 1), n + '→' + ST.stripCards().length + ' ' + at()); }
         }
         const cl = document.getElementById('ss-cells');
-        if (cl.scrollWidth > cl.clientWidth) { cl.scrollLeft = 0; wheel(cl, 120); row('strip: the wheel scrolls sideways', cl.scrollLeft > 0, 'scrollLeft ' + cl.scrollLeft); cl.scrollLeft = 0; }
+        ST.enter(); sync(); if (cl.scrollWidth > cl.clientWidth) { cl.scrollLeft = 0; wheel(cl, 120); row('strip: the wheel scrolls sideways', cl.scrollLeft > 0, 'scrollLeft ' + cl.scrollLeft); cl.scrollLeft = 0; }
       } finally { unstash(CH, st2); sync(); }
       try { Object.assign(CFG, JSON.parse(cfg0)); saveCfg(); } catch (_) {} }
 

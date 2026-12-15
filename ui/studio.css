@@ -222,8 +222,8 @@ body.studio #screen{display:none}
 .sp-set .sp-v{font:500 12px var(--mono);color:#8CF0D2;max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sp-set.num{cursor:ns-resize;touch-action:none}
 .sp-set.word .sp-v{color:#C5CAD6}
-#sp-clip-b{display:flex;flex-direction:column;gap:3px}
-#sp-clip-b .sp-cr:not(.sp-chd){flex:1 1 0;min-height:9px;max-height:26px;grid-template-rows:minmax(0,1fr)}
+#sp-clip-b{display:flex;flex-direction:column;gap:2px}
+#sp-clip-b .sp-cr:not(.sp-chd){flex:1 1 0;min-height:7px;max-height:26px;grid-template-rows:minmax(0,1fr)}
 .sp-cn{line-height:1}
 .sp-cr{display:grid;grid-template-columns:18px repeat(var(--n),minmax(0,1fr));gap:3px;align-items:stretch}
 .sp-cn{align-self:center}
@@ -376,28 +376,30 @@ body.studio #screen{display:none}
 .ss-pads button:hover{background:#1A1E27;color:var(--ink)}
 
 /* ---- the channel's sound (ui/strip.js): a CHAIN of quiet tiles, one LENS ---- */
-#st-strip{--hue:#8CF0D2;grid-area:strip;margin:0;display:flex;flex-direction:column;align-items:stretch;min-height:0;min-width:0;border-radius:16px;overflow:hidden;
+#st-strip{--hue:#8CF0D2;grid-area:strip;margin:0;display:flex;align-items:stretch;min-height:0;min-width:0;border-radius:16px;overflow:hidden;
   background:color-mix(in srgb,var(--hue) 4%,#0B0D11);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--hue) 34%,#151820)}
 #st-strip:not(.live){background:#0B0D11;box-shadow:inset 0 0 0 1px #171B23}
-.ss-top{flex:1;min-height:0;display:flex}.ss-bot{flex:none;display:flex;min-width:0}
-/* a list that goes on fades out instead of cutting a name in half */
-#sp-pre-b{-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent);padding-bottom:20px}
+.ss-snd{--w:clamp(246px,18vw,330px);flex:none;display:flex;min-width:0;min-height:0}
+.ss-main{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column}
 /* the strip's left end: which channel, which preset */
-.ss-id{flex:none;width:clamp(168px,13vw,220px);border-right:1px solid color-mix(in srgb,var(--hue) 12%,#151820);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 8px;align-items:center;align-content:center;height:var(--chain);box-sizing:border-box;padding:0 14px}
+.ss-id{order:-1;flex:none;width:var(--w);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 8px;align-items:center;align-content:center;height:var(--chain);box-sizing:border-box;padding:0 14px}
 .ss-go{grid-column:1/-1;display:flex;gap:4px;margin-top:5px}
 .ss-go button{height:24px;min-width:26px;padding:0 8px;border:0;border-radius:7px;background:#161A20;color:var(--ink2);font:500 12px var(--sans);cursor:pointer;white-space:nowrap}
 .ss-go button:hover{background:#1F252E;color:var(--ink)}
 #ss-fold{margin-left:auto}.ss-go .gone{display:none}
 .shape #ss-fold{background:var(--hue);color:#07080B}
-.play .ss-top{display:none}
+.play .ss-main{display:none}.play .ss-snd{flex:1}
+.play .lz-rec:not(.on){display:none}
+.mst .sb-e,.mst #sb-k{display:none!important}.play .mst .ss-main{display:flex}.play .mst .ss-snd{flex:none}.play .mst .sb-two,.play .mst #ss-lens{display:none}
 .ss-key{width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center;background:var(--hue);color:#07080B;font:700 11px var(--mono)}
 .ss-id>b{grid-column:2/-1;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ss-sub{grid-column:1/span 2;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-.ss-cells{position:relative;flex:1;display:flex;gap:18px;min-width:0;overflow-x:auto;overflow-y:hidden;height:var(--chain);box-sizing:border-box;padding:10px 16px 6px}
+.ss-cells{position:relative;flex:none;display:flex;gap:18px;min-width:0;overflow-x:auto;overflow-y:hidden;height:var(--chain);box-sizing:border-box;padding:10px 16px 6px}
 /* the bar is always drawn, so a chain that runs off the edge says so */
 .ss-cells::-webkit-scrollbar{height:4px}.ss-cells::-webkit-scrollbar-thumb{border-radius:2px;background:#2E3542}
 .ss-cells.tight{gap:12px}.tight .tl{width:92px;padding:5px 6px 4px}.tight .sg-t{gap:4px}.tight .tl.sg-add{width:40px}
+.ss-cells.tiny{gap:7px;padding:10px 10px 6px}.tiny .tl{width:60px;padding:5px 4px 4px}.tiny .sc-t{font-size:10.5px}.tiny .tl-p{margin-right:0}.tiny .tl-v{display:none}.tiny .sg-t{gap:3px}.tiny .tl.sg-add{width:34px}.tiny .ss-rk{gap:2px}
 .sg{flex:none;display:flex;flex-direction:column;gap:4px}
 .sg-t{display:flex;gap:6px}
 .ss-rk{display:flex;align-items:center;gap:6px;height:18px;padding:0 2px;font:500 11px var(--sans);color:var(--mute);cursor:pointer;white-space:nowrap;text-transform:capitalize}
@@ -425,7 +427,7 @@ body.studio #screen{display:none}
 .tl.sg-add{font-size:16px}
 .tl.sg-add:hover{color:var(--hue);box-shadow:inset 0 0 0 1px var(--hue)}
 /* the lens: in Shape, always here, always this big */
-#ss-lens{flex:1;min-height:0;display:flex;gap:20px;padding:12px 16px 2px}
+#ss-lens{flex:1;min-height:0;display:flex;gap:20px;padding:6px 16px 12px}
 #ss-lens .sc-pic{flex:0 0 clamp(220px,32%,420px);border-radius:10px;background:#07090D;cursor:crosshair;touch-action:none;user-select:none}
 #ss-lens .sc-pic.wave{flex-basis:clamp(260px,44%,620px)}
 .lz-r{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
@@ -482,27 +484,37 @@ body.studio #screen{display:none}
 .ss-by button:hover{background:var(--hue);color:#07080B}
 .ss-by i{font:500 10px var(--mono);color:var(--mute)}
 /* presets, inside the strip */
-/* the sound: engine on top, kind on the left, presets beside it. The left column
-   is as wide as the channel's name under it */
-#sp-pre{flex:none;width:clamp(300px,25vw,430px);min-height:0;background:color-mix(in srgb,var(--hue) 5%,#090B0F);box-shadow:none;border-radius:0;border-right:1px solid color-mix(in srgb,var(--hue) 12%,#151820)}
-#sp-pre .sp-h{padding:8px 10px 6px;gap:8px;text-transform:none;letter-spacing:0}
-#sp-pre .sp-h>b,#sp-pre .sp-sub{display:none}
-.sb-e{flex:1;display:flex;gap:2px;padding:2px;border-radius:9px;background:#12151B}
-.sb-e button{flex:1;height:24px;padding:0 4px;border:0;border-radius:7px;background:none;color:#B9BFCC;font:500 12px var(--sans);cursor:pointer}
+/* THE SOUND. Folded: engine, kind, presets, side by side, four rows each. Open:
+   the same three down the strip's left, engine across the top */
+.ss-snd .sp-b{padding:0 6px 16px;-webkit-mask-image:linear-gradient(#000 calc(100% - 16px),transparent);mask-image:linear-gradient(#000 calc(100% - 16px),transparent)}
+.ss-snd .sp-row{height:23px;font-size:12.5px;gap:7px;border-radius:6px;padding:0 8px;min-width:0}
+.ss-snd .sp-n{width:15px;flex:none}
+.sb-two{flex:1;min-width:0;min-height:0;display:flex}
+#sp-pre-b{flex:1;min-width:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));align-content:start;gap:0 4px}
+#sp-pre-b .sp-none{grid-column:1/-1}
+.sb-e{flex:none;display:flex;box-sizing:border-box}
+.sb-e button{border:0;border-radius:7px;background:none;color:#B9BFCC;font:500 12.5px var(--sans);cursor:pointer;white-space:nowrap}
 .sb-e button:hover{color:#fff;background:#1E2430}
 .sb-e button.on{background:var(--hue);color:#07080B;font-weight:600}
-.sb-two{flex:1;min-height:0;display:flex}
-#sp-pre .sp-b{padding:0 6px 16px;scroll-padding-bottom:18px}
-#sb-k{flex:none;width:clamp(92px,7.4vw,124px);-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
-#sp-pre-b{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));align-content:start;gap:0 4px}
-#sp-pre-b .sp-none{grid-column:1/-1}
-#sp-pre .sp-row{height:23px;font-size:12.5px;gap:7px;border-radius:6px;scroll-margin-bottom:18px}
-#sp-pre .sp-n{width:16px}
 .sb-r{text-transform:capitalize;color:#8A90A0;white-space:nowrap;overflow:hidden}
 .sb-r.on{background:#1E2430;color:var(--ink);font-weight:600}
+.play .ss-snd{height:var(--chain)}
+.play .ss-id{border-right:1px solid #171B23}
+.play .sb-e{flex-direction:column;width:112px;padding:7px 8px;gap:1px;border-right:1px solid #171B23}
+.play .sb-e button{flex:1;min-height:0;padding:0 9px;text-align:left}
+/* four whole rows, never a half one */
+.ss-snd .sp-b{scroll-snap-type:y mandatory}.ss-snd .sp-row{scroll-snap-align:start}
+.play .ss-snd .sp-b{padding:5px 6px 0;scroll-padding-top:5px;-webkit-mask-image:none;mask-image:none}
+.play #sb-k{flex:0 1 356px;display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));align-content:start;gap:0 2px;border-right:1px solid #171B23;-webkit-mask-image:none;mask-image:none;padding-bottom:4px}
+.play #sb-k .sp-row,.play #sp-pre-b .sp-row{height:calc((var(--chain) - 10px)/4)}
+.shape .ss-snd{flex-direction:column;width:var(--w);background:color-mix(in srgb,var(--hue) 5%,#090B0F);border-right:1px solid color-mix(in srgb,var(--hue) 12%,#151820)}
+.shape .sb-e{gap:2px;margin:8px 10px 6px;padding:2px;border-radius:9px;background:#12151B}
+.shape .sb-e button{flex:1 1 auto;height:24px;padding:0 4px;font-size:12px}
+.shape #sb-k{flex:none;width:102px}
+.shape .ss-id{border-bottom:1px solid color-mix(in srgb,var(--hue) 12%,#151820)}
 /* where the arrows are, in the sound */
-#sb-e.foc{box-shadow:0 0 0 1.5px var(--hue)}
-#sp-pre .foc .on{box-shadow:inset 0 0 0 1.5px var(--hue)}
+.shape #sb-e.foc{box-shadow:0 0 0 1.5px var(--hue)}
+.shape .ss-snd .foc .on{box-shadow:inset 0 0 0 1.5px var(--hue)}
 #sp-chs{flex:1 1 0;min-height:0}
 #sp-chs-b{flex:1;min-height:0}
 

@@ -21,11 +21,9 @@ const panel = (n, id, title, extra) => {
   s.innerHTML = `<div class="sp-h"><b id="${id}-t">${title}</b><span class="sp-sub" id="${id}-sub"></span>${extra || ''}</div><div class="sp-b" id="${id}-b"></div>`;
   return $(id + '-b');
 };
-const pB = panel(0, 'sp-pre', 'Sound', '<button type="button" class="sp-btn" id="sp-save" title="save this sound to the library">save</button>');
-/* engine on top, kind down the left, presets beside it */
-pB.parentNode.querySelector('.sp-h').insertAdjacentHTML('afterbegin', '<div class="sb-e" id="sb-e"></div>');
-{ const two = document.createElement('div'), k = document.createElement('div'); two.className = 'sb-two'; k.id = 'sb-k'; k.className = 'sp-b'; pB.before(two); two.append(k, pB); }
-const eB = $('sb-e'), kB = $('sb-k');
+/* the sound: engine, kind, presets. Folded they are three columns side by side;
+   open, they stand down the strip's left (ui/strip.js owns the frame) */
+const pB = $('sp-pre-b'), eB = $('sb-e'), kB = $('sb-k');
 /* the channel scope is drawn by ui/strip.js into #sp-chs-b. The channel's own
    PRST rack is the first tile of the strip's chain. */
 panel(2, 'sp-chs', 'Channel');
@@ -63,7 +61,9 @@ const stepPre = d => {
 };
 $('ss-pv').addEventListener('click', () => stepPre(-1));
 $('ss-nx').addEventListener('click', () => stepPre(1));
-let sbSig = '';
+/* scroll a list, and only that list */
+const show = (el, box) => { const a = el.offsetTop - box.offsetTop, h = el.offsetHeight; if (a < box.scrollTop) box.scrollTop = a; else if (a + h > box.scrollTop + box.clientHeight - 26) box.scrollTop = a + h + 26 - box.clientHeight; };
+let sbSig = '', sbFold = '';
 ST.texts.push(() => {
   const p = S.presets[ch()], list = S.mSel || !p ? [] : pool();
   const sig = (S.mSel ? 'm' : ch() + ':' + (p && p.cat) + (model() ? p.pmodel : '')) + ':' + list.length + (aud() ? LOOPCAT : '');
@@ -73,13 +73,13 @@ ST.texts.push(() => {
       : list.length ? list.map((en, n) => `<div class="sp-row sp-pr" id="sp-pr${n}" data-n="${n}"><span class="sp-n">${n + 1}</span><span class="sp-name">${esc(ST.word.name(en.name))}</span></div>`).join('')
       : `<div class="sp-none">no ${esc(p && p.cat || 'misc')} presets in the library</div>`;
   }
-  put($('sp-save'), aud() || model() || S.mSel ? 'sp-btn gone' : 'sp-btn', 'class');
+  put($('sp-save'), aud() || model() || S.mSel ? 'gone' : '', 'class');
   const at = p && list.length ? atOf(p, list) : -1;
+  const fold = $('st-body').className, turned = fold !== sbFold; sbFold = fold;      // the lists changed shape: bring the lit ones back
   list.forEach((en, n) => {
     const el = $('sp-pr' + n);
-    if (el && put(el, 'sp-row sp-pr' + (n === at ? ' on' : ''), 'class') && n === at) el.scrollIntoView({ block: 'nearest' });
+    if (el && put(el, 'sp-row sp-pr' + (n === at ? ' on' : ''), 'class') | turned && n === at) show(el, pB);
   });
-  pB.parentNode.parentNode.style.setProperty('--hue', HUE[ch()] || '#8CF0D2');
   /* engine and kind: the same choices the arrows walk */
   const k = S.mSel || !p || !ST.view() ? '' : kindOf(), E = k ? ST.sound.picks('engine') : [];
   const K = !k ? [] : k === 'pad' ? Array.from({ length: 12 }, (_, i) => [i, NN[i] + ' ' + ST.word.cat((p.kit && p.kit[i] && p.kit[i].cat) || '')]) : ST.sound.picks(k);
@@ -90,7 +90,7 @@ ST.texts.push(() => {
   if (!k) return;
   const e0 = ST.sound.now('engine'), k0 = k === 'pad' ? (S.prepFocus == null ? -1 : pcOf(S.prepFocus)) : ST.sound.now(k);
   E.forEach(([v]) => put($('sb-e_' + v), v === e0 ? 'on' : '', 'class'));
-  K.forEach(([v], n) => { const el = $('sb-k_' + n); if (el && put(el, 'sp-row sb-r' + (v === k0 ? ' on' : ''), 'class') && v === k0) el.scrollIntoView({ block: 'nearest' }); });
+  K.forEach(([v], n) => { const el = $('sb-k_' + n); if (el && put(el, 'sp-row sb-r' + (v === k0 ? ' on' : ''), 'class') | turned && v === k0) show(el, kB); });
   /* which of the three the arrows are on */
   const c = ST.sound.card(), f = c && c.on && c.dials[c.foc] ? c.dials[c.foc].lbl : '';
   put(eB, 'sb-e' + (f === 'engine' ? ' foc' : ''), 'class'); put(kB, 'sp-b' + (f && f === k ? ' foc' : ''), 'class');
