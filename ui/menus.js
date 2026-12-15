@@ -195,6 +195,7 @@ const stepRow = (row, d) => { try { row.a(d); saveCfg(); } catch (e) { console.e
 const CARDS = [['Your keys', 0, ['keys', 'vel', 'scale', 'key', 'mode', 'latch', 'midi in', 'dial', 'hid']],
   ['Recording and loops', 1, ['rec', 'listen', 'defLen', 'swing', 'groove', 'smix']],
   ['Microphone', 2, ['mic dev', 'mic gain', 'monitor', 'mic sync', 'mic trim']],
+  ['Look', 1, ['look']],
   ['Help', 2, ['build', 'copy patch', 'stuck']]];
 ST.setCards = () => {
   const vis = setVis().filter(x => x.g !== 'Look'), placed = new Set(CARDS.flatMap(c => c[2]));
@@ -205,11 +206,12 @@ ST.setCards = () => {
 function buildSheet() {
   ST.forget('pg-sv'); ST.forget('pg-sr');
   const cs = ST.setCards();
-  $('pg-sheet').innerHTML = [0, 1, 2].map(col => `<div class="pg-col">${cs.filter(c => c.col === col).map(c => `<section class="pg-card"><div class="pg-ct"><b>${c.title}</b></div>` +
+  $('pg-sheet').innerHTML = [0, 1, 2].map(col => `<div class="pg-col">${cs.filter(c => c.col === col).map(c => `<section class="pg-card"><div class="pg-ct"><b>${c.title}</b></div>${c.title === 'Look' ? '<div class="lks" id="pg-looks">' + ST.lookPics() + '</div>' : ''}` +
     c.rows.map(row => {
       const i = SETTINGS.indexOf(row);
       return `<div class="pg-sr ${kindOf(row)}" id="pg-sr${i}" data-i="${i}"><span><em>${esc(ST.word.set(row.n))}</em>${ST.word.setSay(row.n) ? '<small>' + esc(ST.word.setSay(row.n)) + '</small>' : ''}</span><b id="pg-sv${i}"></b></div>`;
     }).join('') + '</section>').join('')}</div>`).join('');
+  for (const b of $('pg-sheet').querySelectorAll('.lk')) b.addEventListener('click', () => setLook(b.dataset.look));
   for (const r of $('pg-sheet').querySelectorAll('.pg-sr')) {
     const row = SETTINGS[+r.dataset.i];
     if (r.classList.contains('act')) r.addEventListener('click', () => stepRow(row, 1));
@@ -254,6 +256,7 @@ ST.texts.push(() => {
     }
   }
   if (inSet) {
+    for (const b of document.querySelectorAll('.lk')) b.classList.toggle('on', b.dataset.look === (CFG.look || 'plum'));
     const vis = setVis();
     const sig = vis.map(x => x.n).join('|');
     if (sig !== sheetSig) { sheetSig = sig; buildSheet(vis); }

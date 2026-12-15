@@ -3,7 +3,7 @@
 Written by `node tools/features.js` from `ui/features.js`. Do not edit by hand.
 The Find window (⌘F) also lists what the engine names itself: the parts of a sound, every setting, the pads and the note tricks.
 
-96 features. 83 by key and mouse, 9 by key only, 4 by mouse only. All of them in Find.
+97 features. 83 by key and mouse, 9 by key only, 5 by mouse only. All of them in Find.
 
 ## Play
 
@@ -159,4 +159,15 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 |---|---|---|
 | Find anything | left ⌘ + F or F1 | Find, at the top |
 | Settings | left ⇧ + esc | Settings, at the top |
+
+## Settings
+
+| What | Keys | Mouse |
+|---|---|---|
+| Change the look: Plum, Night, Bone, Tape, Bubblegum, Arcade | **none** | Settings, Look |
+
+## Finding your way
+
+| What | Keys | Mouse |
+|---|---|---|
 | Back out of anything | esc | Close |

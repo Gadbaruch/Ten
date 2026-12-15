@@ -372,7 +372,7 @@ ST.draws.push(g => {
   for (const [c, t0] of glow) {
     const a = 1 - (now - t0) / 450, B = R[c];
     if (a <= 0 || !B) { if (!down.has(c)) glow.delete(c); continue; }
-    const col = /^Digit/.test(c) ? HUE[+c.slice(5)] : c === 'Tab' ? '#FF5A50' : c === 'Slash' ? '#A88BFF' : '#FF7A6B';
+    const col = /^Digit/.test(c) ? HUE[+c.slice(5)] : c === 'Tab' ? '#FF5A50' : c === 'Slash' ? '#A88BFF' : ST.look ? ST.look.press : '#FF7A6B';
     const cx = B.x + B.w / 2, cy = B.y + B.h / 2, rad = Math.max(B.w, B.h) * (0.7 + 0.5 * (1 - a));
     const gr = g.createRadialGradient(cx, cy, 0, cx, cy, rad);
     gr.addColorStop(0, col + Math.round(a * 120).toString(16).padStart(2, '0')); gr.addColorStop(1, col + '00');

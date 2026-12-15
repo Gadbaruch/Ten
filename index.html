@@ -7,7 +7,8 @@
 <script>
 /* the old face (?ui=old) must never paint under the new one, not even for the frame before
    ui/studio.js arrives — the class goes on before the body exists */
-if(!/[?&]ui=old\b/.test(location.search))document.documentElement.className+=' studio-boot';
+if(!/[?&]ui=old\b/.test(location.search)){document.documentElement.className+=' studio-boot';
+  try{const b=localStorage.getItem('ten-look-bg');if(/^#[0-9a-f]{6}$/i.test(b))document.documentElement.style.background=b;}catch(_){}}
 </script>
 <style>.studio-boot #screen{display:none}.studio-boot,.studio-boot body{background:#332F49}</style>
 <style>
@@ -1148,6 +1149,7 @@ const CFG=Object.assign({overdub:0,listen:1,defLen:1,scaleOn:1,key:0,scale:0,wil
 for(const k of ['ledMeter','ledAny','d5on','d5b','d5h','d5full','hidArrows',
                 'toolKey','scopeKey','kWin','kMenu'])
   if(k in CFG)delete CFG[k];
+const setLook=id=>{CFG.look=id; S.setSel=SETTINGS.findIndex(x=>x.n==='look'); saveCfg();dirty=true;};      // the mouse's way to the same row
 const saveCfg=()=>{try{localStorage.setItem('ten-cfg',JSON.stringify(CFG));}catch(_){}};
 const DEFLENS=[1,2,4,8];
 function snapToPCs(midi,pcs){          // nearest note whose pitch-class is allowed
@@ -1524,7 +1526,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-15.1903';
+const BUILD='2026-12-15.1921';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -1603,6 +1605,10 @@ const SETTINGS=[
  {n:'text',g:'Look',   v:()=>(CFG.uiText??62)+'%',     a:d=>{CFG.uiText=clamp((CFG.uiText??62)+d,20,100);applyTheme();}},
  {n:'rows',g:'Look',   v:()=>String(CFG.vrows??16),    a:d=>CFG.vrows=clamp((CFG.vrows??16)+d*4,8,64)},
  {n:'rowpx',g:'Look',  v:()=>(CFG.rowH??14)+'px',      a:d=>CFG.rowH=clamp((CFG.rowH??14)+d,5,30)},
+ /* the studio face's look: the table is ui/looks.js, the choice is ours so it saves and
+    the arrows walk it. The old face has none, so there the row is not there. */
+ {n:'look',g:'Behavior',h:()=>!(window.STUDIO&&STUDIO.looks), v:()=>CFG.look||'plum',
+              a:d=>{const L=STUDIO.looks.map(x=>x.id); CFG.look=L[fmod(L.indexOf(CFG.look||'plum')+d,L.length)];}},
  {n:'rec',g:'Behavior',    v:()=>['ovwrt','ovdub','smart'][CFG.overdub||0], a:d=>CFG.overdub=fmod((CFG.overdub||0)+d,3)},
  {n:'listen',g:'Behavior', v:()=>CFG.listen?'on':'off',     a:()=>CFG.listen=CFG.listen?0:1},
  {n:'defLen',g:'Behavior', v:()=>DEFLENS[CFG.defLen]+'bar', a:d=>CFG.defLen=clamp(CFG.defLen+d,0,3)},

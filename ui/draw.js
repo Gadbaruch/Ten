@@ -8,7 +8,7 @@
    compressor's reduction), which it only reads.
    ===================================================================== */
 (function(){
-const D = window.STUDIO.draw = {};
+const D = window.STUDIO.draw = {}, C = window.STUDIO.C;
 const TAU = Math.PI * 2;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
@@ -75,11 +75,11 @@ D.curve = (g, B, db, hue, fill) => {
   g.strokeStyle = hue; g.lineWidth = 2; g.stroke();
 };
 D.grid = (g, B) => {
-  g.strokeStyle = '#352F50'; g.lineWidth = 1; g.beginPath();
+  g.strokeStyle = C.w1; g.lineWidth = 1; g.beginPath();
   for (const f of [100, 1000, 10000]) { const x = Math.round(fx(B, f)) + 0.5; g.moveTo(x, B.y); g.lineTo(x, B.y + B.h); }
   const z = Math.round(dbY(B, 0)) + 0.5; g.moveTo(B.x, z); g.lineTo(B.x + B.w, z);
   g.stroke();
-  g.fillStyle = '#8E85B4'; g.font = '500 9px ui-monospace,monospace';
+  g.fillStyle = C.wt; g.font = '500 9px ui-monospace,monospace';
   for (const [f, l] of [[100, '100'], [1000, '1k'], [10000, '10k']]) g.fillText(l, fx(B, f) + 3, B.y + B.h - 3);
 };
 
@@ -193,7 +193,7 @@ D.lfo = (g, B, wav, skew, phase, hue, t) => {
 /* ---- a compressor: in dB across, out dB up, with the knee ---- */
 D.comp = (g, B, thr, ratio, knee, hue, inDb, gr) => {
   const lo = -60, X = db => B.x + (db - lo) / -lo * B.w, Y = db => B.y + B.h - (db - lo) / -lo * B.h;
-  g.strokeStyle = '#3D375A'; g.lineWidth = 1; g.beginPath(); g.moveTo(X(lo), Y(lo)); g.lineTo(X(0), Y(0)); g.stroke();
+  g.strokeStyle = C.wl; g.lineWidth = 1; g.beginPath(); g.moveTo(X(lo), Y(lo)); g.lineTo(X(0), Y(0)); g.stroke();
   const out = i => { const o = i - thr, kk = knee || 0;
     if (2 * o < -kk) return i;
     if (2 * Math.abs(o) <= kk) return i + (1 / ratio - 1) * (o + kk / 2) * (o + kk / 2) / (2 * kk || 1);
@@ -211,7 +211,7 @@ D.comp = (g, B, thr, ratio, knee, hue, inDb, gr) => {
    quieter; ping-pong alternates them above and below the line ---- */
 D.echo = (g, B, sec, fb, pong, mix, color, hue) => {
   const win = Math.max(1.2, sec * 5.5), X = t => B.x + 6 + t / win * (B.w - 12), mid = pong ? B.y + B.h / 2 : B.y + B.h - 4, hh = pong ? B.h / 2 - 6 : B.h - 10;
-  g.strokeStyle = '#3D375A'; g.lineWidth = 1; g.beginPath(); g.moveTo(B.x, mid + 0.5); g.lineTo(B.x + B.w, mid + 0.5); g.stroke();
+  g.strokeStyle = C.wl; g.lineWidth = 1; g.beginPath(); g.moveTo(B.x, mid + 0.5); g.lineTo(B.x + B.w, mid + 0.5); g.stroke();
   g.lineCap = 'round';
   g.strokeStyle = '#BDB6D8'; g.lineWidth = 3; g.beginPath(); g.moveTo(X(0), mid); g.lineTo(X(0), mid - hh); g.stroke();
   let a = clamp(mix ?? 0.5, 0.05, 1), first = null;
@@ -246,7 +246,7 @@ D.tail = (g, B, sec, damp, pre, hue) => {
 /* ---- a waveshaper: input across, output up, the engine's own curve ---- */
 D.shaper = (g, B, curve, hue, inPk) => {
   const cx = B.x + B.w / 2, cy = B.y + B.h / 2, r = Math.min(B.w, B.h) / 2 - 6;
-  g.strokeStyle = '#3D375A'; g.lineWidth = 1; g.beginPath(); g.moveTo(cx - r, cy + r); g.lineTo(cx + r, cy - r); g.moveTo(cx - r, cy); g.lineTo(cx + r, cy); g.moveTo(cx, cy - r); g.lineTo(cx, cy + r); g.stroke();
+  g.strokeStyle = C.wl; g.lineWidth = 1; g.beginPath(); g.moveTo(cx - r, cy + r); g.lineTo(cx + r, cy - r); g.moveTo(cx - r, cy); g.lineTo(cx + r, cy); g.moveTo(cx, cy - r); g.lineTo(cx, cy + r); g.stroke();
   if (!curve) return { x: cx, y: cy };
   g.beginPath();
   for (let i = 0; i < curve.length; i += 8) { const x = cx - r + i / (curve.length - 1) * 2 * r, y = cy - curve[i] * r; i ? g.lineTo(x, y) : g.moveTo(x, y); }
@@ -277,7 +277,7 @@ D.history = (g, B, hist, at, hue, line, below) => {
   const n = hist.length, bw = B.w / n;
   for (let i = 0; i < n; i++) {
     const k = (at + i) % n, v = clamp(hist[k], 0, 1), h = v * (B.h - 6);
-    g.fillStyle = line != null && v < line ? (below || '#8E85B4') : hue;
+    g.fillStyle = line != null && v < line ? (below || C.wt) : hue;
     g.fillRect(B.x + i * bw, B.y + B.h - 3 - h, Math.max(1, bw - 1), h);
   }
   if (line != null) { const y = B.y + B.h - 3 - clamp(line, 0, 1) * (B.h - 6); g.strokeStyle = '#F7F4FF'; g.lineWidth = 1.5; g.setLineDash([4, 4]); g.beginPath(); g.moveTo(B.x, y); g.lineTo(B.x + B.w, y); g.stroke(); g.setLineDash([]); return { x: B.x + B.w - 12, y }; }
@@ -288,7 +288,7 @@ D.history = (g, B, hist, at, hue, line, below) => {
 D.unison = (g, B, n, cents, wide, hue) => {
   n = Math.max(1, Math.round(n || 1));
   const cx = B.x + B.w / 2, cy = B.y + B.h / 2, maxC = 50, hw = (B.w / 2 - 10) * clamp(wide, 0, 1), hh = (B.h / 2 - 8) * clamp(cents / maxC, 0, 1);
-  g.strokeStyle = '#3D375A'; g.lineWidth = 1; g.beginPath(); g.moveTo(B.x, cy); g.lineTo(B.x + B.w, cy); g.moveTo(cx, B.y); g.lineTo(cx, B.y + B.h); g.stroke();
+  g.strokeStyle = C.wl; g.lineWidth = 1; g.beginPath(); g.moveTo(B.x, cy); g.lineTo(B.x + B.w, cy); g.moveTo(cx, B.y); g.lineTo(cx, B.y + B.h); g.stroke();
   for (let i = 0; i < n; i++) {
     const u = n === 1 ? 0 : i / (n - 1) * 2 - 1, x = cx + u * hw, y = cy - u * hh;
     g.fillStyle = hue; g.globalAlpha = n === 1 ? 1 : 0.55 + 0.45 * (1 - Math.abs(u));
@@ -308,8 +308,8 @@ D.unison = (g, B, n, cents, wide, hue) => {
    ARPDIVB, grvTyp, t (bar phase 0..1)} — the engine's own tables, passed in. ---- */
 D.play = (g, B, typ, sl, hue, x) => {
   const N = 16, X = k => B.x + 8 + k / N * (B.w - 16), mid = B.y + B.h / 2, top = B.y + 6, bot = B.y + B.h - 6, H = bot - top;
-  const dim = '#3D375A';
-  const grid = () => { g.fillStyle = '#211D33'; for (let k = 0; k <= N; k++) g.fillRect(Math.round(X(k)), top, 1, H); g.fillStyle = '#3D375A'; for (let k = 0; k <= N; k += 4) g.fillRect(Math.round(X(k)), top, 1, H); };
+  const dim = C.wl;
+  const grid = () => { g.fillStyle = C.w1; for (let k = 0; k <= N; k++) g.fillRect(Math.round(X(k)), top, 1, H); g.fillStyle = C.wl; for (let k = 0; k <= N; k += 4) g.fillRect(Math.round(X(k)), top, 1, H); };
   const hit = (xx, yy, r, c, a) => { g.globalAlpha = a ?? 1; g.fillStyle = c || hue; g.beginPath(); g.arc(xx, yy, r, 0, TAU); g.fill(); g.globalAlpha = 1; };
   const bar = (x0, x1, yy, c, a) => { g.globalAlpha = a ?? 1; g.fillStyle = c || hue; g.fillRect(x0, yy - 3, Math.max(2, x1 - x0), 6); g.globalAlpha = 1; };
   const play = () => { if (x.t != null) { g.fillStyle = '#FFFFFF22'; g.fillRect(X(x.t * N), top, 1.5, H); } };
@@ -319,7 +319,7 @@ D.play = (g, B, typ, sl, hue, x) => {
       const iv = x.chordShape(sl), lo = Math.min(0, ...iv) - 1, hi = Math.max(24, ...iv) + 1, n = hi - lo + 1, kw = (B.w - 16) / n;
       for (let m = lo; m <= hi; m++) {
         const blk = [1, 3, 6, 8, 10].includes(((m % 12) + 12) % 12), on = iv.includes(m), kx = B.x + 8 + (m - lo) * kw;
-        g.fillStyle = on ? hue : blk ? '#141124' : '#3D375A';
+        g.fillStyle = on ? hue : blk ? C.well : C.wl;
         g.fillRect(kx + 0.5, blk ? top : top, kw - 1, blk ? H * 0.62 : H);
         if (on && m === Math.min(...iv)) { g.fillStyle = '#1B1730'; g.font = '600 9px ui-monospace,monospace'; g.fillText('R', kx + kw / 2 - 3, bot - 4); }
       }
@@ -373,7 +373,7 @@ D.play = (g, B, typ, sl, hue, x) => {
     }
     case 'flam': {                                    // grace hits before the beat, quieter
       const gap = sl.p1 ?? 30, hits = Math.round(sl.p2 ?? 1), lv = sl.p3 ?? 0.5, win = 160, xx = ms => B.x + B.w * 0.75 + ms / win * (B.w * 0.7);
-      g.strokeStyle = '#3D375A'; g.beginPath(); g.moveTo(B.x, bot); g.lineTo(B.x + B.w, bot); g.stroke();
+      g.strokeStyle = C.wl; g.beginPath(); g.moveTo(B.x, bot); g.lineTo(B.x + B.w, bot); g.stroke();
       g.fillStyle = hue; g.fillRect(xx(0) - 2, top, 4, H);
       for (let k = 1; k <= hits; k++) { g.globalAlpha = 0.4 + 0.6 * lv; g.fillRect(xx(-gap * k) - 1.5, bot - H * lv, 3, H * lv); }
       g.globalAlpha = 1;
@@ -388,7 +388,7 @@ D.play = (g, B, typ, sl, hue, x) => {
     }
     case 'len': {                                     // as played, then as it will sound
       const L = sl.p1 ?? 1, add = sl.p2 || 0, base = 0.25, w = (B.w - 16) / 2;
-      bar(B.x + 8, B.x + 8 + w * base, top + H * 0.3, '#8E85B4');
+      bar(B.x + 8, B.x + 8 + w * base, top + H * 0.3, C.wt);
       const out = Math.max(sl.p3 ?? 0.02, base * L + add * 0.5);
       bar(B.x + 8, B.x + 8 + Math.min(B.w - 16, w * out), top + H * 0.7, hue);
       return { x: B.x + 8 + Math.min(B.w - 16, w * out), y: top + H * 0.7 };
@@ -400,7 +400,7 @@ D.play = (g, B, typ, sl, hue, x) => {
     }
     case 'spry': {                                    // a cloud around the held note
       const dens = sl.p1 ?? 6, sp = sl.p2 ?? 7, ch = (sl.p3 ?? 50) / 100, n = Math.min(80, Math.round(dens * 2));
-      g.fillStyle = '#8E85B4'; g.fillRect(B.x + 8, mid - 1, B.w - 16, 2);
+      g.fillStyle = C.wt; g.fillRect(B.x + 8, mid - 1, B.w - 16, 2);
       for (let k = 0; k < n; k++) { const u = (k + (rnd() * ch * 0.5)) / n, v = rnd() * sp / 24; hit(B.x + 8 + u * (B.w - 16), mid - v * H / 2, 3, hue, 0.4 + 0.6 * Math.abs(rnd())); }
       return { x: B.x + B.w - 14, y: mid - sp / 24 * H / 2 };
     }

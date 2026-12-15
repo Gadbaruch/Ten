@@ -93,6 +93,7 @@ const TIP = {
 /* ---- the settings: [name, what it does], by the engine's own row name, and the
    few values that are short for something ---- */
 const SETW = {
+  look: ['This look', 'click a picture, or press ↑↓'],
   keys: ['Keyboard layout', 'all letters, or like a piano'], build: ['Version', 'click to look for a newer one'], 'copy patch': ['Copy this sound', 'the channel’s sound as text'],
   dial: ['Arrow keys', 'even steps, or the deeper you press the bigger'], latch: ['Latch', 'hold left ⌥ and play: the notes stay on'], stuck: ['Notes sounding', 'click for a report if one hangs'],
   swing: ['Swing', 'how late the off-beats land'], groove: ['Groove', 'the pattern swing follows'], rec: ['Recording', 'what new notes do to the ones already there'],
@@ -103,7 +104,7 @@ const SETW = {
   'midi in': ['MIDI keyboard', 'on its own, or next to this one'], hid: ['Pressure keyboard', 'connect a hall-effect board'],
   grid: ['Grid', ''], theme: ['Colours', ''], font: ['Font', ''], cell: ['Cell light', ''], lift: ['Lift', ''], dim: ['Dim', ''], text: ['Text light', ''], rows: ['Rows', ''], rowpx: ['Row height', '']
 };
-const SETV = { keys: { full: 'every letter' }, 'copy patch': { '⌃c': 'copy' }, dial: { steps: 'even', pressure: 'by pressure' }, latch: { '⌥ holds': 'on' }, rec: { ovwrt: 'replace', ovdub: 'add', smart: 'smart' }, 'mic sync': { '▶ measure': 'measure' }, 'midi in': { '+kbd': 'both', solo: 'alone' },
+const SETV = { look: { plum: 'Plum', night: 'Night', bone: 'Bone', tape: 'Tape', gum: 'Bubblegum', arcade: 'Arcade' }, keys: { full: 'every letter' }, 'copy patch': { '⌃c': 'copy' }, dial: { steps: 'even', pressure: 'by pressure' }, latch: { '⌥ holds': 'on' }, rec: { ovwrt: 'replace', ovdub: 'add', smart: 'smart' }, 'mic sync': { '▶ measure': 'measure' }, 'midi in': { '+kbd': 'both', solo: 'alone' },
   mode: { maj: 'major', min: 'minor', dor: 'dorian', mix: 'mixolydian', pmaj: 'major pent', pmin: 'minor pent', hmin: 'harmonic minor', chr: 'chromatic' } };
 /* ---- the engine's own messages, in words: [pattern, (match) → sentence]. Only
    the ones a hand meets in its first minutes; anything else is shown as it is */

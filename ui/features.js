@@ -134,5 +134,6 @@ window.STUDIO.FEATS = /*FEATS*/[
 
 {g:'Finding your way',id:'find',n:'Find anything',k:['MetaLeft','KeyF'],t:'or F1',sel:'#st-nav-find',m:'Find, at the top',w:'help search keys shortcuts manual'},
 {g:'Finding your way',id:'settings',n:'Settings',k:['ShiftLeft','Escape'],sel:'#st-nav-set',m:'Settings, at the top',run:1,w:'preferences options controller midi'},
+{g:'Settings',id:'look',n:'Change the look: Plum, Night, Bone, Tape, Bubblegum, Arcade',s:'Colours, keys and lettering. Nothing about the sound',at:'set',sel:'#pg-looks',m:'Settings, Look',t:'on the Settings page, ←→ to the Look row, then ↑↓',w:'theme colour color mode skin dark light pink brown neon appearance design'},
 {g:'Finding your way',id:'back',n:'Back out of anything',k:['Escape'],sel:'#ss-fold',at:'edit',m:'Close',run:1,w:'exit close leave'}
 ]/*END*/;

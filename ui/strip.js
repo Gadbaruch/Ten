@@ -30,7 +30,7 @@
    strip cannot disagree with what the arrows walk.
    ===================================================================== */
 (function(){
-const ST = window.STUDIO, put = ST.put, HUE = ST.HUE;
+const ST = window.STUDIO, put = ST.put, HUE = ST.HUE, C = ST.C;
 const word = ST.word;
 const host = document.getElementById('st-strip');
 host.className = ''; host.textContent = '';
@@ -817,7 +817,7 @@ function drawEditor(g, B, c, mini) {
     const p = Dw.comp(g, inset(B, 3), thr, ratio, knee, hue, pk, cp ? cp.reduction : 0);
     const lb = XTYPES[sl.typ] === 'comp';
     H('c', p.x, p.y, lb ? 'thresh' : 'ceil', lb ? 'ratio' : null, 4, 5);
-    if (cp) { const gr = Math.min(24, -cp.reduction), bx = B.x + B.w - 7; g.fillStyle = '#3D375A'; g.fillRect(bx, B.y + 3, 4, B.h - 6); g.fillStyle = '#FFB547'; g.fillRect(bx, B.y + 3, 4, (B.h - 6) * gr / 24); }
+    if (cp) { const gr = Math.min(24, -cp.reduction), bx = B.x + B.w - 7; g.fillStyle = C.wl; g.fillRect(bx, B.y + 3, 4, B.h - 6); g.fillStyle = '#FFB547'; g.fillRect(bx, B.y + 3, 4, (B.h - 6) * gr / 24); }
   } else if (EK === 'dly') {
     const sec = 0.02 + (sl.p1 ?? 0.3) * 1.3, pong = Math.round(sl.p3 || 0) >= 2;
     const p = Dw.echo(g, B, sec, sl.p2 ?? 0.4, pong, sl.mix ?? 0.5, sl.p5 || 0, hue);
@@ -836,12 +836,12 @@ function drawEditor(g, B, c, mini) {
     H('w', p.x, p.y, 'rate', t === 'fla' ? 'fdbk' : 'depth', 5, 3);
   } else if (EK === 'gate') {
     const h = ring(c, an ? peakAmp(an) / 0.5 : 0, mini);
-    const p = Dw.history(g, B, h.buf, h.at, hue, (sl.p1 ?? 0.3) * 0.25 / 0.5, '#3D375A');
+    const p = Dw.history(g, B, h.buf, h.at, hue, (sl.p1 ?? 0.3) * 0.25 / 0.5, C.wl);
     if (p) H('g', p.x, p.y, null, 'thresh', 0, 3);
   } else if (EK === 'duck') {
     const fch = Math.round(dialNum(c, 'follow', 1)), fan = bus(fch), amt = sl.p2 ?? 0.5;
     const lv = fan ? Math.min(1, peakAmp(fan) * 2) : 0, h = ring(c, lv, mini);
-    Dw.history(g, B, h.buf, h.at, '#8E85B4');
+    Dw.history(g, B, h.buf, h.at, C.wt);
     g.strokeStyle = hue; g.lineWidth = 2; g.beginPath();
     for (let i = 0; i < h.buf.length; i++) { const v = h.buf[(h.at + i) % h.buf.length], gn = 1 - amt * v, x = B.x + i / (h.buf.length - 1) * B.w, y = B.y + 3 + (1 - gn) * (B.h - 6); i ? g.lineTo(x, y) : g.moveTo(x, y); }
     g.stroke();
@@ -851,7 +851,7 @@ function drawEditor(g, B, c, mini) {
        to the target, low to high */
     const i = c.dials.findIndex(d => d.lbl === 'amt'), n = i < 0 || c.dials[i].n == null ? 0.5 : c.dials[i].n, v = c.dials[i] && c.dials[i].bi ? n * 2 - 1 : n;
     const y0 = B.y + B.h / 2, y1 = y0 - v * (B.h / 2 - 6);
-    g.strokeStyle = '#3D375A'; g.lineWidth = 1; g.beginPath(); g.moveTo(B.x, y0); g.lineTo(B.x + B.w, y0); g.stroke();
+    g.strokeStyle = C.wl; g.lineWidth = 1; g.beginPath(); g.moveTo(B.x, y0); g.lineTo(B.x + B.w, y0); g.stroke();
     g.fillStyle = hue + '22'; g.beginPath(); g.moveTo(B.x, y0); g.lineTo(B.x + B.w - 8, y1); g.lineTo(B.x + B.w - 8, y0); g.fill();
     g.strokeStyle = hue; g.lineWidth = 2; g.beginPath(); g.moveTo(B.x, y0); g.lineTo(B.x + B.w - 8, y1); g.stroke();
     H('v', B.x + B.w - 8, y1, null, 'amt', 0, 3);
@@ -882,11 +882,11 @@ function ring(c, v, mini) { const R = c.ring || (c.ring = { buf: new Float32Arra
 function peakDb(an) { const p = peakAmp(an); return p > 0 ? 20 * Math.log10(p) : null; }
 const clipTo = (g, B) => { g.save(); g.beginPath(); g.rect(B.x, B.y, B.w, B.h); g.clip(); };
 /* the cap's light, made once per place and size: a gradient a frame per dial is waste */
-const KNOB = new Map();
+const KNOB = new Map(); ST.relook = () => { KNOB.clear(); };
 function knob(g, x, y, r) {
   const k = x.toFixed(1) + ',' + y.toFixed(1) + ',' + r.toFixed(1); let f = KNOB.get(k); if (f) return f;
   if (KNOB.size > 200) KNOB.clear();
-  f = g.createRadialGradient(x - r * 0.35, y - r * 0.5, r * 0.1, x, y, r * 1.15); f.addColorStop(0, '#8C82B8'); f.addColorStop(0.55, '#645B8B'); f.addColorStop(1, '#443D62'); KNOB.set(k, f); return f;
+  f = g.createRadialGradient(x - r * 0.35, y - r * 0.5, r * 0.1, x, y, r * 1.15); f.addColorStop(0, C.knob[0]); f.addColorStop(0.55, C.knob[1]); f.addColorStop(1, C.knob[2]); KNOB.set(k, f); return f;
 }
 ST.draws.push(g => {
   if (!V) return;
@@ -905,20 +905,20 @@ ST.draws.push(g => {
       if (rad < 3) return;
       const kr = rad - 6;
       if (kr > 5) {
-        g.fillStyle = '#1B173066'; g.beginPath(); g.arc(cx, cy + 3, kr + 1, 0, 6.2832); g.fill();
+        g.fillStyle = C.sh + '66'; g.beginPath(); g.arc(cx, cy + 3, kr + 1, 0, 6.2832); g.fill();
         g.fillStyle = knob(g, cx, cy, kr); g.beginPath(); g.arc(cx, cy, kr, 0, 6.2832); g.fill();
         g.lineWidth = 1; g.strokeStyle = '#FFFFFF30'; g.beginPath(); g.arc(cx, cy, kr - 0.5, Math.PI * 1.1, Math.PI * 1.9); g.stroke();
       }
       g.lineCap = 'round'; g.lineWidth = lv ? 5 : 4;
-      g.strokeStyle = '#3D375A';
+      g.strokeStyle = C.tr;
       g.beginPath(); g.arc(cx, cy, rad, A0, A0 + SW); g.stroke();
       const from = d.bi ? A0 + SW / 2 : A0, to = A0 + SW * cell.cur;
       g.strokeStyle = lv ? hue : foc ? hue + 'CC' : hue + '88';
       if (lv) { g.shadowColor = hue; g.shadowBlur = 12; }
       g.beginPath(); g.arc(cx, cy, rad, Math.min(from, to), Math.max(from, to) + 0.0001); g.stroke();
       g.shadowBlur = 0;
-      if (kr > 5) { g.strokeStyle = lv ? '#FFFFFF' : '#F7F4FF'; g.lineWidth = Math.max(2, kr * 0.13); g.beginPath(); g.moveTo(cx + Math.cos(to) * kr * 0.42, cy + Math.sin(to) * kr * 0.42); g.lineTo(cx + Math.cos(to) * kr * 0.84, cy + Math.sin(to) * kr * 0.84); g.stroke(); }
-      else { g.fillStyle = lv ? '#FFFFFF' : '#E3DEF2'; g.beginPath(); g.arc(cx + Math.cos(to) * rad, cy + Math.sin(to) * rad, lv ? 3 : 2, 0, 6.2832); g.fill(); }
+      if (kr > 5) { g.strokeStyle = C.kp; g.lineWidth = Math.max(2, kr * 0.13); g.beginPath(); g.moveTo(cx + Math.cos(to) * kr * 0.42, cy + Math.sin(to) * kr * 0.42); g.lineTo(cx + Math.cos(to) * kr * 0.84, cy + Math.sin(to) * kr * 0.84); g.stroke(); }
+      else { g.fillStyle = C.tk; g.beginPath(); g.arc(cx + Math.cos(to) * rad, cy + Math.sin(to) * rad, lv ? 3 : 2, 0, 6.2832); g.fill(); }
       if (ST.mv) ST.mv.arc(g, c, i, cx, cy, rad, A0, SW, hue);
     });
     g.lineCap = 'butt';

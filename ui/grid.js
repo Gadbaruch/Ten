@@ -13,7 +13,7 @@
 (function(){
 const ST = window.STUDIO, put = ST.put;
 const ORDER = [1, 2, 3, 4, 5, 6, 7, 8, 9, 0];
-const HUE = ST.HUE;
+const HUE = ST.HUE, C = ST.C;
 
 const host = document.getElementById('st-grid');
 host.innerHTML = ORDER.map(i => `
@@ -211,7 +211,7 @@ ST.draws.push((g, pos) => {
             if (ch >= 3) for (let s = 0; s < n; s++) {
         const here = s === cur;
         if (!here && s % 4) continue;
-        g.fillStyle = here ? (rec && i === S.curPreset ? '#5E2238' : '#4A4370') : '#2A2542';
+        g.fillStyle = here ? (rec && i === S.curPreset ? '#5E2238' : C.w2) : C.w1;
         g.fillRect(A.x, A.y + s * ch, A.w, Math.max(1, ch - 1));
       }
       const tape = isAudioCh(i) || isGranCh(i) ? takeLane(g, A, i, l, hue) : false;
@@ -269,10 +269,10 @@ ST.draws.push((g, pos) => {
         g.fillRect(F.x + bw + 3, F.y + mh * (1 - lv * 0.94), bw, mh * lv * 0.94);
       }
       const mx = i === 0 ? { lvl: S.mLvl ?? 0.8, pan: 0 } : ((S.presets[i] && S.presets[i].mix) || { lvl: 0.8, pan: 0 });
-      g.fillStyle = '#3D375A'; g.fillRect(F.x, F.y + F.h - 3, F.w, 3);
-      g.fillStyle = hue; g.fillRect(F.x, F.y + F.h - 3, F.w * Math.min(1, mx.lvl ?? 0.8), 3);
+      g.fillStyle = C.tr; g.fillRect(F.x, F.y + F.h - 3, F.w, 3);
+      g.fillStyle = i || !C.light ? hue : C.tk; g.fillRect(F.x, F.y + F.h - 3, F.w * Math.min(1, mx.lvl ?? 0.8), 3);
       const px = F.x + F.w * (0.5 + 0.5 * Math.max(-1, Math.min(1, mx.pan || 0)));
-      g.fillStyle = '#F7F4FF'; g.fillRect(px - 1, F.y + F.h - 6, 2, 9);
+      g.fillStyle = C.tk; g.fillRect(px - 1, F.y + F.h - 6, 2, 9);
     }
   }
   g.globalAlpha = 1;

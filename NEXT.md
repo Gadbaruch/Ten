@@ -1,5 +1,27 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — 2026-12-14 (branch web-daw)
 
+## 2026-12-15, night 11 — six looks
+
+Gad: "i fucking love it, can you make this with a few color modes or general looks?"
+
+- Plum (as it was), Night, Bone (light), Tape (brown 70s), Bubblegum (light pink,
+  round), Arcade (neon, flat, square). Settings, Look: click a picture or ↑↓ on the row.
+- **ui/looks.js is the table**, one value per role; the roles are named at the top of
+  ui/studio.css. A new look is one entry there. NEW RULE: no surface colour is written
+  in css or on the canvas, it is a role (`var(--s4)`, `C.w1`).
+- Screens stay dark in every look: that is what keeps the hues readable.
+- The choice is the engine's: `CFG.look`, `setLook`, saved in ten-cfg, NOT in the set.
+  No save-format change. The old face hides the row.
+- TRAP, and it broke his page mid-session: 3033 serves THIS folder, so a half-made
+  change here is live for him the moment he reloads. Anything that passes through a
+  broken state is made in a COPY on another port, and copied in when it works.
+- Checks: ui 74, strip, moves 22, hints 49, features 0 wrong, frames 8.3 ms median in
+  Bubblegum. Contrast measured in all six: labels 3.9 or more, except keys and
+  choices that are off, and the logo.
+
+**QA:** Bone and Bubblegum are the new ground: look for anything pale. Switch while it
+plays. Reload: it comes back in the same look.
+
 ## 2026-12-15, night 10 — the look: a plum plastic box
 
 Gad: "a bit less dark, a bit more 3D and funky". First pass, he wants to iterate.

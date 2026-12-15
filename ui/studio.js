@@ -19,6 +19,8 @@ const STUDIO = window.STUDIO = { fps: 0, frames: 0,
   /* the parts (ui/grid.js, …) hook in here: text at ≤30 Hz, measure when
      something may have moved, draw every frame */
   texts: [], measures: [], draws: [],
+  /* what the canvas paints that is not a channel: filled by ui/looks.js */
+  C: {},
   /* the channel colours, 1–9 and the master on 0 — every part reads these */
   HUE: { 0: '#F7F4FF', 1: '#FF7A6B', 2: '#FFB547', 3: '#C7F25A', 4: '#5CF0B5', 5: '#4FD8F0', 6: '#6C9BFF', 7: '#A88BFF', 8: '#F27BD8', 9: '#E8D5A8' } };
 /* each part runs on its own: one that throws must not blank the others, and
@@ -33,7 +35,7 @@ css.onload = () => layout();
 document.head.appendChild(css);
 const font = document.createElement('link');
 font.rel = 'stylesheet';
-font.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fredoka:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap';
+font.href = 'https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Fredoka:wght@500;600;700&family=Righteous&family=Chakra+Petch:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap';
 document.head.appendChild(font);
 
 const root = document.createElement('div');
@@ -41,7 +43,7 @@ root.id = 'st';
 root.innerHTML = `
 <header id="st-top">
   <button id="st-proj" type="button" aria-label="Projects menu"><b>TEN</b><i></i><span id="st-set">set</span>
-    <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="#BDB6D8" stroke-width="1.5"/></svg></button>
+    <svg width="10" height="6" viewBox="0 0 10 6" aria-hidden="true"><path d="M1 1l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
   <div style="display:flex;align-items:center;gap:10px">
     <button id="st-play" type="button" aria-label="Play or stop"></button>
     <div id="st-beats"></div>
@@ -205,7 +207,7 @@ function draw() {
     const cx = B.x + 4 + i * 13, cy = B.y + B.h / 2;
     let a = 0.12;
     if (T.playing) { const d = inBar - i; a = d >= 0 && d < 1 ? 1 - 0.6 * d : d >= 1 ? 0.28 : 0.12; }
-    g.fillStyle = `rgba(140,240,210,${a})`;
+    g.fillStyle = (STUDIO.C.light ? `rgba(20,110,85,${a * 0.9 + 0.1})` : `rgba(140,240,210,${a})`);
     g.beginPath(); g.arc(cx, cy, 4, 0, 6.2832); g.fill();
   }
   /* the record ring: the bar it is in, sweeping, red while recording */
@@ -214,10 +216,10 @@ function draw() {
     const pat = S.patterns && S.patterns[S.editPat], rec = !!(pat && pat.state === 'rec');
     const cx = R.x + R.w / 2, cy = R.y + R.h / 2;
     g.lineWidth = 4;
-    g.strokeStyle = rec ? '#5E2238' : '#3D375A';
+    g.strokeStyle = rec ? '#5E2238' : STUDIO.C.rt;
     g.beginPath(); g.arc(cx, cy, 11, 0, 6.2832); g.stroke();
     if (T.playing) {
-      g.strokeStyle = rec ? '#FF5A50' : '#8E85B4';
+      g.strokeStyle = rec ? '#FF5A50' : STUDIO.C.ring;
       g.beginPath(); g.arc(cx, cy, 11, -1.5708, -1.5708 + 6.2832 * (inBar / 4)); g.stroke();
     }
     if (rec) { g.fillStyle = '#FF5A50'; g.beginPath(); g.arc(cx, cy, 4, 0, 6.2832); g.fill(); }
@@ -242,7 +244,7 @@ function frame(t) {
 requestAnimationFrame(frame);
 
 /* the parts, in order — plain classic scripts, each one hooks into STUDIO */
-['ui/words.js', 'ui/draw.js', 'ui/strip.js', 'ui/moves.js', 'ui/grid.js', 'ui/keys.js', 'ui/teach.js', 'ui/dice.js', 'ui/panels.js', 'ui/menus.js', 'ui/features.js', 'ui/find.js'].reduce((p, src) => p.then(() => new Promise(ok => {
+['ui/looks.js', 'ui/words.js', 'ui/draw.js', 'ui/strip.js', 'ui/moves.js', 'ui/grid.js', 'ui/keys.js', 'ui/teach.js', 'ui/dice.js', 'ui/panels.js', 'ui/menus.js', 'ui/features.js', 'ui/find.js'].reduce((p, src) => p.then(() => new Promise(ok => {
   const s = document.createElement('script'); s.src = src;
   s.onload = s.onerror = () => { layout(); ok(); };
   document.body.appendChild(s);

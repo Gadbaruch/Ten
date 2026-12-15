@@ -7,7 +7,7 @@
    it is now; a recorded move is a curve inside the dial and a line in the lane.
    The writing is index.html's (moverAdd, moverAmt, moveRec …), one undo each. */
 (() => {
-const ST = window.STUDIO, W = ST.word, HUE = ST.HUE, $ = id => document.getElementById(id);
+const ST = window.STUDIO, W = ST.word, HUE = ST.HUE, C = ST.C, $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const SRCS = [['env', 'Envelope', 'moves on every note, then settles'], ['lfo', 'LFO', 'goes up and down by itself'], ['vel', 'Velocity', 'harder notes move it more'],
   ['key', 'Key', 'higher notes move it more'], ['rnd', 'Random', 'jumps to a new place'], ['flw', 'Follow', 'listens to another channel']];
@@ -72,7 +72,7 @@ function arc(g, c, i, cx, cy, rad, A0, SW, hue) {
   if (m.by.length) {
     const [lo, hi] = reach(m, d.raw, d.sp), v = moved(c.pi, m, d.raw, d.sp);
     g.lineWidth = 2; g.strokeStyle = hue + '77'; g.beginPath(); g.arc(cx, cy, r, A0 + SW * lo, A0 + SW * hi + 0.0001); g.stroke();
-    const t = A0 + SW * v; g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(cx + Math.cos(t) * r, cy + Math.sin(t) * r, 2.6, 0, 6.2832); g.fill();
+    const t = A0 + SW * v; g.fillStyle = C.tk; g.beginPath(); g.arc(cx + Math.cos(t) * r, cy + Math.sin(t) * r, 2.6, 0, 6.2832); g.fill();
   }
   /* the recorded move, inside the dial it moves */
   if (m.lane) { const w = rad * 1.16, h = rad * 0.74; across(g, { x: cx - w / 2, y: cy - h / 2, w, h }, c.pi, m.lane, '#FF8A80', true); }
@@ -236,7 +236,7 @@ ST.draws.push(g => {
   const cv = P && $('mv-c'); if (!cv) return;
   const dp = devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (cv.width !== Math.round(w * dp)) { cv.width = Math.round(w * dp); cv.height = Math.round(h * dp); }
   const q = cv.getContext('2d'); q.setTransform(dp, 0, 0, dp, 0, 0); q.clearRect(0, 0, w, h);
-  const ml = pre(P.pi).modLoop, l = laneOf(P.pi, P.a), nb = Math.round(ml.len); q.fillStyle = '#3D375A'; for (let n = 1; n < nb && nb <= 64; n++) q.fillRect(n / nb * w, 0, n % 4 ? 0.5 : 1.5, h);
+  const ml = pre(P.pi).modLoop, l = laneOf(P.pi, P.a), nb = Math.round(ml.len); q.fillStyle = C.wl; for (let n = 1; n < nb && nb <= 64; n++) q.fillRect(n / nb * w, 0, n % 4 ? 0.5 : 1.5, h);
   if (l) across(q, { x: 0, y: 4, w, h: h - 8 }, P.pi, l, '#FF8A80'); else { const p = phase(ml); if (p >= 0) { q.fillStyle = '#FF8A80'; q.fillRect(p * w, 0, 1.5, h); } }
 });
 ST.mv = { chip, arc, down, open, close, addr, arm, get panel() { return P; } };
