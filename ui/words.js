@@ -91,12 +91,29 @@ const SETV = { keys: { full: 'every letter' }, 'copy patch': { '⌃c': 'copy' },
   mode: { maj: 'major', min: 'minor', dor: 'dorian', mix: 'mixolydian', pmaj: 'major pent', pmin: 'minor pent', hmin: 'harmonic minor', chr: 'chromatic' } };
 /* ---- the engine's own messages, in words: [pattern, (match) → sentence]. Only
    the ones a hand meets in its first minutes; anything else is shown as it is */
-const nameCh = i => (S.presets[i] && S.presets[i].name) || 'ch ' + i;
-const BACK = '      ⌘ Z takes it back', bars = n => n + (String(n) === '1' ? ' bar' : ' bars'), len = s => s.replace(/(\d+) ?bars?\b/, (m, n) => bars(n));
+/* A FACTORY SOUND BY NAME. The library calls them BA01, KCK, S909; picking one
+   put that on the channel, the key and the desk, where 'Bass' had been. Shown
+   only: the stored name is the engine's and does not change. */
+const PRE2 = { KI: 'Kick', SN: 'Snare', HH: 'Hat', PE: 'Perc', BA: 'Bass', KE: 'Keys', CH: 'Chords', LE: 'Lead', PA: 'Pad', PL: 'Pluck', CY: 'Cymbal', TO: 'Tom', WO: 'Wood', ZA: 'Zap', FX: 'Effect', PR: 'Model', MI: 'Other', KT: 'Kit' };
+const NAMED = { KCK: 'Kick', SNR: 'Snare', HAT: 'Hats', CLP: 'Clap', RIM: 'Rim', BAS: 'Bass', KEY: 'Keys', CHD: 'Chords', LED: 'Lead', PAD: 'Pad', PLK: 'Pluck', K808: '808 Kick', K909: '909 Kick', K606: '606 Kick', S909: '909 Snare', S808: '808 Snare', S606: '606 Snare', H909: '909 Hat', H808: '808 Hat', RD909: '909 Ride', KKGB: 'GB Kick', SNGB: 'GB Snare', HHGB: 'GB Hat', LDGB: 'GB Lead',
+  KT808: '808 Kit', KTTR8: 'TR-8 Kit', KTLIN: 'Linn Kit', KTC78: 'CR-78 Kit', KT505: '505 Kit', KTRX5: 'RX5 Kit', KTDR5: 'DR-5 Kit', KTMX1: 'Mix Kit 1', KTMX2: 'Mix Kit 2', KTJAZ: 'Jazz Kit', KTROK: 'Rock Kit', KTFNK: 'Funk Kit', KTVIN: 'Old Kit', KTLAT: 'Latin Kit', KTORC: 'Orch Kit', KTBRS: 'Brush Kit', KTDRY: 'Dry Kit', KTBIG: 'Big Kit' };
+const named = s => { if (!s) return s || ''; if (NAMED[s]) return NAMED[s]; const m = /^([A-Z]{2})(\d\d)$/.exec(s); return m && PRE2[m[1]] ? PRE2[m[1]] + ' ' + +m[2] : s; };
+const TRICK = { scatter: 'Scatter', 'r-pitch': 'Any pitch', chop: 'Chop', 'oct dice': 'Octaves', ratchet: 'Ratchet', dropout: 'Dropout', ghost: 'Ghost' };
+const nameCh = i => named(S.presets[i] && S.presets[i].name) || 'ch ' + i;
+const BACK = '      ⌘ Z takes it back', bars = n => n + (String(n) === '1' ? ' bar' : ' bars'), len = s => s.replace(/(\d+) 16ths?\b/, (m, n) => n % 16 ? n + (n === '1' ? ' step' : ' steps') : bars(n / 16)).replace(/(\d+) ?bars?\b/, (m, n) => bars(n));
 const PLAYIT = () => T.playing ? '' : '      space plays it';
-const WHAT = { retro: 'the recording', take: 'the recording', notes: 'the new notes', sound: 'the new sound', stretch: 'the speed', loop: 'the loop length', volume: 'the volume', mix: 'the volume', paste: 'the paste', snapshot: 'the clip' };
+const WHAT = { retro: 'the recording', take: 'the recording', notes: 'the new notes', sound: 'the new sound', stretch: 'the speed', loop: 'the loop length', volume: 'the volume', mix: 'the volume', paste: 'the paste', snapshot: 'the clip', 'lane gen': 'the dice', mute: 'the mute', solo: 'the solo' };
 const what = l => WHAT[l.replace(/^(vel )?roll ?/, '')] || (/roll/.test(l) ? 'the dice' : l);
 const SAID = [
+  [/^ch (\d) .* (MUTE|SOLO)( off)?$/, m => nameCh(+m[1]) + (m[2] === 'MUTE' ? (m[3] ? ' is back' : ' muted      left ⇧ ' + m[1] + ' brings it back') : m[3] ? ': everyone plays again' : ' alone      the same keys bring the rest back')],
+  [/^(.+) (mute|solo) (ON|off)$/, m => { const n = /^ch \d$/.test(m[1]) ? m[1] : named(m[1]); return n + (m[2] === 'mute' ? (m[3] === 'ON' ? ' muted      the same keys bring it back' : ' is back') : m[3] === 'ON' ? ' alone      the same keys bring the rest back' : ': everyone plays again'); }],
+  [/^(filter|env|lfo|delay|reverb|grain|saturation|phase|comp|quality|buffer|sound|fx|random|keytrack|mod)( \d+)? · (\w+) (.+)$/, m => (m[1] === 'sound' ? 'osc' : m[1]) + (m[2] || '') + ' · ' + (m[3] === 'freq' && m[1] !== 'filter' ? 'freq' : PARAM[m[3]] || m[3]) + ' ' + m[4]],
+  [/^ch (\d) (mute|solo) on the next/, m => nameCh(+m[1]) + ': ' + m[2] + ' lands on the next beat line'],
+  [/^ch (\d) · snapshot (\w)( — new)?$/, m => nameCh(+m[1]) + ', clip ' + m[2].toUpperCase() + (m[3] ? '      new and empty: play, then tap tab' : '')],
+  [/^scene (\w)( — new)?/, m => 'scene ' + m[1].toUpperCase() + (m[2] ? '      new: it remembers the whole desk' : '')],
+  [/^holding .* silent/, () => nameCh(S.curPreset) + ' is silent while you hold ⌫      right ⇧ ⌫ clears its notes'],
+  [/^⇧⌫ clears the lane/, () => 'right ⇧ ⌫ clears the notes of ' + nameCh(S.curPreset)],
+  [/^\S+ \d+\/\d+ → (\S+)$/, m => named(m[1]) + BACK],
   [/^retro: play something first/, () => 'nothing to keep yet      play something, then tap tab'],
   [/^◉ retro: last (.+?)(?: \(heard\))? · (\d+) notes?/, m => 'kept the last ' + len(m[1]) + ', ' + m[2] + (m[2] === '1' ? ' note' : ' notes') + PLAYIT() + BACK],
   [/^◉ retro: (.+?)(?: \(heard\))? · (\d+) notes?/, m => 'kept ' + m[2] + (m[2] === '1' ? ' note' : ' notes') + ', looping ' + len(m[1]) + '      hold tab and a digit for more bars' + BACK],
@@ -111,6 +128,7 @@ const SAID = [
 const RACK = { TAKE: 'Take', MODEL: 'Model', PADS: 'Pads', 'MASTER FX': 'Master effects', SOUND: 'Sound', OSC: 'Oscillators', FILT: 'Filters', MOD: 'Movement', FX: 'Effects', VOICE: 'Voice', PLAY: 'Play style', MASTER: 'Master' };
 const CATW = { kik: 'Kick', snr: 'Snare', hh: 'Hi-hat', cymb: 'Cymbal', perc: 'Perc', tom: 'Tom', wood: 'Wood', zap: 'Zap', bass: 'Bass', keys: 'Keys', chord: 'Chords', lead: 'Lead', pad: 'Pad', plk: 'Pluck', fx: 'Effect', misc: 'Other', all: 'All', kit: 'Kit', audio: 'Audio', proc: 'Procedural', 'e-piano': 'E-piano' };
 ST.word = {
+  name: named, trick: s => TRICK[s] || s,
   cat: c => CATW[c] || String(c).charAt(0).toUpperCase() + String(c).slice(1),
   engine: k => ({ synth: 'built from oscillators and filters', kit: 'a drum on every key', proc: 'a real instrument, modelled', audio: 'a recording or a sample that loops' })[k] || '',
   flash: m => { for (const [re, f] of SAID) { const x = re.exec(m); if (x) return f(x); } return m; },

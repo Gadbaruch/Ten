@@ -7437,7 +7437,7 @@ async function probeUi() {
       if (list.length > 1) {
         const tgt = list.find(r => !r.classList.contains('on')) || list[1], want = tgt.querySelector('.sp-name').textContent;
         click(tgt); sync();
-        row('presets: a click loads that preset', S.presets[CH].name === want, 'wanted ' + want + ' got ' + S.presets[CH].name);
+        row('presets: a click loads that preset', STUDIO.word.name(S.presets[CH].name) === want, 'wanted ' + want + ' got ' + S.presets[CH].name);
         sync(); const lit = [...document.querySelectorAll('.sp-pr.on')].map(r => r.querySelector('.sp-name').textContent);
         row('presets: the loaded one is lit', lit.length === 1 && lit[0] === want, 'lit ' + lit.join(','));
         unstash(CH, st); sync();

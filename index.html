@@ -1524,7 +1524,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-15.1336';
+const BUILD='2026-12-15.1412';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -3715,7 +3715,7 @@ const OPTRACK={
         unmake:(sl,i)=>Object.assign(sl,mkMod(i)),
         free:rk=>rk.findIndex(x=>!x||!x.src),
         mag:{amt:'amt',pri:sl=>Math.round((sl&&sl.syn)||0)===1?'rdiv':'rate',
-             sec:'wav'}},
+             sec:'skw',typ:'wav'}},   // [ ] is WHICH KIND in every scope; the wave sat on ←→ here alone
   KeyK:{id:'mod',name:'keytrack',nav:1,
         find:rk=>rk.map((x,i)=>x&&x.src===4&&!x.off?i:-1).filter(i=>i>=0),
         make:(sl,i)=>Object.assign(sl,mkMod(i),{src:4,off:false}),
@@ -18606,8 +18606,10 @@ function walkStrip(d){
     if(nx!=null){const o=order(mi,nx); return put(mi,nx,d>0?o[0]:o[o.length-1]);}
     if(d>0&&at<ord.length&&plus(mi))return put(mi,si,specs(mi,si).length);
   }
+  /* the racks in the order they are drawn, too */
+  const seq=window.STUDIO&&STUDIO.racks?STUDIO.racks():MODULES.map((M,i)=>i);
   let m2=mi,g=0;
-  do{m2=fmod(m2+d,MODULES.length); g++;}
+  do{m2=seq[fmod(seq.indexOf(m2)+d,seq.length)]; g++;}
   while((!MODULES[m2].id||waits(m2)||(MODULES[m2].id==='vox'&&!voxShown(S.editSnd)))&&g<MODULES.length);
   const l2=open(m2), s2=l2.length?(d>0?l2[0]:l2[l2.length-1]):0, o2=order(m2,s2);
   put(m2,s2,d>0?o2[0]:plus(m2)&&racked(m2)?specs(m2,s2).length:o2[o2.length-1]);
@@ -24294,6 +24296,12 @@ const onKeyDown=e=>{
          another. `=` used to be how you grew the family; the amount took it,
          and this is the better home for it anyway: one row of keys where the
          number you press is the one you get, whether it is there yet or not. */
+      /* A KIT WITH NO DRUM PICKED has no rack to add to: the digits and ⌫ were
+         growing and emptying the kit's own, which nobody hears. The dials
+         already refuse here (magDial). */
+      if(T2.id!=='fx'&&isKit(pre)&&S.prepFocus==null&&(/^Digit\d$/.test(e.code)||e.code==='Backspace')){
+        e.preventDefault(); HOLD.optUsed=true;
+        if(!e.repeat)flash('play a drum first: this belongs to one pad'); return;}
       if(/^Digit\d$/.test(e.code)&&!e.repeat){
         e.preventDefault(); HOLD.optUsed=true;
         const n=+e.code.slice(5);
@@ -24996,7 +25004,8 @@ const onKeyDown=e=>{
      captured-knob walk above and never reaches here. HOLD.i is the CODE that
      opened it, so letting go of one does not close the other's hold. */
   if(SOUNDKEY(c)&&S.layer>0&&!e.repeat&&!e.metaKey&&!altOf(e)){
-    e.preventDefault(); HOLD.i=c; HOLD.iUsed=false; return;}
+    e.preventDefault(); if(S.mSel){flash('the master has no sound of its own: pick a channel first'); return;}
+    HOLD.i=c; HOLD.iUsed=false; return;}
   /* THE DICE FIRE ON THE PRESS (Gad, 2026-08-30: "the roll clicking should
      activate on pressing / not on key release - also for modifiers+roll").
      Everything the release used to read is already true at press time: the

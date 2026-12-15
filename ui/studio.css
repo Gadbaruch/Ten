@@ -116,6 +116,7 @@ body.studio #screen{display:none}
 .sk.k-root{background:#11252C;border-color:#2C5A66;color:#E8FAFF}
 .sk.k-root span{color:#7FB7C6}
 .sk.k-ch{background:color-mix(in srgb,var(--hue) 13%,#0B0C10);border-color:color-mix(in srgb,var(--hue) 35%,transparent);color:var(--hue)}
+.sk.k-ch.k-long b{font-size:max(8.5px,calc(var(--u) * .165));letter-spacing:-.04em}
 .sk.k-ch.k-sel{background:var(--hue);border-color:var(--hue);color:#07080B}
 .sk.k-rec{background:#2A0F12;border-color:#FF5A5088;color:#FF8A80}
 .sk.k-go{background:#101A17;border-color:#21443B;color:#8CF0D2}

@@ -48,7 +48,12 @@ const $ = id => document.getElementById(id);
 
 /* ---- reading the engine ---- */
 const safe = (f, d) => { try { return f(); } catch (_) { return d; } };
-const RACKS = pi => MODULES.map((M, mi) => ({ M, mi })).filter(x => x.M.id && (x.M.id !== 'vox' || voxShown(pi)));   // no voices, no Voice tile
+/* THE ORDER OF THE STRIP IS THE ORDER OF THE SOUND (2026-12-15): what makes it,
+   what filters it, what it runs through, and only then what moves it. The
+   effects used to come after the movement, which on a bass with seven of those
+   was off the edge of the strip. The engine's arrows ask for the same order. */
+ST.racks = () => { const a = MODULES.map((M, i) => i), at = id => a.findIndex(i => MODULES[i].id === id), fx = at('fx'), v = a.splice(fx, 1)[0]; a.splice(at('mod'), 0, v); return a; };
+const RACKS = pi => ST.racks().map(mi => ({ M: MODULES[mi], mi })).filter(x => x.M.id && (x.M.id !== 'vox' || voxShown(pi)));   // no voices, no Voice tile
 const PRSI = () => MODULES.findIndex(M => M.prs);
 /* the cloud's defaults for a key a take was saved without — the old face's GDEF2 */
 const GDEF = { pos: 0, spray: 0.05, size: 0.12, dens: 20, semis: 0, jit: 0, shape: 0.5, rev: 0.1, width: 0.5, scan: 1, gain: 0.8, fade: 0.06, flow: 0.5, dif: 0, live: 0, frz: 0, fb: 0, pmode: 0 };
@@ -140,7 +145,7 @@ function model() {
   const pi = hs ? hs.ch : S.layer >= 2 ? S.editSnd : S.curPreset, pre = S.presets[pi];
   out.pi = pi; out.editing = pi === S.editSnd;
   if (!pre) return out;
-  out.title = pre.name || 'Ch ' + pi; out.hue = HUE[pi] || out.hue;
+  out.title = word.name(pre.name) || 'Ch ' + pi; out.hue = HUE[pi] || out.hue;
   out.sub = 'ch ' + pi + ' · ' + safe(() => engineName(pre), '');
   const ed = out.editing, kit = safe(() => isKit(pre), false), noPad = kit && S.prepFocus == null;
   const onRack = mi => hs ? hs.mi === mi : ed && S.layer >= 2 && S.curMod === mi;
@@ -149,7 +154,7 @@ function model() {
      edited channel — so only while this IS the edited channel */
   const pm = PRSI();
   if (pm >= 0) {
-    out.prst = { key: 'p', mi: pm, si: -1, rid: 'prs', kind: 'cp', title: pre.name || 'sound', pi, prst: true, on: onRack(pm), foc: S.curParam | 0, dials: [] };
+    out.prst = { key: 'p', mi: pm, si: -1, rid: 'prs', kind: 'cp', title: word.name(pre.name) || 'sound', pi, prst: true, on: onRack(pm), foc: S.curParam | 0, dials: [] };
     if (ed) out.prst.dials = (safe(() => instFields(), []) || []).map(fd => {
       if (fd.spec) { const v = safe(() => fd.spec.get ? fd.spec.get(pre.vox) : pre.vox[fd.spec.key], 0); return dOf(fd.spec, v, { lbl: fd.k }); }
       const txt = String(safe(() => fd.v(), ''));

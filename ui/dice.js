@@ -70,7 +70,7 @@ ST.texts.push(() => {
   }
   put(document.getElementById('dz-last'), lastRoll ? ST.word.flash(lastRoll).split('      ')[0] : 'throw again as often as you like, ⌘ Z takes it back');
   put(document.getElementById('dz-now'), AIMS.find(x => x[0] === now)[1]);
-  put(document.getElementById('dz-auto'), AUTORND.on ? '⟳ ' + ((S.presets[AUTORND.ch] || {}).name || 'ch ' + AUTORND.ch) + ' rolls every time round' : '');
+  put(document.getElementById('dz-auto'), AUTORND.on ? '⟳ ' + (ST.word.name((S.presets[AUTORND.ch] || {}).name) || 'ch ' + AUTORND.ch) + ' rolls every time round' : '');
   put(host, 'st-dice' + (AUTORND.on ? ' auto' : ''), 'class');
 });
 

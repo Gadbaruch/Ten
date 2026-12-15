@@ -1,5 +1,37 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — 2026-12-14 (branch web-daw)
 
+## 2026-12-15, night 2 — played it, and smoothed what interrupted
+
+Gad: "try to use it and find inconsistancies to smooth out, make the keys layout
+and visual order of things logical for fast musicla workflow". A short track was
+made by keys on 3032 (kick, bass, preset, filter, dice, undo, clip, mute) and
+every key's drawn word was read in every held layer.
+
+- **THE KEY THAT MOVED: the LFO's wave is on `[ ]`.** It was on ←→, alone among
+  the scopes; `[ ]` is "which kind" in all the others. ←→ is now the skew.
+- **The strip runs in the order of the sound**: sound, osc, filter, effects, then
+  recorded moves and movement. Effects were off the edge on the bass. The arrows
+  walk the same order (`STUDIO.racks`, asked by `walkStrip`); the old face keeps
+  its own.
+- **Sounds have names.** Picking BA01 replaced "Bass" with a code. `ST.word.name`
+  shows "Bass 1", "808 Snare". Display only: stored names are unchanged.
+- **⌫ is drawn** while playing: silence, or erase while recording. It did this
+  all along with a blank key.
+- **A kit with no drum picked** refuses the ⌃ scope's digits and ⌫ too: they
+  edited a rack nobody hears. `keys ch=2` 21 false → 0 of 935.
+- ` and \ say no on the master. Both read "sound / presets" everywhere else.
+- A muted or soloed channel says so in its column. Clips are capitals everywhere.
+- Plain messages for mute, clip, scene, preset, scope dials, "16 16th", lane gen;
+  plain names for the master's note tricks.
+- Checks: ui 64/0 at 1440 and 1280; walk 0 wrong on 5, 4, 2, 3; strip 0 wrong on
+  5 (536), 4 (101), 2 (683), 3 (148), master (23); keys ch5 1 false of 923 (a
+  dial at its stop); hints 37/37; mods 46/46; moves 18/18 on 5 and 3; teach 0
+  wrong; frames 8.3 ms median, 9.4 max over 986. Not listened to; no real mouse.
+
+**QA, most likely wrong first:** ⌃L then `[ ]` (wave) and ←→ (skew); ←→ in Shape
+from the filter goes to the effects; pick a preset and read the channel's name;
+hold ⌫ while playing; mute with left ⇧ + digit and read the column.
+
 ## 2026-12-15, night — what moves a dial, asked from the dial
 
 Gad: "a lot more easy and intuitive to set, edit, remove, change and control

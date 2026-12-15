@@ -233,7 +233,7 @@ ST.texts.push(() => {
     const pads = (S.dj || []).map((p, i) => [DJKEYS[i], ST.padName(i), !!(djHeld[i] || djLatch[i]), ST.word.tip(ST.word.pad(djName(i)))]);
     const box = $('pg-pads');
     if (box.childElementCount !== pads.length) box.innerHTML = pads.map(([k], i) => `<button type="button" class="pg-pad" id="pg-pad${i}" data-i="${i}" data-k="${esc(k)}"><span>${esc(k)}</span><b id="pg-pn${i}"></b><small id="pg-pt${i}"></small></button>`).join('');
-    const nb = $('pg-notes'); if (!nb.childElementCount) nb.innerHTML = GMFX.map((f, i) => `<button type="button" class="pg-pad" id="pg-nd${i}" data-i="${i}" data-k="${GMKEYS[i]}"><span>${GMKEYS[i]}</span><b>${esc(f.n)}</b><small>${esc(ST.word.tip(f.n))}</small></button>`).join('');
+    const nb = $('pg-notes'); if (!nb.childElementCount) nb.innerHTML = GMFX.map((f, i) => `<button type="button" class="pg-pad" id="pg-nd${i}" data-i="${i}" data-k="${GMKEYS[i]}"><span>${GMKEYS[i]}</span><b>${esc(ST.word.trick(f.n))}</b><small>${esc(ST.word.tip(f.n))}</small></button>`).join('');
     GMFX.forEach((f, i) => put($('pg-nd' + i), 'pg-pad' + (gmHeld[i] || gmLatch[i] ? ' on' : ''), 'class'));
     pads.forEach(([k, n, on, tip], i) => { put($('pg-pn' + i), n); put($('pg-pt' + i), tip); put($('pg-pad' + i), 'pg-pad' + (on ? ' on' : '') + (n === 'off' ? ' dim' : ''), 'class'); });
     const ms2 = CHANS().join(',');
@@ -243,7 +243,7 @@ ST.texts.push(() => {
       const f = volToF(lv);
       const ft = $('pg-ft' + i); if (ft) ft.style.setProperty('--v', Math.min(1, f / 100).toFixed(3));
       put($('pg-fv' + i), f.toFixed(0));
-      put($('pg-fn' + i), i ? (S.presets[i] && S.presets[i].name) || '' : 'all');
+      put($('pg-fn' + i), i ? (S.presets[i] && ST.word.name(S.presets[i].name)) || '' : 'all');
     }
   }
   if (inSet) {

@@ -75,7 +75,7 @@ function cardLesson(c, i, pi) {
 /* ---- everything that is not the sound: [selector, (el) → lesson] ---- */
 const L = (text, out, hue) => ({ text, out, hue, keys: Object.keys(out) });
 const SH = { ShiftLeft: ['hold', 'first', 'lay'] }, OP = { MetaLeft: ['hold', 'first', 'lay'] }, BS = { Backquote: ['hold', 'first', 'lay'] };
-const nameOf = i => i ? (S.presets[i] && S.presets[i].name) || 'ch ' + i : 'Master';
+const nameOf = i => i ? (S.presets[i] && ST.word.name(S.presets[i].name)) || 'ch ' + i : 'Master';
 const PLAIN = [
   ['#st-play', () => L('play and stop      space', { Space: ['play · stop', '', 'lay now'] })],
   ['#st-mode', () => L('whether recording replaces what is there or adds to it      hold left ⇧, then O', { ...SH, KeyO: ['overdub', 'on, off', 'lay now'] })],

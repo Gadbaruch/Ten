@@ -55,7 +55,7 @@ ST.texts.push(() => {
   if (sig !== preSig) {
     preSig = sig; ST.forget('sp-pr');
     pB.innerHTML = S.mSel ? '<div class="sp-none">what you change here changes every channel</div>'
-      : list.length ? list.map((en, n) => `<div class="sp-row sp-pr" id="sp-pr${n}" data-n="${n}"><span class="sp-n">${n + 1}</span><span class="sp-name">${esc(en.name)}</span></div>`).join('')
+      : list.length ? list.map((en, n) => `<div class="sp-row sp-pr" id="sp-pr${n}" data-n="${n}"><span class="sp-n">${n + 1}</span><span class="sp-name">${esc(ST.word.name(en.name))}</span></div>`).join('')
       : `<div class="sp-none">no ${esc(p && p.cat || 'misc')} presets in the library</div>`;
   }
   put($('sp-pre-sub'), S.mSel ? '' : (p ? (aud() ? (LOOPCAT || 'all') : p.cat || 'misc') + ' · ' + list.length : ''));

@@ -56,11 +56,11 @@ ST.texts.push(() => {
     /* the preset's own name in bold (the category alone said "Kik" over
        "Kick"), and under it the clip it is playing — engineOf() calls a kick
        a synth, which is true and tells you nothing */
-    put(document.getElementById('gn' + i), i === 0 ? 'Master' : (pr && pr.name) || 'Ch ' + i);
+    put(document.getElementById('gn' + i), i === 0 ? 'Master' : (pr && ST.word.name(pr.name)) || 'Ch ' + i);
     const l = lane(i);
-    const sub = i === 0 ? 'scene ' + CLIPKEYS[S.sceneAt | 0]
-      : (rec && i === S.curPreset && !S.mSel ? '● REC ' + CLIPKEYS[S.clipAt[i] | 0]
-        : 'clip ' + CLIPKEYS[S.clipAt[i] | 0]);
+    const sub = i === 0 ? 'scene ' + CLIPKEYS[S.sceneAt | 0].toUpperCase()
+      : (rec && i === S.curPreset && !S.mSel ? '● REC ' + CLIPKEYS[S.clipAt[i] | 0].toUpperCase()
+        : 'clip ' + CLIPKEYS[S.clipAt[i] | 0].toUpperCase() + (l && l.mute ? ' · muted' : l && l.solo ? ' · solo' : ''));
     put(document.getElementById('gs' + i), DRAGA.on && i && i === dragTgt() ? 'drop here' : sub);
     const sel = i === 0 ? !!S.mSel : (i === S.curPreset && !S.mSel);
     const cls = 'sg-gc' + (sel ? ' sg-sel' : '') + (sel && rec ? ' sg-rec' : '') + (!audible(i) && i ? ' sg-dim' : '')
