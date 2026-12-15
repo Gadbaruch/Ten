@@ -392,11 +392,9 @@ body.studio #screen{display:none}
 .ss-go button{height:24px;min-width:26px;padding:0 8px;border:0;border-radius:7px;background:#161A20;color:var(--ink2);font:500 12px var(--sans);cursor:pointer;white-space:nowrap}
 .ss-go button:hover{background:#1F252E;color:var(--ink)}
 #ss-fold{margin-left:auto}.ss-go .gone{display:none}
-.play #ss-fold{background:var(--hue);color:#07080B;font-weight:600}.play #ss-fold:hover{filter:brightness(1.12)}
-.play .ss-id{cursor:pointer}.play .ss-id:hover{background:#11151B}
 .play .ss-main{display:none}.play .ss-snd{flex:1}
 .play .lz-rec:not(.on){display:none}
-.mst .sb-e,.mst #sb-k{display:none!important}.play .mst .ss-main{display:flex}.play .mst .ss-snd{flex:none}.play .mst .sb-two,.play .mst #ss-lens{display:none}
+.mst .sb-e,.mst #sb-k{display:none!important}
 .ss-key{width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center;background:var(--hue);color:#07080B;font:700 11px var(--mono)}
 .ss-id>b{grid-column:2/-1;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ss-sub{grid-column:1/span 2;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -505,15 +503,7 @@ body.studio #screen{display:none}
 .sb-e button.on{background:#1E2430;color:var(--hue);font-weight:600}
 .sb-r{text-transform:capitalize;color:#8A90A0;white-space:nowrap;overflow:hidden}
 .sb-r.on{background:#1E2430;color:var(--ink);font-weight:600}
-.play .ss-snd{height:var(--chain)}
-.play .ss-id{border-right:1px solid #171B23}
-.play .sb-e{flex-direction:column;width:112px;padding:7px 8px;gap:1px;border-right:1px solid #171B23}
-.play .sb-e button{flex:1;min-height:0;padding:0 9px;text-align:left}
-/* four whole rows, never a half one */
 .ss-snd .sp-b{scroll-snap-type:y mandatory}.ss-snd .sp-row{scroll-snap-align:start}
-.play .ss-snd .sp-b{padding:5px 6px 0;scroll-padding-top:5px;-webkit-mask-image:none;mask-image:none}
-.play #sb-k{flex:0 1 356px;display:grid;grid-template-columns:repeat(auto-fill,minmax(78px,1fr));align-content:start;gap:0 2px;border-right:1px solid #171B23;-webkit-mask-image:none;mask-image:none;padding-bottom:4px}
-.play #sb-k .sp-row,.play #sp-pre-b .sp-row{height:calc((var(--chain) - 10px)/4)}
 .shape .ss-snd{flex-direction:column;width:var(--w);background:color-mix(in srgb,var(--hue) 5%,#090B0F);border-right:1px solid color-mix(in srgb,var(--hue) 12%,#151820)}
 .shape .sb-e{gap:2px;margin:8px 10px 6px;padding:2px;border-radius:9px;background:#12151B}
 .shape .sb-e button{flex:1 1 auto;height:24px;padding:0 4px;font-size:12px}
@@ -592,3 +582,97 @@ button.ss-by i{width:6px;height:6px;border-radius:50%;background:#FF6B61}
 /* a slot with a recorded move in it */
 .tl-mv{position:absolute;right:6px;bottom:5px;min-width:9px;height:9px;box-sizing:content-box;padding:0;border:0;border-radius:5px;background:#FF6B61;color:#07080B;font:700 9px/9px var(--mono);cursor:pointer}
 .tl-mv:hover{outline:2px solid #FF6B6155}
+
+/* ==== QUIET (Gad, 2026-12-15: "more clean minimal and pleasing and clear") ====
+   One surface per thing, no frames around frames, colour only where it says
+   which channel, and the one filled button is the way into the sound. */
+
+/* folded: one line */
+#st-body.play{--strip:52px}
+.play #st-strip{overflow:visible;position:relative;border-radius:14px;background:color-mix(in srgb,var(--hue) 5%,#0C0E12);box-shadow:none}
+.play .ss-id{flex:1;width:auto;height:100%;display:flex;gap:0;padding:0 10px 0 14px;cursor:default}
+.play .ss-go{display:contents}
+.play .ss-key{order:1;flex:none}
+.play #ss-pv{order:3}.play #ss-nx{order:4}
+.play #ss-pv,.play #ss-nx{background:none;font-size:17px;line-height:1;color:var(--mute);height:30px;min-width:28px;padding:0}
+.play #ss-pv:hover,.play #ss-nx:hover{background:#171B22;color:var(--ink)}
+.play #ss-title{order:2;flex:none;box-sizing:border-box;width:176px;padding:7px 8px;margin-right:6px;border-radius:8px;cursor:pointer}
+.play #ss-title::after{content:'';display:inline-block;width:5px;height:5px;margin:0 2px 0 10px;border:solid var(--mute);border-width:0 1.5px 1.5px 0;transform:translateY(-3px) rotate(45deg)}
+.play #ss-title:hover,.play .brw #ss-title{background:#171B22}
+.play .ss-sub{order:5;margin-left:14px;font-size:13px;color:var(--ink2)}
+.play .ss-in{order:6;flex:1;min-width:0;margin-left:14px;font-size:12px;color:#7A8294;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.shape .ss-in{display:none}
+.play .lz-rec{order:7}.play #sp-save{display:none}
+.play #ss-fold{order:8;height:32px;margin-left:8px;padding:0 14px;border-radius:9px;background:color-mix(in srgb,var(--hue) 24%,#12151B);color:color-mix(in srgb,var(--hue) 80%,#fff);font-size:13px;font-weight:600}
+.play #ss-fold:hover{background:var(--hue);color:#07080B}
+.play .mst #ss-title{width:auto}.play .mst #ss-title::after{content:none}
+/* the browser: the open strip's own lists, as a card over the notes */
+.shape .ss-brw{display:contents}
+.play .ss-brw{display:none}
+.play .brw .ss-brw{display:flex;flex-direction:column;position:absolute;left:0;bottom:calc(100% + 8px);z-index:30;width:min(600px,100%);height:min(316px,38vh);box-sizing:border-box;padding:10px;border-radius:16px;background:#101319;box-shadow:0 0 0 1px #1E232D,0 -8px 60px #000B}
+.play .sb-e{gap:2px;margin-bottom:8px;padding:3px;border-radius:10px;background:#0A0C10}
+.play .sb-e button{flex:1;height:28px}
+.play #sb-k{flex:0 0 210px;display:grid;grid-template-columns:1fr 1fr;align-content:start;gap:1px 2px}
+.play .ss-snd .sp-row{height:27px}
+.play #sp-pre-b{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));margin-left:8px}
+
+/* the channels: a column of notes, not a card with a card in it */
+.sg-gc,.sg-gc:hover{background:none}
+.sg-gc:hover .sg-gn b{color:#fff}
+.sg-gc.sg-sel{background:color-mix(in srgb,var(--hue) 8%,#0A0C10);box-shadow:none}
+.sg-gc.sg-sel::after{content:none}
+.sg-gc.sg-sel.sg-rec{background:#170C0E;box-shadow:none}
+.sg-gn span:empty{display:none}
+.sg-gc:not(.sg-sel) .sg-gk{background:none;width:12px}
+.sg-gc:not(.sg-sel) .sg-gn b{color:var(--ink2)}
+
+/* the wings: no frames */
+.st-panel{background:none;box-shadow:none;border-radius:0}
+.sp-h{padding:8px 8px 8px;text-transform:none;letter-spacing:0;font-size:12px}
+.sp-h b{color:var(--mute);font-weight:500}
+#sp-scn .sp-h{padding:8px 4px 8px 8px}
+.sp-c.at:not(.full){box-shadow:none;background:color-mix(in srgb,var(--hue) 20%,#12151B)}
+.sp-c.full.at{box-shadow:none}
+.play #sp-chs{flex-direction:row;align-items:center}.play #sp-chs .sp-sub{display:none}.play #sp-chs .sp-b{align-self:stretch;padding:0}
+
+/* the top: text and one button, not five pills */
+#st-top{border-bottom:0}
+#st-rec:not(.on){background:none;box-shadow:none}
+.dz-chip{background:none;box-shadow:none}
+
+/* the keyboard: flat keys, and a key that does nothing is not there */
+.sk{border-color:transparent!important;border-bottom-width:1px;background:none;border-radius:calc(var(--u) * .16)}
+.sk.on{transform:translateY(1px)}
+.sk.k-plain,.sk.k-dark{background:#0A0B0E}
+.sk.k-note{background:#0D161A}.sk.k-root{background:#122830}
+.sk.k-mod,.sk.k-mix,.sk.k-arrow,.sk.k-go{background:#0E1014}
+.sk.k-go{color:#C3C8D4}
+.sk.k-rec{background:#220E11}.sk.k-dice{background:#15111F}
+.sk.k-ch{background:color-mix(in srgb,var(--hue) 9%,#0B0C10)}
+.sk.k-ch.k-sel{background:var(--hue)}
+.sk.k-lay{background:color-mix(in srgb,var(--hue) 15%,#0D0F14)}.sk.k-lay.k-empty{background:#0D0F14}
+.sk.k-lay.k-now,.sk.k-lay.on,.sk.k-ch.on{background:var(--hue)}
+.sk.k-note.on,.sk.k-root.on{background:#4FD8F0}.sk.k-rec.on{background:#FF5A50}.sk.k-dice.on{background:#A88BFF}
+.sk.k-go.on,.sk.k-mod.on,.sk.k-arrow.on,.sk.k-plain.on{background:#1E232D}
+.sk.k-stuck{background:#E8EAF0}
+.sk i{opacity:.5}
+
+.sg-gh{min-height:28px}
+.sk-head .st-lbl{display:none}
+.sk:not(.on):not(.k-hint):has(b:empty):has(span:empty){background:none}.sk:has(b:empty):has(span:empty) i{opacity:.2}
+
+/* open: the same quiet, one surface */
+#st-strip.live{box-shadow:none;background:color-mix(in srgb,var(--hue) 5%,#0C0E12)}
+.shape .ss-snd{background:none}
+.shape .ss-id{border-bottom:0}
+.tl{background:color-mix(in srgb,var(--hue) 4%,#14171D)}
+.tl.on{box-shadow:none;background:color-mix(in srgb,var(--hue) 24%,#11141A)}
+.st-cap{background:none;border-color:transparent;color:#6A7080;padding:0 2px;min-width:0}
+.dz-chip .st-cap,.dz-t .st-cap{background:none;border-color:transparent}
+#sp-clip-sub{display:none}
+
+/* the Master and Settings pages */
+.pg-card{background:#0B0D11;box-shadow:none}
+.pg-slot{background:#0F1217;box-shadow:none}.pg-slot:hover{background:#151922;box-shadow:none}.pg-slot.on{box-shadow:none;background:#1C2029}
+.pg-pad{box-shadow:none;background:#12151B}
+.pg-sr.on{box-shadow:none;background:#131C20}

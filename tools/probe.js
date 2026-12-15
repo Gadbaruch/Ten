@@ -7489,12 +7489,12 @@ async function probeUi() {
         { const body = $('st-body'), top = id => Math.round($(id).getBoundingClientRect().top), gh = () => Math.round($('st-grid').getBoundingClientRect().height);
           const is = (w, l) => body.className === w && S.layer === l, at = () => body.className + ' layer ' + S.layer;
           const desk = () => { for (let n = 0; n < 3 && S.layer !== 1; n++) { ST.tap('Escape'); sync(); } };
-          desk(); const g1 = gh(), n1 = Math.round($('ss-title').getBoundingClientRect().left), k1 = top('st-keys'); row('escape folds to play', is('play', 1), at());
+          desk(); const g1 = gh(), n1 = Math.round($('ss-title').getBoundingClientRect().left + parseFloat(getComputedStyle($('ss-title')).paddingLeft)), k1 = top('st-keys'); row('escape folds to play', is('play', 1), at());
           ST.tap('Enter'); sync(); const g2 = gh(); row('return opens the sound', is('shape', 2), at());
           { const lit = () => ST.stripCards().find(c => c.on && !c.prst), full = () => { const l = $('ss-lens'); return l.offsetHeight > 60 && !!l.querySelector('.ss-d,.ss-pads,.ss-c,.nw button'); };
             for (const pi of CHANS()) { desk(); mouseFocus('ch', pi); sync(); const n = isKit(S.presets[pi]) ? 'kit' : engineOf(S.presets[pi]); ST.tap('Enter'); sync(); sync(); if (!(lit() && full() && ST.lens() === lit())) row('ch ' + pi + ' (' + n + ') opens on a lit slot, with its dials', false, at() + ' ' + MODULES[S.curMod].id + S.curSlot + ' on ' + (lit() || {}).key + ' lens ' + (ST.lens() || {}).key + ' ' + $('ss-lens').offsetHeight + 'px ' + JSON.stringify((S.presets[pi].osc || []).map(x => [x.wav, x.amt])) + $('ss-lens').innerHTML.slice(0, 120)); }
             row('every channel opens on a slot', !!lit(), ''); { const w = (ST.keyAt('Enter') || {}).word; ST.tap('Enter'); sync(); row('return closes what it opened, and says so', is('play', 1) && w === 'close', w + ' ' + at()); } desk(); mouseFocus('ch', CH); sync(); ST.tap('Enter'); sync(); }
-          { const b = id => $(id).getBoundingClientRect(), n2 = Math.round(b('ss-title').left); row('the keyboard does not move, the name keeps its column', n2 === n1 && top('st-keys') === k1, n1 + '→' + n2 + ' · ' + k1 + '→' + top('st-keys'));
+          { const b = id => $(id).getBoundingClientRect(), n2 = Math.round(b('ss-title').left + parseFloat(getComputedStyle($('ss-title')).paddingLeft)); row('the keyboard does not move, the name keeps its column', n2 === n1 && top('st-keys') === k1, n1 + '→' + n2 + ' · ' + k1 + '→' + top('st-keys'));
             row('open: name, engine, presets down the left, the slots above the editor', b('ss-title').bottom <= b('sb-e').top && b('sb-e').bottom <= b('sp-pre-b').top + 1 && b('ss-cells').bottom <= b('ss-lens').top + 1 && b('sp-pre-b').right <= b('ss-cells').left + 1, ''); }
           row('the mixer is taller in play', g1 > g2 + 100, g2 + ' → ' + g1);
           click($('ss-fold')); sync(); row('Done folds', is('play', 1), at());
@@ -7502,7 +7502,10 @@ async function probeUi() {
           desk();
           /* folded, it is the sound and nothing else, and a pick stays on the desk */
           { const vis = x => { const e = document.querySelector(x); return !!(e && e.offsetParent); }, s7 = stash(CH);
-            row('folded: engine, kind and presets, no slots', vis('#sb-e .on') && vis('#sb-k .on') && vis('.sp-pr') && !vis('#ss-cells') && !vis('#ss-lens'), '');
+            row('folded: one line, no lists, no slots', !vis('#sb-e .on') && !vis('.sp-pr') && !vis('#ss-cells') && !vis('#ss-lens') && $('st-strip').offsetHeight < 60, $('st-strip').offsetHeight + 'px');
+            { const g0 = $('st-grid').offsetHeight, open = () => vis('#sb-e .on') && vis('#sb-k .on') && vis('.sp-pr'); click($('ss-title')); sync(); row('the name opens the browser, nothing moves', open() && $('st-grid').offsetHeight === g0, g0 + '→' + $('st-grid').offsetHeight);
+              ST.tap('Escape'); sync(); row('esc closes the browser and nothing else', !open() && is('play', 1), at());
+              ST.keyDown('Backquote', { key: '`' }); await sleep(260); sync(); const h = open(); ST.keyUp('Backquote', { key: '`' }); await sleep(40); sync(); row('holding ` shows the browser, letting go puts it away', h && !open(), h + ''); }
             for (const [w, q, f] of [['kind', '#sb-k [data-v="keys"]', () => S.presets[CH].cat], ['engine', '#sb-e [data-v="proc"]', () => engineOf(S.presets[CH])], ['preset', '.sp-pr:not(.on)', () => S.presets[CH].name]]) { if (isAudioCh(CH) && w === 'kind') continue;
               sync(); const a = f(), n = UNDO.stack.length; click(document.querySelector(q)); sync(); row('folded: a ' + w + ' is one click, one undo, still on the desk', f() !== a && is('play', 1) && UNDO.stack.length === n + 1, a + ' → ' + f() + ' undo +' + (UNDO.stack.length - n) + ' ' + at()); }
             unstash(CH, s7); sync(); }
@@ -7514,7 +7517,7 @@ async function probeUi() {
           /* A HELD SCOPE OPENS THE EDITOR on its slot, and letting go folds it —
              without the engine's layer or cursor moving */
           { const ctl = d => (d ? ST.keyDown : ST.keyUp)('ControlLeft', { key: 'Control', ctrlKey: d }), K = (c, d) => (d ? ST.keyDown : ST.keyUp)(c, { ctrlKey: true });
-            const s4 = stash(CH), cur0 = [S.curMod, S.curSlot, S.editSnd].join('/'), on = () => ST.stripCards().find(c => c.on), lens = () => (($('ss-lens').querySelector('.sc-pic,.ss-d') || {}).id || '').split('-')[1];
+            const s4 = stash(CH), cur0 = [S.curMod, S.curSlot, S.editSnd].join('/'), on = () => ST.stripCards().find(c => c.on), lens = () => (ST.lens() || {}).key;
             for (const [c, rid] of [['KeyF', 'flt'], ['KeyE', 'mod'], ['KeyL', 'mod'], ['KeyD', 'fx'], ['KeyO', 'osc'], ['KeyA', 'ply']]) {
               ctl(true); K(c, true); await sleep(200); sync(); const o = on(), a = at();
               const good = is('shape', 1) && o && o.rid === rid && lens() === o.key && $('ss-lens').offsetHeight > 60;

@@ -53,6 +53,8 @@ const audible = i => { const l = lane(i); return !!l && !l.mute && (!soloing() |
 /* ---- text: names, presets, who is selected, who is silent, who records ---- */
 ST.texts.push(() => {
   const p = pat(), rec = !!(p && p.state === 'rec');
+  /* which letter a channel is on is only news once a second one exists */
+  const many = ORDER.some(i => i && (S.clipAt[i] || (S.clips && S.clips[i] && Object.keys(S.clips[i]).some(k => +k && S.clips[i][k]))));
   for (const i of ORDER) {
     const pr = i === 0 ? null : S.presets[i];
     /* the preset's own name in bold (the category alone said "Kik" over
@@ -60,9 +62,9 @@ ST.texts.push(() => {
        a synth, which is true and tells you nothing */
     put(document.getElementById('gn' + i), i === 0 ? 'Master' : (pr && ST.word.name(pr.name)) || 'Ch ' + i);
     const l = lane(i);
-    const sub = i === 0 ? 'scene ' + CLIPKEYS[S.sceneAt | 0].toUpperCase()
+    const sub = i === 0 ? (!many && !S.sceneAt ? '' : 'scene ' + CLIPKEYS[S.sceneAt | 0].toUpperCase())
       : (rec && i === S.curPreset && !S.mSel ? '● REC ' + CLIPKEYS[S.clipAt[i] | 0].toUpperCase()
-        : 'clip ' + CLIPKEYS[S.clipAt[i] | 0].toUpperCase() + (l && l.mute ? ' · muted' : l && l.solo ? ' · solo' : ''));
+        : [many || S.clipAt[i] ? 'clip ' + CLIPKEYS[S.clipAt[i] | 0].toUpperCase() : '', l && l.mute ? 'muted' : l && l.solo ? 'solo' : ''].filter(Boolean).join(' · '));
     put(document.getElementById('gs' + i), DRAGA.on && i && i === dragTgt() ? 'drop here' : sub);
     const sel = i === 0 ? !!S.mSel : (i === S.curPreset && !S.mSel);
     const cls = 'sg-gc' + (sel ? ' sg-sel' : '') + (sel && rec ? ' sg-rec' : '') + (!audible(i) && i ? ' sg-dim' : '')

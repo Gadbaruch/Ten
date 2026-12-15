@@ -75,7 +75,7 @@ ST.texts.push(() => {
   }
   put($('sp-save'), aud() || model() || S.mSel ? 'gone' : '', 'class');
   const at = p && list.length ? atOf(p, list) : -1;
-  const fold = $('st-body').className, turned = fold !== sbFold; sbFold = fold;      // the lists changed shape: bring the lit ones back
+  const fold = $('st-body').className + $('st-strip').className, turned = fold !== sbFold; sbFold = fold;      // the lists changed shape: bring the lit ones back
   list.forEach((en, n) => {
     const el = $('sp-pr' + n);
     if (el && put(el, 'sp-row sp-pr' + (n === at ? ' on' : ''), 'class') | turned && n === at) show(el, pB);

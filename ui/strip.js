@@ -34,8 +34,8 @@ const ST = window.STUDIO, put = ST.put, HUE = ST.HUE;
 const word = ST.word;
 const host = document.getElementById('st-strip');
 host.className = ''; host.textContent = '';
-host.innerHTML = `<div class="ss-snd"><div class="sb-e" id="sb-e"></div><div class="sb-two"><div class="sp-b" id="sb-k"></div><div class="sp-b" id="sp-pre-b"></div></div>
-  <div class="ss-id"><span class="ss-key" id="ss-key"></span><b id="ss-title"></b><span class="ss-sub" id="ss-sub"></span>
+host.innerHTML = `<div class="ss-snd"><div class="ss-brw" id="ss-brw"><div class="sb-e" id="sb-e"></div><div class="sb-two"><div class="sp-b" id="sb-k"></div><div class="sp-b" id="sp-pre-b"></div></div></div>
+  <div class="ss-id"><span class="ss-key" id="ss-key"></span><b id="ss-title"></b><span class="ss-sub" id="ss-sub"></span><span class="ss-in" id="ss-in"></span>
     <button type="button" id="ss-rec" class="lz-rec"><b></b><span>Rec dial</span></button><div class="ss-go"><button type="button" id="ss-pv" title="previous preset" aria-label="Previous preset">‹</button><button type="button" id="ss-nx" title="next preset" aria-label="Next preset">›</button><button type="button" id="sp-save" title="save this sound to the library">save</button><button type="button" id="ss-fold"></button></div></div></div>
   <div class="ss-main"><div class="ss-cells" id="ss-cells"></div><div id="ss-lens"></div></div>`;
 const bodyEl = document.getElementById('st-body');
@@ -225,6 +225,7 @@ function model() {
 /* folded, the line under the name says what Edit opens */
 const COUNT = { osc: ['oscillator', 'oscillators'], flt: ['filter', 'filters'], fx: ['effect', 'effects'] };
 const inside = v => v.groups.map(g => { const n = g.cards.filter(c => c.rm || c.si < 0).length, w = COUNT[g.key]; return !w || !n || g.wait ? '' : g.cards[0].si < 0 ? (g.cards[0].pads ? '12 drums' : g.cards[0].key === 'code' ? g.cards[0].title + ' model' : 'a take') : n + ' ' + w[n > 1 ? 1 : 0]; }).filter(Boolean).join(', ') || v.sub;
+const kindLine = v => { const p = S.presets[v.pi], e = ENGINES.find(x => x.k === (engineOf(p) === 'gran' ? 'audio' : engineOf(p))), k = isKit(p) ? '' : isCodeCh(v.pi) ? word.cat(p.pmodel || '') : isAudioCh(v.pi) ? '' : word.cat(p.cat || 'misc'); return (e ? e.n : '') + (k ? ' · ' + k : ''); };
 const kitCat = t => CATS.includes(t) ? word.cat(t) : t;
 const allCards = v => (v.prst ? [v.prst] : []).concat(...v.groups.map(g => g.cards));
 
@@ -364,8 +365,16 @@ const shaping = v => S.layer >= 2 ? !(DRAG && DRAG.desk) : !!v.held && allCards(
 /* out of the sound: escape's own last line. The library (layer 3) goes through
    escape itself, which puts back the sound you were auditioning over. */
 function leave() { if (S.layer === 3) ST.tap('Escape'); if (S.layer === 2) surface(); }
-/* folded, the whole corner with the name is the way in, not only its button */
-host.querySelector('.ss-id').addEventListener('click', e => { if (S.layer < 2 && !e.target.closest('button')) ST.enter(); });
+/* FOLDED, THE STRIP IS ONE LINE (Gad, 2026-12-15: "much more minimal without ALL
+   the options on screen"): the sound's name, ‹ ›, and the way in. The name opens
+   the browser as a card OVER the notes, so nothing moves; holding ` does too. It
+   stays up while you try sounds, until esc, return or a click anywhere else. */
+let BRW = false;
+ST.browse = on => { BRW = on == null ? !BRW : !!on; };
+const brwKey = () => { const l = S.layer === 1 && !S.mSel && ST.keyLayer && ST.keyLayer(); return !!l && l.id === 'sound'; };
+host.querySelector('.ss-id').addEventListener('click', e => { if (S.layer >= 2 || e.target.closest('button')) return; if (S.mSel) ST.enter(); else ST.browse(); });
+addEventListener('pointerdown', e => { if (BRW && !e.target.closest('.ss-snd')) BRW = false; }, true);
+addEventListener('keydown', e => { if (!BRW) return; if (e.code === 'Escape' || e.code === 'Enter') { BRW = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 $('ss-fold').addEventListener('click', () => { if (S.layer >= 2) { leave(); return; } const h = held(); ST.enter(); if (h) { mouseFocus('mod', h.mi); mouseFocus('sl', h.si); } });
 
 /* ---- DOM, rebuilt only when the SHAPE changes: which cards, their params,
@@ -652,10 +661,12 @@ ST.texts.push(() => {
   put($('ss-key'), v.master ? '0' : String(v.pi));
   host.style.setProperty('--hue', v.hue);
   put($('ss-title'), v.title);
-  put($('ss-sub'), S.layer >= 2 || v.held || v.master ? v.sub : inside(v));
+  put($('ss-sub'), S.layer >= 2 || v.held ? v.sub : v.master ? v.groups[0].cards.map(c => nameOf(c)).join('  →  ') : kindLine(v));
+  put($('ss-in'), S.layer >= 2 || v.held || v.master ? '' : inside(v));
+  if (S.layer !== 1 || S.mSel) BRW = false;
   put($('ss-pv'), v.master ? 'gone' : '', 'class'); put($('ss-nx'), v.master ? 'gone' : '', 'class');
   const shape = shaping(v);
-  put(host, (shape ? 'live' : '') + (v.master ? ' mst' : ''), 'class');
+  put(host, (shape ? 'live' : '') + (v.master ? ' mst' : '') + (!shape && (BRW || brwKey()) ? ' brw' : ''), 'class') && ST.moved();
   if (put(bodyEl, shape ? 'shape' : 'play', 'class')) { if (!shape) closeMenu(); else { fit(); lastOn = ''; } ST.moved(); }
   put($('ss-fold'), v.held && shape ? 'Keep open' : shape ? 'Close ↵' : v.master ? 'Edit effects ↵' : 'Edit sound ↵');
   put($('ss-lz-t'), L ? (L.prst ? L.title : L.long || nameOf(L, true)) || '' : '');
@@ -709,6 +720,7 @@ ST.sound = { card: () => V && !V.master ? V.prst : null, pad: pickPad, open: () 
 /* ---- measure: arcs and pictures, and the box each is clipped to ---- */
 let CLIP = null, LCLIP = null, SC = null, pkHold = 0;
 ST.measures.push(r => {
+  ST.cover = host.classList.contains('brw') ? r($('ss-brw')) : null;
   const sc = $('sp-chs-b'); SC = sc ? r(sc) : null;
   CLIP = r(cellsEl); LCLIP = r(lensEl);
   for (const c of CARDS) {

@@ -226,6 +226,7 @@ function draw() {
   const paged = root.classList.contains('paged') && rects.body;
   if (paged) { g.save(); g.beginPath(); g.rect(0, 0, innerWidth, rects.body.y); g.clip(); }
   STUDIO.each(STUDIO.draws, g, pos);
+  const C = STUDIO.cover; if (C) g.clearRect(C.x, C.y, C.w, C.h);      // a card standing over the drawing: ui/strip.js's browser
   if (paged) g.restore();
 }
 

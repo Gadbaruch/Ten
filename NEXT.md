@@ -1,5 +1,33 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — 2026-12-14 (branch web-daw)
 
+## 2026-12-15, night 8 — quiet: one line folded, no frames
+
+Gad: "the collapsed strip can look much more minimal without ALL the options on
+screen. make a pass on the UI/look and feel".
+
+- **Folded, the strip is one line, 52 px (was 102)**: name, ‹ ›, "Synth · Bass",
+  what is inside, Edit sound. The name opens the BROWSER (engine, kind, presets) as
+  a card over the notes: nothing moves. Holding ` shows the same card. It stays up
+  while you try sounds; esc, return or a click elsewhere closes it.
+- The name sits in the same place folded and open (70 px both).
+- **No frames**: channels, side panels, top bar, keyboard, Master and Settings lost
+  their outlines (the QUIET block at the end of studio.css). Colour says which
+  channel. A key that does nothing is not drawn.
+- Said once: "channel" is off the ten channel keys, "clip A" shows only once a
+  second clip exists.
+- CHANGES: a click by the name opens the browser, not the editor (Edit sound,
+  return or a double click on the channel do). `save` is only in the open strip.
+  The folded master is a line naming its effects, its tiles are behind Edit effects.
+- TRAP: the canvas is ABOVE the DOM. A card over the drawing sets `STUDIO.cover`
+  and draw() clears that box.
+- Checks: ui ch5 74, 8 75, 0 wrong; hints 49/49; strip 0 wrong 5, 4, 3, master; walk
+  5, 4; moves 22/22; mods 46/46; teach 0 wrong; keys 1 false of 923 (a dial at its
+  stop); frames 8.3 ms median, 9.4 max with the card up. Seen at 1280, 1440, 1920.
+
+**QA, most likely wrong first:** click the name, try several sounds, click a channel:
+the card goes. Hold ` and press digits: the card follows. Does Edit sound still read
+as the way in? Is anything now too faint on your screen?
+
 ## 2026-12-15, night 7 — see what you can add, hear what you pick
 
 - **An empty slot shows every kind it could be**, as tiles with two or three words
