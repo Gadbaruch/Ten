@@ -12,7 +12,7 @@
 
    HOLD something and the keys say what they do NOW (Gad, 2026-12-15: "more
    intuitive"): ⌃ names the racks, a held scope puts its dials on the arrows
-   and pairs, ⇧ and ⌥ show their settings and tools, a held digit its clips.
+   and pairs, ⇧ and left ⌘ show their settings and tools, a held digit its clips.
    Read off the engine's own tables (OPTRACK, its mag row, MAGPAIR), so a
    binding that moves there moves here; a key with no meaning goes dark.
 
@@ -37,13 +37,13 @@ const CTRL = {
   Tab: ['rec', 'tab', 'rec'], Space: ['play · stop', 'space', 'go'], Slash: ['dice', '/', 'dice'],
   Comma: ['oct −', ',', 'go'], Period: ['oct +', '.', 'go'], Enter: ['in', 'return', 'go'],
   Backspace: ['', '⌫', 'plain'], ShiftLeft: ['settings', '⇧', 'mod'], ShiftRight: ['big steps', '⇧', 'mod'],
-  ControlLeft: ['parts', '⌃', 'mod'], AltLeft: ['tools', '⌥', 'mod'], MetaLeft: ['latch', '⌘', 'mod'], MetaRight: ['', '⌘', 'mod'],
+  ControlLeft: ['parts', '⌃', 'mod'], AltLeft: ['latch', '⌥', 'mod'], MetaLeft: ['tools', '⌘', 'mod'], MetaRight: ['', '⌘', 'mod'],
   AltRight: ['', '⌥', 'mod'], CapsLock: ['', '⇪', 'plain'],
   ArrowLeft: ['', '←', 'arrow'], ArrowRight: ['', '→', 'arrow'], ArrowUD: ['', '↑↓', 'arrow']
 };
 /* on the desk and inside a sound alike, these four are the channel's mix (the
-   master's volume on 0), and \\ held is the sound scope */
-const MIX = { Minus: ['vol −', '-', 'mix'], Equal: ['vol +', '=', 'mix'], BracketLeft: ['pan L', '[', 'mix'], BracketRight: ['pan R', ']', 'mix'], Backslash: ['sound', '\\', 'mix'] };
+   master's volume on 0), and ` (or \\) held is the sound scope */
+const MIX = { Minus: ['vol −', '-', 'mix'], Equal: ['vol +', '=', 'mix'], BracketLeft: ['pan L', '[', 'mix'], BracketRight: ['pan R', ']', 'mix'], Backquote: ['sound', 'presets', 'mix'], Backslash: ['sound', '\\', 'mix'] };
 const CAP = { Tab: 'tab', Space: 'space', Backspace: '⌫', Enter: 'return', ShiftLeft: '⇧', ShiftRight: '⇧', ControlLeft: '⌃', AltLeft: '⌥', AltRight: '⌥', MetaLeft: '⌘', MetaRight: '⌘', CapsLock: '⇪', ArrowLeft: '←', ArrowRight: '→', ArrowUD: '↑↓' };
 const FALLBACK = { Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/' };
 let layout = null;   // the browser's code -> printed character, where it gives one
@@ -73,11 +73,11 @@ addEventListener('blur', () => down.clear());
 
 /* ---- the mouse plays it: press a key and it is pressed, through the real
    handler; slide across and the next one is pressed as the last lets go.
-   ⌃ ⌥ and left ⇧ STAY DOWN when clicked, until they are clicked again (or esc,
+   ⌃ left ⌘ and left ⇧ STAY DOWN when clicked, until they are clicked again (or esc,
    or a real key says otherwise): the board is drawn to be explored, and one
    pointer cannot hold two keys. The rest of the modifiers are not buttons. ---- */
 const NOCLICK = /^(Shift|Control|Alt|Meta|Caps)/;
-const STICK = { ControlLeft: ['Control', 'ctrlKey'], AltLeft: ['Alt', 'altKey'], ShiftLeft: ['Shift', 'shiftKey'] };
+const STICK = { ControlLeft: ['Control', 'ctrlKey'], MetaLeft: ['Meta', 'metaKey'], ShiftLeft: ['Shift', 'shiftKey'] };
 let stuck = null;
 const mods = () => stuck ? { [STICK[stuck][1]]: true } : {};
 const unstick = () => { if (!stuck) return; const c = stuck; stuck = null; ST.keyUp(c, { key: STICK[c][0] }); down.delete(c); };
@@ -92,7 +92,7 @@ const codeAt = (node, e) => {
 };
 const keyName = c => c === 'Space' ? ' ' : /^(Arrow|Tab|Enter|Backspace)/.test(c) ? c : printed(c) || c;
 const mDown = c => { mouseKey = c; ST.keyDown(c, { key: keyName(c), ...mods() }); };
-const mUp = () => { if (mouseKey) { const c = mouseKey; mouseKey = null; ST.keyUp(c, { key: keyName(c), ...mods() }); if (stuck === 'AltLeft' && /^Key/.test(c)) unstick(); } };
+const mUp = () => { if (mouseKey) { const c = mouseKey; mouseKey = null; ST.keyUp(c, { key: keyName(c), ...mods() }); if (stuck === 'MetaLeft' && /^Key/.test(c)) unstick(); } };
 host.addEventListener('pointerdown', e => {
   const n = e.target.closest('.sk'); if (!n || e.button !== 0) return;
   if (STICK[n.dataset.code]) { e.preventDefault(); stick(n.dataset.code); return; }
@@ -125,7 +125,9 @@ const W = () => ST.word;
 const SCN = { keytrack: 'track', saturation: 'sat', quality: 'quality', mod: 'mod', sound: 'osc' };
 const scopeWord = T2 => SCN[T2.name] || T2.name;
 const SHIFT = { KeyQ: 'snap', KeyO: 'overdub', KeyB: 'tap', KeyM: 'click', KeyP: 'steps', Semicolon: 'mute', Quote: 'solo' };
-const TOOLS = { KeyC: 'copy', KeyX: 'cut', KeyV: 'paste', KeyZ: 'undo', KeyS: 'save', KeyN: 'new set', KeyL: 'load', KeyE: 'export', KeyI: 'import', KeyK: 'scale', KeyM: 'click', KeyB: 'tap', KeyO: 'overdub', KeyQ: 'snap', KeyJ: 'as text' };
+/* Q, M and N are left out: ⌘Q ⌘M ⌘N are the Mac's before they are ours. Snap
+   and click are on left ⇧, a new set is in the project menu */
+const TOOLS = { KeyC: 'copy', KeyX: 'cut', KeyV: 'paste', KeyZ: 'undo', KeyS: 'save', KeyL: 'load', KeyE: 'export', KeyI: 'import', KeyK: 'scale', KeyB: 'tap', KeyO: 'overdub', KeyJ: 'as text' };
 /* a setting's key says how it is set, not only what it is */
 const NOWIS = { snap: () => CFG.qOn ? 'on' : 'off', click: () => S.metro ? 'on' : 'off', scale: () => CFG.scaleOn ? KEYN[CFG.key | 0] + ' ' + SCALES[CFG.scale | 0][0] : 'off', overdub: () => ['off', 'on', 'ducks'][CFG.overdub | 0], tap: () => T.bpm ? String(Math.round(T.bpm)) + ' bpm' : '' };
 /* ⌃'s other letters, from inside a scope: quieter, so the dials of the one you
@@ -167,7 +169,7 @@ function scopeLayer(H) {
   out[H.c] = [scopeWord(T2), printed(H.c), 'lay now'];
   /* a rack scope swallows every pair, the ones it has no dial for too; the arp
      and euclid leave the rest of the desk alone */
-  return { id: 'scope', out, hue, keep: riding || latched, desk: !H.nav, dead: (H.nav ? 'Minus Equal BracketLeft BracketRight Semicolon Quote Comma Period ' : T2.size ? '' : 'Comma Period ') + (latched ? '' : 'Backslash Slash Backspace'), line: scopeWord(T2) + ' · ch ' + H.ch + '   ' + line };
+  return { id: 'scope', out, hue, keep: riding || latched, desk: !H.nav, dead: 'Backquote ' + (H.nav ? 'Minus Equal BracketLeft BracketRight Semicolon Quote Comma Period ' : T2.size ? '' : 'Comma Period ') + (latched ? '' : 'Backslash Slash Backspace'), line: scopeWord(T2) + ' · ch ' + H.ch + '   ' + line };
 }
 function layerNow() {
   if (S.layer < 1) return null;
@@ -187,28 +189,31 @@ function layerNow() {
     if (pre) two('BracketLeft', 'BracketRight', 'preset'); if (!kit) two('Semicolon', 'Quote', 'type'); two('Comma', 'Period', 'engine');
     libAll().filter(en => en && en.cat === (p.cat || 'misc')).slice(0, 10).forEach((en, n) => { out['Digit' + (n + 1) % 10] = [en.name, en.name === p.name ? 'this one' : 'preset', en.name === p.name ? 'lay now' : 'lay']; });
     if (pre) out.ArrowUD = ['preset', 'next ones', 'lay']; if (!kit) { out.ArrowLeft = ['type', 'previous', 'lay']; out.ArrowRight = ['type', 'next', 'lay']; }
-    out.Slash = ['dice', 'new one', 'lay']; out.Backslash = ['sound', 'you are here', 'lay now'];
+    out.Slash = ['dice', 'new one', 'lay']; out[HOLD.i === 'Backslash' ? 'Backslash' : 'Backquote'] = ['sound', 'held', 'lay now'];
     return { id: 'sound', out, hue: HUE[ci], keep: true, dead: 'BracketLeft BracketRight Semicolon Quote ArrowUD ArrowLeft ArrowRight', line: 'the sound of ch ' + ci + '   digits pick a preset' + (kit ? '' : "   ; ' type") + '   , . engine   / dice' }; }
   if (HOLD.v || HOLD.n) { const v = HOLD.v, c = v ? 'KeyV' : 'KeyN', out = { ArrowUD: [v ? 'feel' : 'octave', v ? 'soft, hard' : 'up, down', 'lay now'], ...(v ? {} : { ArrowLeft: ['semi', 'down', 'lay'], ArrowRight: ['semi', 'up', 'lay'] }), Slash: ['dice', v ? 'vary feel' : 'vary notes', 'lay'] };
     out[c] = [v ? 'feel' : 'notes', printed(c), 'lay now'];
     if (!v) out.Backspace = ['clear notes', '⌫', 'lay'];
-    return { id: v ? 'feel' : 'notes', desk: true, dead: 'Minus Equal Backslash Comma Period' + (v ? ' Backspace ArrowLeft ArrowRight' : ''), out: others(out, 'lay empty'), hue: HUE[S.curPreset], line: (v ? 'how hard ch ' + S.curPreset + ' plays   ↑↓' : 'the pitch of ch ' + S.curPreset + '   ↑↓ octave   ←→ semitone') + '   / dice' }; }
+    return { id: v ? 'feel' : 'notes', desk: true, dead: 'Minus Equal Backquote Backslash Comma Period' + (v ? ' Backspace ArrowLeft ArrowRight' : ''), out: others(out, 'lay empty'), hue: HUE[S.curPreset], line: (v ? 'how hard ch ' + S.curPreset + ' plays   ↑↓' : 'the pitch of ch ' + S.curPreset + '   ↑↓ octave   ←→ semitone') + '   / dice' }; }
   if (KM.scp) { const out = racks({}); out.KeyV = ['feel', printed('KeyV'), 'lay']; out.KeyN = ['notes', printed('KeyN'), 'lay'];
-    return { id: 'racks', desk: true, dead: 'Comma Period Minus Equal Backslash', out, hue: HUE[S.curPreset], line: 'hold a letter to open that part of ch ' + S.curPreset }; }
+    return { id: 'racks', desk: true, dead: 'Comma Period Minus Equal Backquote Backslash', out, hue: HUE[S.curPreset], line: 'hold a letter to open that part of ch ' + S.curPreset }; }
   if (KM.shl) { const out = {}; for (const c in SHIFT) out[c] = [SHIFT[c], NOWIS[SHIFT[c]] ? NOWIS[SHIFT[c]]() : printed(c), 'lay'];
     const pat = S.patterns[S.editPat]; for (const i of CHANS()) if (i) { const m = pat && pat.lanes[i] && pat.lanes[i].mute; out['Digit' + i] = [m ? 'unmute' : 'mute', (S.presets[i] && S.presets[i].name) || 'ch ' + i, m ? 'lay now' : 'lay']; }
     out.Comma = ['softer', ',', 'lay']; out.Period = ['harder', '.', 'lay'];
     return { id: 'shift', desk: true, out, hue: '#8CF0D2', line: 'for the whole instrument   digits mute   esc settings' }; }
-  if (HOLD.t) { const out = {}; for (const c in TOOLS) out[c] = [TOOLS[c], NOWIS[TOOLS[c]] ? NOWIS[TOOLS[c]]() : printed(c), 'lay']; 
-    /* tools claims its own letters and lets the rest through: they still play */
-    return { id: 'tools', desk: true, play: /^Key/, out, hue: '#FFB547', line: 'tools · with ⇧: redo, save as, whole patch' }; }
-  if (S.mSel) { const out = {}; for (const c in DJCODE) out[c] = [W().pad(djName(DJCODE[c])), printed(c), 'lay pad' + (djHeld[DJCODE[c]] || djLatch[DJCODE[c]] ? ' now' : '')];
+  if (KM.tl || HOLD.t) { const out = {}; for (const c in TOOLS) out[c] = [TOOLS[c], NOWIS[TOOLS[c]] ? NOWIS[TOOLS[c]]() : printed(c), 'lay']; 
+    /* under ⌘ a letter that is not a tool is the browser's: nothing plays. The
+       arrows are the fine step */
+    return { id: 'tools', desk: true, dead: 'Minus Equal BracketLeft BracketRight Backquote Backslash Comma Period', out, hue: '#FFB547', line: 'tools · with ⇧: redo, save as, whole patch · arrows turn finely' }; }
+  if (S.mSel) { const out = {}; for (const c in DJCODE) out[c] = [W().pad(djName(DJCODE[c])), djName(DJCODE[c]) === 'roll' ? ST.padName(DJCODE[c]).slice(5) : printed(c), 'lay pad' + (djHeld[DJCODE[c]] || djLatch[DJCODE[c]] ? ' now' : '')];
     for (const c in GMCODE) out[c] = [GMFX[GMCODE[c]].n, printed(c), 'lay pad' + (gmHeld[GMCODE[c]] || gmLatch[GMCODE[c]] ? ' now' : '')];
     return { id: 'pads', desk: true, play: /^Key[QWERTYUIOP]$/, out, hue: '#E8EAF0', stay: true, line: 'hold a pad: effects on the home row, note tricks under it' }; }
   return null;
 }
 /* for tools/probe.js: the legend as it would be drawn right now */
 ST.keyLayer = layerNow;
+/* a master pad by its name; two rolls are told apart by how long they loop */
+ST.padName = i => { const d = S.dj && S.dj[i], n = djName(i); if (n !== 'roll') return W().kind('fx', n); return 'Roll ' + (['1/4', '1/8', '1/16', '1/32'][Math.max(0, Math.min(3, Math.round(d.p1)))]); };
 /* a tap is not a hold: the legend waits a moment, so playing fast never
    flickers it. Once one is up, the next replaces it at once. */
 const HOLDMS = 160;
@@ -231,7 +236,9 @@ ST.texts.push(() => {
   const root = CFG.scaleOn ? (CFG.key | 0) : 0, here = S.presets[S.curPreset], pads = !S.mSel && here && isKit(here) ? here.kit : null;
   const deep = S.layer >= 2;
   CTRL.ArrowUD[2] = S.layer >= 2 ? 'arrow' : 'plain';     // on the desk ↑↓ has nothing to turn
-  CTRL.Enter[0] = S.layer === 1 ? 'shape' : '';
+  const atSound = S.layer === 2 && !S.mSel && MODULES[S.curMod] && MODULES[S.curMod].prs && !isKit(S.presets[S.editSnd]);
+  CTRL.Enter[0] = S.layer === 1 ? 'shape' : atSound ? 'presets' : S.layer === 3 ? 'keep it' : '';
+  const trying = S.layer === 3 && !S.mSel;
   for (const r of ROWS) for (const [c] of r) {
     const k = K[c];
     let top = '', sub = printed(c), kind = 'plain', hue = '';
@@ -245,11 +252,12 @@ ST.texts.push(() => {
       top = i ? (pr && pr.name) || 'ch ' + i : 'Master'; sub = i ? (ln && ln.mute ? 'muted' : ln && ln.solo ? 'solo' : 'channel') : 'the mix';
       kind = 'ch' + ((i === 0 ? S.mSel : i === S.curPreset && !S.mSel) ? ' sel' : ''); hue = HUE[i];
     } else if (CTRL[c]) { [top, sub, kind] = CTRL[c]; if (!top) { top = sub; sub = ''; } }
-    else if (c === 'Backquote') { top = ''; sub = ''; }
     else if (MIX[c] && S.layer >= 1 && !(S.mSel && /^Bracket/.test(c))) [top, sub, kind] = MIX[c];
     else { top = printed(c); sub = ''; }
     if (!LY && S.layer >= 1) {                          // the arrows and ⌫ mean one thing on the desk, another inside a sound
-      if (c === 'ArrowUD') { if (deep) { top = 'turn'; sub = 'the value'; } }
+      if (trying && /^Arrow/.test(c)) { if (c === 'ArrowUD') { top = 'preset'; sub = 'try next'; } else { top = ''; kind = 'plain'; } }
+      else if (trying && c === 'Backspace') { top = 'delete'; sub = 'if it is yours'; kind = 'arrow'; }
+      else if (c === 'ArrowUD') { if (deep) { top = 'turn'; sub = 'the value'; } }
       else if (c === 'ArrowLeft') { top = deep ? 'back' : 'ch −'; sub = deep ? 'one dial' : 'previous'; kind = 'arrow'; }
       else if (c === 'ArrowRight') { top = deep ? 'next' : 'ch +'; sub = deep ? 'one dial' : 'next'; kind = 'arrow'; }
       else if (c === 'Backspace' && deep && !S.mSel) { top = 'turn off'; kind = 'arrow'; }
@@ -277,9 +285,9 @@ ST.texts.push(() => {
   if (HOLD.opt && flashMsg && flashMsg !== quiet && performance.now() < flashUntil) { const nm = (OPTRACK[HOLD.opt.c] || {}).name;
     if (nm && new RegExp('^' + nm + '( \\d+)?( ch \\d+)?( \\d+/\\d+)? *(·|→)').test(flashMsg)) quiet = flashMsg; }
   const said = performance.now() < flashUntil && flashMsg !== quiet ? (/ has no /.test(flashMsg) && flashMsg.split(' — ')[0]) || flashMsg : '';
-  put(info, said || (TEACH && TEACH.text) || (stuck && LY ? LY.line + '      click ' + CAP[stuck] + ' again to let go' : '') || (LY && LY.line) || (kbFull() ? 'full keyboard' : 'piano layout') + ' · octave ' + (o > 0 ? '+' + o : o)
+  put(info, said || (trying && !LY && !TEACH ? 'trying presets on ' + ((S.presets[S.editSnd] || {}).name || '') + '      ↑↓ the next one      return keeps it      esc goes back to yours' : '') || (TEACH && TEACH.text) || (stuck && LY ? LY.line + '      click ' + CAP[stuck] + ' again to let go' : '') || (LY && LY.line) || (kbFull() ? 'full keyboard' : 'piano layout') + ' · octave ' + (o > 0 ? '+' + o : o)
     + (CFG.scaleOn ? ' · ' + KEYN[CFG.key | 0] + ' ' + SCALES[CFG.scale | 0][0] : ' · chromatic'));
-  put(info, said ? 'said' : LY || TEACH ? 'lay' : '', 'class');
+  put(info, said ? 'said' : LY || TEACH || trying ? 'lay' : '', 'class');
   put(host, LY ? 'layer' : '', 'class');
 });
 

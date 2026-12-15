@@ -1524,7 +1524,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-15.1126';
+const BUILD='2026-12-15.1142';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -1572,12 +1572,12 @@ const SETTINGS=[
  {n:'dial',g:'Behavior',   v:()=>CFG.dial?'pressure':'steps',
               a:()=>{CFG.dial=CFG.dial?0:1; saveCfg();
                      flash(CFG.dial?'dial — how deep you press the arrow decides how far the value moves'
-                                   :'steps — ⇧ coarse · plain · ⌥ fine, as before');}},
- {n:'latch',g:'Behavior',  v:()=>CFG.latch===0?'off':'⇧ holds',
+                                   :'steps — ⇧ coarse · plain · ⌘ fine');}},
+ {n:'latch',g:'Behavior',  v:()=>CFG.latch===0?'off':'⌥ holds',
               a:()=>{CFG.latch=CFG.latch===0?1:0; saveCfg();
                      if(CFG.latch===0)latchReleaseAll();
-                     flash(CFG.latch===0?'latch OFF — a note ends when you lift, whatever shift is doing'
-                                        :'latch ON — a note played with left shift down sustains · tap ⇧ to release all');}},
+                     flash(CFG.latch===0?'latch OFF — a note ends when you lift, whatever ⌥ is doing'
+                                        :'latch ON — a note played with left ⌥ down sustains · tap ⌥ to release all');}},
  /* THE WORKLET'S OWN VOICES COUNT TOO. This read `act` only, and a cloud voice
     whose shim has been dropped from act — the exact shape of a hang that
     outlives its key — was invisible to the one net you can check while it is
@@ -3522,7 +3522,7 @@ function adjust(spec,v,dir,m=1){
    inside a held scope had to stop arming the latch so it could be the coarse
    step. With latch elsewhere, ⇧ can be both again — it is not the latch at
    all any more. */
-const KM={sl:false,shl:false,sr:false,srLatch:false,altLatch:false,scp:false};
+const KM={tl:false,sl:false,shl:false,sr:false,srLatch:false,altLatch:false,scp:false};
 /* WHAT THE LATCH IS, physically. Gad's board sends one of these from its win
    key — macOS binds none of them, which is exactly why they were already the
    sound scope's stand-ins before the sound scope moved to backslash. */
@@ -3532,7 +3532,11 @@ const KM={sl:false,shl:false,sr:false,srLatch:false,altLatch:false,scp:false};
    claims it yet. NOTE: left win is also ⌘, so ⌘-chords through the LEFT hand
    now arm the latch; the tools layer on left ⌥ carries c/x/v/z/s, which is
    what that layer exists for, and right ⌘ is untouched. */
-const LATCHKEY=c=>c==='MetaLeft';
+/* …AND BACK OFF IT (Gad, 2026-12-15: "move tools to left command"). The two
+   keys swapped: tools is left ⌘, latch is left ⌥. It also ends the Mac browser
+   problem — latching a Q or a W on ⌘ closed the window, and a Mac never sends
+   the key-up of a letter released while ⌘ is down. */
+const LATCHKEY=c=>c==='AltLeft';
 /* Latch works on the MODIFIERS too: hold latch, tap shift or option, and it
    stays down until you tap it again. Two-handed chords on a laptop keyboard
    are the thing that stops being playable first. */
@@ -3558,7 +3562,9 @@ const altOf=e=>KM.altLatch||KM.scp;
    MetaLeft, so "a meta is down and it is only the left one" is exactly a latch
    press and exactly not a command. Right ⌘ is untouched and still does all of
    them, and the tools layer on left ⌥ carries c/x/v/z/s. */
-const cmdOf=e=>!!e.metaKey&&!(KM.sl&&!KM.metaR);
+/* 2026-12-15: left ⌘ is the TOOLS layer now (KM.tl, down for as long as the key
+   is), and it is still not a second spelling of ⌘ — one letter, one answer. */
+const cmdOf=e=>!!e.metaKey&&!(KM.tl&&!KM.metaR);
 /* THE TOOLS LAYER, armed rather than held — see the TOOLKEY block in
    onKeyDown for why. A tap arms it for a short window, the next c/x/v/z/s
    spends it, tapping again while armed puts it away, and it lapses by itself
@@ -3571,7 +3577,7 @@ function armTools(code){
      must not read as two. Anything inside 250ms of the last edge is the same
      press still finishing; a genuine second tap after that puts the layer
      away, so it can always be cancelled. */
-  if(HOLD.t&&code!=='AltLeft'&&now-TOOLAT>250){disarmTools(1); flash('tools off'); return;}
+  if(HOLD.t&&!TOOLKEY(code)&&now-TOOLAT>250){disarmTools(1); flash('tools off'); return;}
   /* …and the OTHER half of THAT tap must not turn it straight back on: a
      cancel happens on one edge and the key still owes us the other. Only a
      CANCEL sets that window — a layer that was spent by a letter, or cleared
@@ -3583,7 +3589,7 @@ function armTools(code){
   HOLD.t=true; HOLD.tUsed=false;
   if(TOOLT)clearTimeout(TOOLT);
   /* only the one-shot key needs a lapse; a control key clears on its own up */
-  const held=code==='AltLeft';
+  const held=TOOLKEY(code);
   TOOLT=held?null:setTimeout(()=>{TOOLT=null; HOLD.t=false; dirty=true;},2500);
   if(!held&&fresh)flash('tools — c/x/v copy cut paste · z undo (⇧z redo) · s save');
   dirty=true;
@@ -3603,7 +3609,7 @@ function disarmTools(cancel){ if(TOOLT){clearTimeout(TOOLT); TOOLT=null;}
    So: the hold OR the flag. Any control is tools, whichever side it is on and
    whether or not we saw it arrive — unless the mic is actually open, which is
    the one case where a control is doing something else. */
-const toolsOf=e=>(HOLD.t||!!e.altKey)&&!MIC._down&&!cmdOf(e)&&!altOf(e);
+const toolsOf=e=>(HOLD.t||KM.tl)&&!MIC._down&&!cmdOf(e)&&!altOf(e);
 /* THE FUNCTION LAYER IS ⌥. It was ⌃ for a day, and control is the one
    modifier a left hand cannot reach while it plays. ⌥S and ⌥A keep their old
    meanings (solo, the arp grab) — they were never bare letters. The one true
@@ -3950,7 +3956,6 @@ function magRead(H,C,head){
    ⇧ is the only thing that scales the step. Hold the letter down instead
    (⌥ free) and ⌥ is the fine step again, as it always was. */
 const magMult=(e,H)=>{
-  const riding=!!(H&&H.c&&ALTSUS.has(H.c));
   /* ⚠ THE SCOPE KEY IS NOT ALSO THE FINE STEP, and it had become both. altOf()
      means "the scope key is down" since the 2026-08-15 swap moved scopes onto
      left ctrl — and the scope key is down for the whole of the gesture that
@@ -3965,7 +3970,12 @@ const magMult=(e,H)=>{
      is holding something open is not also a modifier of it. Fine moves to the
      TOOLS key, which holds nothing here — toolsOf() already excludes itself
      while a scope key is down, so ⌥ is free inside a scope. */
-  if(!riding&&(HOLD.t||!!e.altKey))return 0.1;
+  /* tools is left ⌘, so that is the fine step. ⌥ still is one wherever it is not
+     latching: inside a scope (the latch stands down there) and from the mouse */
+  /* a riding scope rides on ⌃, never on these two, so riding no longer rules the
+     fine step out (2026-12-15). It had to go: letting go of ⌘ turns a held scope
+     into a riding one, and fine would have worked once per scope. */
+  if(HOLD.t||KM.tl||(!!e.altKey&&(!KM.sl||!e.isTrusted)))return 0.1;
   /* rs(), not e.shiftKey: the coarse step is navigation, which is the RIGHT
      shift's whole job now. Left shift is the global modifier and must not
      quietly multiply a param by ten on its way to something else. */
@@ -4520,7 +4530,7 @@ function loopOps(e,c,lp){
   }
   return false;
 }
-const kmult=e=>altOf(e)?0.1:rs(e)?10:1;
+const kmult=e=>altOf(e)||KM.tl?0.1:rs(e)?10:1;   // ⌘ is the fine step here as it is inside a scope
 function fmtVal(spec,v){
   /* An enum with its own formatter meant it: the destination field is a list
      to CHOOSE from and an address to READ, and they are not the same string.
@@ -19664,7 +19674,7 @@ const HE={
         return (this._sig=sig, rgb);
       }
       const held = (KM.shl||KM.shlLatch) ? {k:'ShiftLeft',set:LEDGBL,c:LEDC.gbl,t:KM.shlLatch?'GL':'G'}
-                 : HOLD.t   ? {k:'AltLeft',    set:LEDTOOL, c:LEDC.tool,  t:'T'}
+                 : HOLD.t   ? {k:'MetaLeft',   set:LEDTOOL, c:LEDC.tool,  t:'T'}
                  : altOf({}) ? {k:'ControlLeft',set:LEDSCOPE,c:LEDC.scope,t:KM.altLatch?'CL':'C'}
                  : null;
       if(held){
@@ -20812,7 +20822,11 @@ const MICKEY=c=>c==='Fn';
    armed the tools layer and no arrow ever came out. A key cannot be a
    modifier and a cursor. Left ⌥ is tools, per the four-modifiers block in
    CLAUDE.md; the learn row and its `last key` diagnostic are gone with it. */
-const TOOLKEY=c=>c==='AltLeft';
+/* left ⌘ since 2026-12-15 (Gad); left ⌥ took the latch */
+const TOOLKEY=c=>c==='MetaLeft';
+/* what is physically down, for the key-ups a Mac swallows under ⌘ */
+const KDOWN=new Set(), ISMAC=/Mac/.test(navigator.platform||'');
+const SOUNDKEY=c=>c==='Backquote'||c==='Backslash';
 /* ⌥M just made a mod (env by default). While ⌥ is STILL down, one letter
    re-sources it: l lfo, v velocity, k key, / random, e env again. Closed the
    moment ⌥ comes up, so the letters go back to their scopes. */
@@ -23686,15 +23700,15 @@ const LEDROLE={Tab:'red',Backspace:'red',
   Comma:'teal',Period:'teal',Minus:'teal',Equal:'teal',BracketLeft:'teal',
   BracketRight:'teal',Semicolon:'teal',Quote:'teal',
   /* \\ opens the sound scope, where , . pick the ENGINE — the wave key */
-  Backslash:'wave',
-  ShiftLeft:'blue',ShiftRight:'blue',AltLeft:'blue',
+  Backslash:'wave', Backquote:'wave',
+  ShiftLeft:'blue',ShiftRight:'blue',MetaLeft:'blue',
   CapsLock:'white',   // modcap: where captured knob moves live
   /* the scope key wears its own HELD colour at rest, so the key you reach for
      and the layer it opens are the same thing to look at */
   ControlLeft:'scope',
   /* latch and dice are the two that change what the NEXT press means rather
      than doing anything themselves — one hue for "this arms something" */
-  MetaLeft:'pink', Slash:'pink'};
+  AltLeft:'pink', Slash:'pink'};
 const RY_DEFAULT_SLOTS={71:'ArrowRight'};
 /* A CLUSTER ARROW IS A REAL PRESS. The dial and the repeat are gated on
    e.isTrusted — to keep AREP's own synthetic repeats from re-driving
@@ -23750,7 +23764,11 @@ const onKeyDown=e=>{
        lost note-off, a latch nobody asked for, which is why pressing the key
        again always cleared it — the way out of a latch IS the key you came in
        on. Every trusted event carries the truth about shift; believe it. */
-    if(!e.shiftKey&&e.code!=='ShiftLeft'&&e.code!=='ShiftRight'){KM.shl=false; KM.sr=false;}}
+    if(!e.shiftKey&&e.code!=='ShiftLeft'&&e.code!=='ShiftRight'){KM.shl=false; KM.sr=false;}
+    /* the same truth about the other two */
+    if(!e.altKey)KM.sl=false;
+    if(!e.metaKey&&KM.tl){KM.tl=false; disarmTools();}}
+  if(!e.repeat&&!/^(Shift|Control|Alt|Meta|Caps|Arrow)/.test(e.code))KDOWN.add(e.code);
   syncCaps(e);
   filePerm();          // a keypress is the gesture the file handle needs
   /* THE BOARD MAY SEND THE SAME ARROW ITSELF. A key bound by its sensor that is
@@ -23879,7 +23897,7 @@ const onKeyDown=e=>{
      key still behaves like a hold — it re-arms on every repeat and clears on
      its own key-up — so nothing changes for a board that sends one. */
   if(SCOPEKEY(e.code)&&!e.repeat){KM.scp=true; if(e.code==='NumLock')e.preventDefault();}
-  if(TOOLKEY(e.code)){armTools(e.code);}   // it is a screenshot on some setups
+  if(TOOLKEY(e.code)){KM.tl=true; armTools(e.code);}   // it is a screenshot on some setups
   if(LATCHKEY(e.code)&&!altOf(e)){const fresh=!KM.sl; KM.sl=true;
     e.preventDefault();
     if(PICK){PICK.peek=true; dirty=true;}
@@ -23904,14 +23922,17 @@ const onKeyDown=e=>{
       else if(KM.sl){KM.srLatch=true; LATCH.used=true; flash('⇧ shift latched'); dirty=true;}
     }
     return;}
-  if(e.code==='AltLeft'){   // right alt is the LEFT ARROW and never reaches here
+  /* latch + tools: the scopes stay armed. Mirrored with the swap. */
+  if(TOOLKEY(e.code)){
     if(!e.repeat){
-      if(KM.altLatch){KM.altLatch=false; flash('option released'); dirty=true;}
-      else if(KM.sl){KM.altLatch=true; LATCH.used=true; flash('⌥ option latched'); dirty=true;}
+      if(KM.altLatch){KM.altLatch=false; flash('scopes released'); dirty=true;}
+      else if(KM.sl){KM.altLatch=true; LATCH.used=true; flash('⌃ scopes latched'); dirty=true;}
     }
     return;}
   if(KM.sl)LATCH.used=true;         // latch was held WITH something: not a tap
 
+  /* ⌘O, ⌘S, ⌘B and the rest belong to the browser unless the page says no */
+  if(KM.tl&&toolsOf(e)&&LEDTOOL.includes(e.code))e.preventDefault();
   if(PICK){e.preventDefault(); pickKey(e); return;}
   /* cmd+⇧S is taken by the host this runs inside, so every "ask me" variant
      answers to option as well — same gesture, a modifier the page actually
@@ -24112,7 +24133,7 @@ const onKeyDown=e=>{
     return;
   }
   /* while it is held the keyboard is that rack's control surface */
-  if(HOLD.opt&&!e.metaKey){
+  if(HOLD.opt&&(!e.metaKey||(KM.tl&&!cmdOf(e)&&/^Arrow/.test(e.code)))){   // ⌘+arrows: the fine step
     const {c:oc,ch,key}=HOLD.opt, T2=OPTRACK[oc];
     if(HOLD.opt.nav){
       const pre=S.presets[ch], rk=modHolder(pre,T2.id)[T2.id];
@@ -24812,8 +24833,11 @@ const onKeyDown=e=>{
      exactly as they did (↑↓ preset · ⇧↑↓ engine · ←→ type · ⇧←→ model);
      the punctuation is a second way in that does not need a hand on the
      arrows at all. */
-  if(c==='Backslash'&&S.layer>0&&!e.repeat&&!e.metaKey&&!altOf(e)){
-    e.preventDefault(); HOLD.i=true; HOLD.iUsed=false; return;}
+  /* ` IS ITS HOME AGAIN (Gad, 2026-12-15), and \ still opens it. ⌃` is the
+     captured-knob walk above and never reaches here. HOLD.i is the CODE that
+     opened it, so letting go of one does not close the other's hold. */
+  if(SOUNDKEY(c)&&S.layer>0&&!e.repeat&&!e.metaKey&&!altOf(e)){
+    e.preventDefault(); HOLD.i=c; HOLD.iUsed=false; return;}
   /* THE DICE FIRE ON THE PRESS (Gad, 2026-08-30: "the roll clicking should
      activate on pressing / not on key release - also for modifiers+roll").
      Everything the release used to read is already true at press time: the
@@ -24822,8 +24846,14 @@ const onKeyDown=e=>{
      is the wildness dial — so reaching for wildness now rolls once on the way
      in. That is the cost of the ask, and it is the whole cost. */
   if(c==='Slash'&&!altOf(e)){e.preventDefault();
-    if(!e.repeat){HOLD.r=true; HOLD.rUsed=false; HOLD.rLatch=KM.sl; if(KM.sl)LATCH.used=true;
-      HOLD.rDid=KM.sl?'latch':'roll'; rollKey(e,KM.sl);}
+    if(!e.repeat){HOLD.r=true; HOLD.rUsed=false; 
+      /* ⇧⌥/ IS WILD, and ⌥ is also the latch: with right shift down the chord is
+         the wild card and nothing latches — not the roll, not the shift. An
+         auto-roll of new notes is ⇧/ with ⌥ reached for after. */
+      const wild9=rs(e)&&e.altKey, lt9=KM.sl&&!wild9;
+      if(KM.sl)LATCH.used=true;
+      HOLD.rLatch=lt9; HOLD.rDid=lt9?'latch':'roll'; rollKey(e,lt9);
+      if(wild9&&KM.sl)KM.srLatch=false;}
     return;}
   if(S.layer===0&&DJCODE[c]!==undefined){e.preventDefault();     // DJ pads: full home row
     if(e.repeat)return;
@@ -26450,7 +26480,7 @@ function endNote(c){
    still latch. */
 const scopeHeldOn=c=>
   (c==='KeyQ'&&HOLD.q)||(c==='KeyM'&&HOLD.m)||(c==='KeyN'&&HOLD.n)||
-  (c==='KeyV'&&HOLD.v)||(c==='KeyC'&&HOLD.c)||(c==='KeyS'&&HOLD.sc)||
+  (c==='KeyV'&&HOLD.v)||(c==='KeyC'&&HOLD.c)||(c==='KeyK'&&HOLD.sc)||
   (HOLD.opt&&c===HOLD.opt.c&&!HOLD.optLatched)||
   (HOLD.ms&&c===HOLD.ms.c&&!HOLD.msLatched);
 /* WHAT A KEY WAS HOLDING ON AN AUDIO CHANNEL, ENDED — pulled out of the
@@ -26848,8 +26878,20 @@ const onKeyUp=e=>{
   if(e.code==='MetaRight')KM.metaR=true;      // the ⌘ that is still a ⌘
   if(e.code==='MetaRight'||!e.metaKey)KM.metaR=false;
   if(e.isTrusted){MODS.shift=e.shiftKey; MODS.alt=e.altKey; MODS.ctrl=e.ctrlKey; MODS.meta=e.metaKey;
-    if(!e.shiftKey){KM.sl=false; KM.sr=false;}}
+    /* this dropped the LATCH on any key-up without shift, from when latch was
+       left shift. On ⌘ it never showed — a Mac sends no letter key-ups under ⌘
+       — and on ⌥ only the first note of a run would have latched. */
+    if(!e.shiftKey)KM.sr=false;
+    if(!e.altKey&&!LATCHKEY(e.code))KM.sl=false;}
   const c=e.code;
+  KDOWN.delete(c);
+  /* A MAC SENDS NO KEY-UP FOR A KEY RELEASED UNDER ⌘, so when ⌘ comes up
+     whatever was down is let go for it: a note that stops a beat early is
+     better than one that never stops. With ⌃ down a scope letter rides. */
+  if((c==='MetaLeft'||c==='MetaRight')&&(ISMAC||!e.isTrusted)){
+    if(c==='MetaLeft')KM.tl=false;
+    for(const k of [...KDOWN])document.dispatchEvent(new KeyboardEvent('keyup',Object.assign({code:k,bubbles:true},modsOf(),{metaKey:false})));
+    KDOWN.clear();}
   /* A KEY-UP THE SENSOR GENERATED MEANS EXACTLY ONE THING: end that note. It
      must not be eaten on the way there by a control branch — ⇧q opens the
      quantize hold, and that hold's release returns before endNote, so a note
@@ -26883,7 +26925,7 @@ const onKeyUp=e=>{
   }
   syncCaps(e);   // macOS reports caps going OFF on the keyup
   kbHeld.delete(c);
-  if((e.altKey||e.ctrlKey||(KM.sr&&e.shiftKey))&&scopeHeldOn(c)){ALTSUS.add(c); return;}
+  if(((e.metaKey&&KM.tl)||e.ctrlKey||(KM.sr&&e.shiftKey))&&scopeHeldOn(c)){ALTSUS.add(c); return;}
   if(MICKEY(c)){
     /* the mic's release: chord use closes it, a clean tap latches (if the
        left shift said so) or closes, a tap on a latched mic unlatches */
@@ -26926,7 +26968,7 @@ const onKeyUp=e=>{
     if(!used&&S.layer>0){EXP.bump(rs(e)?0.2:0.05);
       flash('vel '+Math.round(clamp(CFG.kvel??0.9,0.02,1)*127));}
     return;}
-  if(c==='Backslash'&&HOLD.i){
+  if(SOUNDKEY(c)&&HOLD.i===c){
     HOLD.i=false; HOLD.iUsed=false; return;}
   if(c==='Slash'&&HOLD.r){
     /* The press already rolled. The release is still live for exactly one
@@ -26967,7 +27009,7 @@ const onKeyUp=e=>{
     }else{HOLD.opt=null; HOLD.optUsed=false;}
     dirty=true; return;
   }
-  if(c==='KeyS'&&HOLD.sc){HOLD.sc=false; HOLD.scUsed=false; return;}
+  if(c==='KeyK'&&HOLD.sc){HOLD.sc=false; HOLD.scUsed=false; return;}
   if(c==='KeyQ'&&HOLD.q){
     const used=HOLD.qUsed; HOLD.q=false; HOLD.qUsed=false;
     if(!used){CFG.qOn=CFG.qOn?0:1; saveCfg();
@@ -26995,7 +27037,7 @@ const onKeyUp=e=>{
      instead of doing its own job. Same care right shift takes: only close the
      ones no OTHER modifier is still holding, or reaching across for the scope
      key would drop what it is holding. */
-  if(TOOLKEY(c)){disarmTools();   // TOOLKEY is left ⌥ alone now: a real hold, cleared on its own up
+  if(TOOLKEY(c)){KM.tl=false; disarmTools();   // TOOLKEY is left ⌥ alone now: a real hold, cleared on its own up
     if(!MODS.ctrl&&!e.ctrlKey&&!(KM.sr&&(MODS.shift||e.shiftKey)))
       for(const k of [...ALTSUS]){ALTSUS.delete(k);
         document.dispatchEvent(new KeyboardEvent('keyup',{code:k,bubbles:true}));}}
@@ -27013,7 +27055,7 @@ const onKeyUp=e=>{
        direct form of "shift breaks the magnet", measured as the scope going to
        null with ⌥ never released. If ⌥ is still down it is still holding
        them, and they stay. */
-    if(!MODS.alt&&!e.altKey)
+    if(!MODS.meta&&!e.metaKey&&!MODS.ctrl&&!e.ctrlKey)   // ⌃ and ⌘ are what hold them now
       for(const k of [...ALTSUS]){ALTSUS.delete(k);
         document.dispatchEvent(new KeyboardEvent('keyup',{code:k,bubbles:true}));}
     return;}
@@ -27034,7 +27076,9 @@ const onKeyUp=e=>{
     return;
   }
   if(LATCHKEY(c)){
-    KM.sl=false;
+    /* inside a scope ⌥ never armed the latch, so letting go of it there is not
+       a tap and must not clear every mute on the desk */
+    const was=KM.sl; KM.sl=false; if(!was)return;
     /* tapped alone = clear every mute and solo. Held with something else it is
        the latch modifier, and that combination has already set LATCH.used. */
     if(!LATCH.used){
@@ -27351,13 +27395,15 @@ function sweepStuckNotes(){
   }
 }
 setInterval(()=>{sweepStuckNotes(); sweepOrphanVoices();},400);
+/* ⌥ with the mouse is the fine drag and the cloud drop — not a tap of latch */
+for(const ev9 of ['pointerdown','wheel','dragover'])window.addEventListener(ev9,()=>{if(KM.sl)LATCH.used=true;},{capture:true,passive:true});
 window.addEventListener('blur',()=>{
   /* a lost keyup must not leave a HOT MIC or a recorder eating memory —
      cmd-tab away with tab-rec armed grew the chunk list until the tab died */
   MIC._down=false; MIC._used=false; MIC._latch=false; MIC._unlatch=false;
   if(MIC.on&&!MIC.latched)micOff();
   if(engine.audRec)engine.audRecStop();
-  KM.sl=false; KM.sr=false; LATCH.used=false; HOLD.tab=false; HOLD.m=false; kbHeld.clear();
+  KM.sl=false; KM.sr=false; KM.tl=false; KDOWN.clear(); disarmTools(); LATCH.used=false; HOLD.tab=false; HOLD.m=false; kbHeld.clear();
   SUS.clear(); noteLatch.clear();
   HE.reset();          // analog keys too: a stroke interrupted by a blur owns nothing
   HOLD.c=false; HOLD.n=false; HOLD.r=false; HOLD.rDid=null; HOLD.i=false; HOLD.v=false; HOLD.q=false; HOLD.sc=false; HOLD.dig=-1;
@@ -30434,7 +30480,7 @@ function renderHelp(L){
     ['⇧\' / ⇧;','SOLO / INSIST and MUTE / SILENCE the channel you are on. While held, the digits do it to any other channel; the LATCH key latches it so the digits keep doing it'],
     ['','they are plain toggles: press again for off. Asking for one withdraws the other, and the channel you touched becomes the one you are on'],
     ['⇧1-9','pick channels OUT — a selection, not a solo · ⇧←→ drags it along with the cursor · esc clears it'],
-    ['','WITH A SELECTION, EVERYTHING IS BULK. ⇧\'/⇧; · hold c volume and pan · hold v velocity · hold n pitch · hold \\ instrument · hold ⇧q grid · hold tab loop · / rolls them all · ⌘C/⌘X/⌘V as a block · ⌘D duplicate · n+⌫ and ⇧⌫ clear · c+⌫ resets the mix. Same keys, more than one subject'],
+    ['','WITH A SELECTION, EVERYTHING IS BULK. ⇧\'/⇧; · hold c volume and pan · hold v velocity · hold n pitch · hold ` instrument · hold ⇧q grid · hold tab loop · / rolls them all · ⌘C/⌘X/⌘V as a block · ⌘D duplicate · n+⌫ and ⇧⌫ clear · c+⌫ resets the mix. Same keys, more than one subject'],
     ['','a copied block pastes from wherever the cursor is, not back where it came from — lift four drums off 2-5, esc, walk to 6, paste, and they land on 6-9'],
     ['⌘⌥⇧K','fold the selected channels into ONE KIT channel: each becomes a pad on its own key, and its part moves with it. Every modifier on the board, because it rewrites several channels at once'],
     ['— the four modifiers —',''],
@@ -30443,7 +30489,8 @@ function renderHelp(L){
     ['latch + a note','the note keeps sounding after the key comes up. Press it again, or tap latch alone, to let it go'],
     ['LEFT shift','GLOBAL — the instrument-wide settings, and it SILENCES the keyboard while it is down, the way ⌃ and ⌘ do, because every letter under it is a candidate for one: ⇧q quantize · ⇧o overdub · ⇧b tap tempo · ⇧m click · ⇧s scale · ⇧p pattern edit · ⇧c the patch as JSON · ⇧esc settings'],
     ['RIGHT shift','NAVIGATION and DIALS only — loop lengths, the coarse step, walking a rack, picking channels out'],
-    ['⌥ (left option)','TOOLS, a second ⌘: ⌥c ⌥x ⌥v copy cut paste · ⌥z undo (⇧z redo) · ⌥s save. They all keep their ⌘ spellings — this is a second home, not a move. It is ARMED, not held: tap it, the next tool letter spends it, tapping again puts it away, and it lapses on its own after 2.5s so a key that only sends one edge can never leave it stuck'],
+    ['⌘ (left command)','TOOLS: c x v copy cut paste (⇧ the whole patch) · z undo (⇧z redo) · s save (⇧s asks where) · l load · e export · i import · k scale · o overdub · b tap tempo · j patch as text. Hold it with the arrows for the fine step. q, m and n belong to the Mac: quantize and click are left ⇧q and ⇧m'],
+    ['⌥ (left option)','LATCH: hold it and play, and the notes stay on. Over tab, a scope, a pad, mute or solo it keeps that held. Tap it alone to let everything go'],
     ['⌃ (left control)','THE CHANNEL’S SCOPES — every rack letter below. NumLock does it too, and `scope key` in settings learns whichever key that position on your board actually sends'],
     ['⇧q (left)','TAP: live quantize on/off — what you hear is exactly what records. HOLD: the quantize scope — digits set the grid and S SNAPS the recorded notes to it (post-rec quantize), without touching the on/off. Q on = you hear the grid; Q off = you hear your fingers'],
     ['esc (held) / RIGHT ⌃','THE MIC, and escape tells the two apart by the clock: a TAP escapes, a HOLD past 200ms opens the mic while you lean on it. The latch key latches it; a chord marks the hold used and closes it on release. While it is on a 32s ring hears everything — tab on an audio channel grabs the last loop-length of air, already aligned. fn works too on boards that send it'],
@@ -30479,7 +30526,7 @@ function renderHelp(L){
     ['hold c','CHANNEL: ↑↓ volume (⇧ fine) · ←→ pan · c+⌫ resets both'],
     ['hold v','VELOCITY: ↑↓ this channel’s offset · ⇧↑↓ the keyboard’s own velocity'],
     ['hold n','NOTES: ↑↓ octave · ←→ semitone — one number, ±36 semitones · n+⌫ clears the lane'],
-    ['hold \\','INSTRUMENT (the sound scope): ↑↓ preset · ⇧↑↓ engine · ←→ type · ⇧←→ procedural model — and its own row under it, \\+[ ] presets · \\+; \' types · \\+, . engines, so picking a sound never needs a hand on the arrows'],
+    ['hold ` or \\','INSTRUMENT (the sound scope): ↑↓ preset · ⇧↑↓ engine · ←→ type · ⇧←→ procedural model — and its own row under it, \\+[ ] presets · \\+; \' types · \\+, . engines, so picking a sound never needs a hand on the arrows'],
     ['hold /','ROLL, and ⇧↑↓ sets WILDNESS — one global number every roll reads'],
 
     ['— the roll —',''],
@@ -30506,7 +30553,7 @@ function renderHelp(L){
     ['hold 1-9 + ⌫','clear that channel’s lane without leaving the one you are on'],
     ['n + ⌫','the same, for the channel you are on'],
     ['⌃⌫ (in a channel)','clear this rack’s AUTOMATION · ⌃⇧⌫ clears every point on the channel'],
-    ['⌘Z / ⌘⇧Z','undo / redo — takes, clears, tweaks, preset loads, rolls, slot changes. ⌥z and ⌥⇧z do the same, from the tools layer'],
+    ['⌘Z / ⌘⇧Z','undo / redo — takes, clears, tweaks, preset loads, rolls, slot changes. left ⌘ does it from the tools layer'],
 
     ['— racks —',''],
     ['digits (in a channel)','pick a rack: 1 PRST · 2 OSC · 3 FILT · 4 MOD · 5 FX · 6 VOICE · 0 PLAY'],

@@ -129,6 +129,8 @@ arrows, `-/=` and the letters belong to THAT param, and so do the modifiers:
 - `⇧`  coarse step. Both shifts, and it is ONLY a step here — it must not arm
        the scope's latch, because reaching for a bigger bite out of a decay is
        not a request to leave the scope open.
+- `⌘`  fine step, everywhere, since 2026-12-15 (left ⌥ too, inside a scope).
+       History, from when ⌥ held the scopes:
 - `⌥`  fine step — but ONLY when the scope is held by its LETTER. Tap the
        letter and let go and the scope rides on ⌥ through ALTSUS, at which
        point ⌥ is STRUCTURE, not a modifier: it is down for every arrow you
@@ -172,13 +174,11 @@ modifier of it.** Any new modifier in a scope gets asked that question.
 
 Rearranged 2026-08-15 (Gad). Each one now means exactly one thing:
 
-    LEFT WIN (MetaLeft)            LATCH — notes, scopes, rec, mute/solo.
-                                   `KM.sl` / `LATCHKEY`, and every reader of it
-                                   is unchanged: only who SETS it moved.
-                                   Confirmed 2026-08-20: this file said
-                                   ` /ScrollLock/Pause/Insert and the code said
-                                   MetaLeft; Gad's call is the LEFT WIN KEY, so
-                                   the code was right and this line was stale.
+    LEFT ⌥ (AltLeft)               LATCH — notes, scopes, rec, mute/solo.
+                                   `KM.sl` / `LATCHKEY`. SWAPPED WITH TOOLS
+                                   2026-12-15 (Gad: "move tools to left
+                                   command"). Inside a ⌃ scope it does not
+                                   latch; there it is a fine step.
     left shift   `KM.shl`          GLOBAL — and it SILENCES the keyboard while
                                    it is down, the way ⌃ and ⌘ do, because
                                    every letter under it is a candidate for an
@@ -188,7 +188,10 @@ Rearranged 2026-08-15 (Gad). Each one now means exactly one thing:
                                    ⇧m click · ⇧esc settings. `gblOf()`.
     right shift  `KM.sr`           NAVIGATION and DIALS only — loop lengths,
                                    the coarse step, walking a rack. `rs()`.
-    left ⌥       `HOLD.t`          TOOLS — c/x/v, z (⇧z redo), s. A second ⌘.
+    LEFT ⌘       `KM.tl` `HOLD.t`  TOOLS — c/x/v, z (⇧z redo), s, l, e, i, k, o,
+                                   b, j, and the FINE STEP with the arrows. Q, M
+                                   and N are the Mac's: snap and click are on
+                                   left ⇧, a new set is in the project menu.
     left ctrl    `KM.scp`          THE CHANNEL'S SCOPES (what ⌥ used to be).
                  `SCOPEKEY`        ControlLeft + NumLock. FIXED, not learnable.
        ⌥ and ctrl SWAPPED (Gad, 2026-08-15). Everything still calls altOf() —
@@ -197,7 +200,7 @@ Rearranged 2026-08-15 (Gad). Each one now means exactly one thing:
        is not a note"; control IS the scope modifier now, so those guards were
        refusing the scope its own key and had to go. gblOf dropped ctrl for the
        same reason — ctrl+q would have been the quality scope AND quantize.
-                 `TOOLKEY`         AltLeft ALONE. FIXED, not learnable. Right
+                 `TOOLKEY`         MetaLeft ALONE. FIXED, not learnable. Right
                                    alt was a second tools key and is now the
                                    LEFT ARROW — a key cannot be a modifier and
                                    a cursor. See THE KEYBOARD IS NOT A SETTING.
@@ -211,6 +214,11 @@ Rearranged 2026-08-15 (Gad). Each one now means exactly one thing:
        tap — the pair belonging to a single press must not read as two, in
        either direction. A real control key still behaves as a hold.
     ⌥                              the CHANNEL's scopes, unchanged.
+
+**A Mac sends no key-up for a letter released under ⌘.** `KDOWN` lets go of
+whatever was down when ⌘ comes up. Anything new under ⌘ must survive that.
+
+**The sound scope is ` again** (2026-12-15); `\` still opens it.
 
 Latch was on left shift and that is what forced the compromise where ⇧ inside
 a held scope could not arm a latch (it had to be the coarse step). With latch

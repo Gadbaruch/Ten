@@ -155,7 +155,7 @@ function model() {
   }
   for (const { M, mi } of RACKS()) {
     if (M.prs) continue;
-    const g = { key: M.id, name: M.name, k: M.k, mi, cards: [], add: !!M.slot, on: onRack(mi) };
+    const g = { key: M.id, name: M.name, mi, cards: [], add: !!M.slot, on: onRack(mi) };
     out.groups.push(g);
     const base = { mi, rid: M.id, pi };
     /* a procedural channel's OSC is its model's eight code params, an audio
@@ -469,9 +469,9 @@ function build(v) {
   closeMenu();
   const sl = cellsEl.scrollLeft;
   CARDS = allCards(v); CARDS.forEach(prep);
-  const head = (j, k, name, add) => `<div class="ss-rk" data-j="${j}" id="ss-rk${j}">${k ? '<i>' + k + '</i>' : ''}${esc(name)}${add ? `<button type="button" class="ss-rk-add" data-g="${j}" title="add a ${esc(name.toLowerCase())} slot" aria-label="add to ${esc(name.toLowerCase())}">+</button>` : ''}</div>`;
-  cellsEl.innerHTML = (v.prst ? `<div class="sg" id="ss-gp">${head('p', 1, 'SOUND', false)}<div class="sg-t">${tileHtml(v.prst)}</div></div>` : '')
-    + v.groups.map((g, gi) => `<div class="sg" id="ss-g${gi}">${head(gi, g.k, g.name, g.add)}<div class="sg-t">`
+  const head = (j, name, add) => `<div class="ss-rk" data-j="${j}" id="ss-rk${j}">${esc(name)}${add ? `<button type="button" class="ss-rk-add" data-g="${j}" title="add a ${esc(name.toLowerCase())} slot" aria-label="add to ${esc(name.toLowerCase())}">+</button>` : ''}</div>`;
+  cellsEl.innerHTML = (v.prst ? `<div class="sg" id="ss-gp">${head('p', 'SOUND', false)}<div class="sg-t">${tileHtml(v.prst)}</div></div>` : '')
+    + v.groups.map((g, gi) => `<div class="sg" id="ss-g${gi}">${head(gi, g.name, g.add)}<div class="sg-t">`
       + g.cards.map(c => tileHtml(c)).join('')
       + (!g.cards.length ? (g.add ? `<button type="button" class="tl sg-add" data-g="${gi}">+</button>` : `<div class="tl wait">${g.wait ? 'pick a pad' : '—'}</div>`) : '')
       + `</div></div>`).join('');

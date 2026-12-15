@@ -74,28 +74,28 @@ function cardLesson(c, i, pi) {
 
 /* ---- everything that is not the sound: [selector, (el) → lesson] ---- */
 const L = (text, out, hue) => ({ text, out, hue, keys: Object.keys(out) });
-const SH = { ShiftLeft: ['hold', 'first', 'lay'] }, OP = { AltLeft: ['hold', 'first', 'lay'] }, BS = { Backslash: ['hold', 'first', 'lay'] };
+const SH = { ShiftLeft: ['hold', 'first', 'lay'] }, OP = { MetaLeft: ['hold', 'first', 'lay'] }, BS = { Backquote: ['hold', 'first', 'lay'] };
 const nameOf = i => i ? (S.presets[i] && S.presets[i].name) || 'ch ' + i : 'Master';
 const PLAIN = [
   ['#st-play', () => L('play and stop      space', { Space: ['play · stop', '', 'lay now'] })],
   ['#st-mode', () => L('whether recording replaces what is there or adds to it      hold left ⇧, then O', { ...SH, KeyO: ['overdub', 'on, off', 'lay now'] })],
   ['#st-snap', () => L('snap what you play to the grid      hold left ⇧, then Q', { ...SH, KeyQ: ['snap', 'on, off', 'lay now'] })],
-  ['#st-rec', () => L('record the channel you are on      tab', { Tab: ['rec', 'this channel', 'lay now'] }, '#FF8A80')],
+  ['#st-rec', () => L('keep what you just played      tap tab. Or hold it while the loop runs, and play', { Tab: ['rec', 'tap: keep it', 'lay now'] }, '#FF8A80')],
   ['#st-bpm', () => L('the tempo      hold left ⇧ and tap B in time', { ...SH, KeyB: ['tap', 'in time', 'lay now'] })],
-  ['#st-key', () => L('the scale your keys play      hold ⌥, then K: on and off. Keep K down, ↑↓ key, ←→ scale', { ...OP, KeyK: ['scale', 'on, off', 'lay now'] })],
+  ['#st-key', () => L('the scale your keys play      hold left ⌘, then K: on and off. Keep ⌘ down, ↑↓ key, ←→ scale', { ...OP, KeyK: ['scale', 'on, off', 'lay now'] })],
   ['#st-nav-master', () => L('the whole mix      0', { Digit0: ['Master', 'the mix', 'lay now'] })],
   ['#st-nav-set', () => L('settings      left ⇧ and esc', { ShiftLeft: ['hold', 'then esc', 'lay now'] })],
   ['#st-dice', () => L('the dice: new notes on this channel      /', { Slash: ['dice', 'vary it', 'lay now'] }, '#A88BFF')],
   ['#ss-fold', () => S.layer >= 2 ? L('back to the desk      esc', {}) : L('open the editor on this sound      return', { Enter: ['shape', 'go inside', 'lay now'] })],
-  ['#ss-pv,#ss-nx', () => L('the next preset of this kind      hold \\, then [ ]', { ...BS, BracketLeft: ['preset', 'previous', 'lay now'], BracketRight: ['preset', 'next', 'lay now'] }, HUE[S.curPreset])],
-  ['.sp-pr', el => { const n = +el.dataset.n, nm = el.lastChild.textContent; return n < 10 ? L('the preset ' + nm + '      hold \\, then ' + (n + 1) % 10, { ...BS, [dig((n + 1) % 10)]: [nm, 'preset', 'lay now'] }, HUE[S.curPreset]) : L('the preset ' + nm + '      past the tenth: hold \\ and walk with ↑↓', { ...BS, ArrowUD: ['preset', 'next ones', 'lay now'] }, HUE[S.curPreset]); }],
+  ['#ss-pv,#ss-nx', () => L('the next preset of this kind      hold `, then [ ]', { ...BS, BracketLeft: ['preset', 'previous', 'lay now'], BracketRight: ['preset', 'next', 'lay now'] }, HUE[S.curPreset])],
+  ['.sp-pr', el => { const n = +el.dataset.n, nm = el.lastChild.textContent; return n < 10 ? L('the preset ' + nm + '      hold `, then ' + (n + 1) % 10, { ...BS, [dig((n + 1) % 10)]: [nm, 'preset', 'lay now'] }, HUE[S.curPreset]) : L('the preset ' + nm + '      past the tenth: hold ` and walk with ↑↓', { ...BS, ArrowUD: ['preset', 'next ones', 'lay now'] }, HUE[S.curPreset]); }],
   ['.sp-ck', el => { const c = 'Key' + String.fromCharCode(65 + +el.dataset.k); return L('every channel to clip ' + c.slice(3) + '      hold 0, then ' + up(c), { Digit0: ['hold', 'first', 'lay'], [c]: ['all ' + c.slice(3), 'go there', 'lay now'] }, HUE[0]); }],
   ['.sp-c', el => { const i = +el.dataset.ch, c = 'Key' + String.fromCharCode(65 + +el.dataset.k); return L(nameOf(i) + ', clip ' + c.slice(3) + '      hold ' + i + ', then ' + up(c), { [dig(i)]: ['hold', nameOf(i), 'lay'], [c]: ['clip ' + c.slice(3), 'play it', 'lay now'] }, HUE[i]); }],
   ['.sp-s', el => { const c = 'Key' + String.fromCharCode(65 + +el.dataset.k); return L('scene ' + c.slice(3) + '      hold 0 and ⇧, then ' + up(c), { Digit0: ['hold', 'first', 'lay'], ShiftLeft: ['hold', 'too', 'lay'], [c]: ['scene ' + c.slice(3), 'go there', 'lay now'] }, HUE[0]); }],
   ['.sg-gf', el => { const i = +el.id.slice(2); return L(nameOf(i) + ', volume and pan      ' + i + ', then - = for volume' + (i ? ', [ ] for pan' : ''), { [dig(i)]: [nameOf(i), 'pick it', 'lay'], Minus: ['vol −', 'quieter', 'lay now'], Equal: ['vol +', 'louder', 'lay now'], ...(i ? { BracketLeft: ['pan L', 'left', 'lay now'], BracketRight: ['pan R', 'right', 'lay now'] } : {}) }, HUE[i]); }],
   ['.sg-gc', el => { const i = +el.dataset.ch; return L(nameOf(i) + (i ? '      ' + i + ' goes to it. Hold ' + i + ' and the letters are its clips' : ', the whole mix      0'), { [dig(i)]: [nameOf(i), i ? 'go to it' : 'the mix', 'lay now'] }, HUE[i]); }]
 ];
-const BEFORE = { racks: 'hold ⌃, then ', scope: '', shift: 'hold left ⇧, then ', tools: 'hold ⌥, then ', clips: '', sound: 'hold \\, then ' };
+const BEFORE = { racks: 'hold ⌃, then ', scope: '', shift: 'hold left ⇧, then ', tools: 'hold left ⌘, then ', clips: '', sound: 'hold `, then ' };
 function keyLesson(code) {
   const k = ST.keyAt(code); if (!k) return null;
   const nm = (code === 'ArrowUD' ? '↑↓' : up(code));

@@ -167,7 +167,7 @@ function text() {
   const pat = S.patterns && S.patterns[S.editPat], rec = !!(pat && pat.state === 'rec');
   put(el.rec, rec ? 'on' : '', 'class');
   const ch = S.curPreset;
-  put(el.recwhat, rec ? 'ch ' + ch + ' · clip ' + LETTER(S.clipAt[ch]) + (LATCH.on ? ' · latched' : '') : 'tab to record');
+  put(el.recwhat, rec ? 'ch ' + ch + ' · clip ' + LETTER(S.clipAt[ch]) + (LATCH.on ? ' · latched' : '') : 'play, then tab');
   put(el.mode, ['Replace', 'Layer', 'Duck'][CFG.overdub | 0] + ' ⇧O');
   put(el.snap, (CFG.qOn ? 'Snap on' : 'Snap off') + ' ⇧Q');
   const on = performance.now() < flashUntil;

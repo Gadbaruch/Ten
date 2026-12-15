@@ -70,6 +70,13 @@ ST.texts.push(() => {
    more to start a new one. A click is 1+letter: goClip, or recClip when you
    name the one you are on — the key's very line. */
 let clipSig = '';
+/* has it anything IN it: notes, or a take. A letter that exists and is empty is
+   not drawn as full, or every channel of a new set looks recorded */
+const played = (pi, k) => {
+  const here = (S.clipAt && S.clipAt[pi] || 0) === k, c = S.clips && S.clips[pi] && S.clips[pi][k];
+  const ln = here ? S.patterns[S.editPat] && S.patterns[S.editPat].lanes[pi] : c && c.lane;
+  return !!(ln && ln.events && ln.events.length);
+};
 const hasClip = (pi, k) => (S.clipAt && (S.clipAt[pi] ?? 0) === k) || !!(S.clips && S.clips[pi] && S.clips[pi][k]);
 cB.addEventListener('click', e => {
   const c = e.target.closest('.sp-c'); if (!c) return;
@@ -94,7 +101,7 @@ ST.texts.push(() => {
   }
   for (const pi of chs) for (let k = 0; k < n; k++) {
     const at = (S.clipAt && S.clipAt[pi] || 0) === k;
-    put($('sp-c' + pi + '-' + k), 'sp-c' + (hasClip(pi, k) ? ' full' : '') + (at ? ' at' : '') + (pi === ch() && !S.mSel ? ' cur' : ''), 'class');
+    put($('sp-c' + pi + '-' + k), 'sp-c' + (played(pi, k) ? ' full' : hasClip(pi, k) ? ' used' : '') + (at ? ' at' : '') + (pi === ch() && !S.mSel ? ' cur' : ''), 'class');
   }
   put($('sp-clip-sub'), 'ch ' + ch() + ' on ' + L(S.clipAt && S.clipAt[ch()] || 0));
 });

@@ -7581,6 +7581,76 @@ function hasClipP(pi, k) { return (S.clipAt && (S.clipAt[pi] ?? 0) === k) || !!(
    reads what the board DRAWS, then presses every key under it for real. A
    labelled key that changes nothing is a lie; so is a dark key that does
    something. `harm` = answers with a flash only ("env has no [ ]"), not a lie. */
+/* ---- THE SWAP (2026-12-15): tools on left ⌘, latch on left ⌥, sound on `.
+   Events are handed to the engine's own handlers marked TRUSTED, because the
+   modifier bookkeeping only believes those, and the Mac's missing key-up is
+   played by simply not sending it.   tools/probe.sh mods ch=5 */
+async function probeMods() {
+  const rows = [], ok = (n, v, w) => rows.push({ r: v ? 'ok' : 'WRONG', what: n, got: w == null ? '' : String(w) });
+  const m = { shiftKey: false, altKey: false, ctrlKey: false, metaKey: false }, FL = { Shift: 'shiftKey', Alt: 'altKey', Control: 'ctrlKey', Meta: 'metaKey' };
+  let stopped = false;
+  const ev = (c, o) => ({ code: c, key: c, repeat: false, isTrusted: true, preventDefault() { stopped = true; }, stopPropagation() {}, target: document.body, ...m, ...(o || {}) });
+  const D = (c, o) => { const f = FL[c.replace(/Left|Right/, '')]; if (f) m[f] = true; stopped = false; onKeyDown(ev(c, o)); return stopped; };
+  const U = c => { const f = FL[c.replace(/Left|Right/, '')]; if (f) m[f] = false; onKeyUp(ev(c)); };
+  const T3 = c => { const r = D(c); U(c); return r; };
+  const home = () => { for (const k in m) m[k] = false; window.dispatchEvent(new Event('blur')); latchReleaseAll(); noteLatch.clear(); PICK = null; HOLD.sc = false; S.layer = 1; mouseFocus('ch', CH); CHSEL.clear(); flashMsg = ''; };
+  const st0 = stash(CH), cfg0 = JSON.stringify(CFG), bpm0 = T.bpm; const lvl = () => S.presets[CH].mix.lvl;
+  /* tools */
+  home(); pushUndo('probe'); S.presets[CH].mix.lvl = 0.123; D('MetaLeft'); ok('⌘ shows the tools', STUDIO.keyLayer() && STUDIO.keyLayer().id === 'tools'); T3('KeyZ'); ok('⌘Z undoes', Math.abs(lvl() - 0.123) > 1e-6, lvl());
+  ok('still tools after one use', STUDIO.keyLayer() && STUDIO.keyLayer().id === 'tools'); m.shiftKey = true; T3('KeyZ'); m.shiftKey = false; ok('⌘⇧Z redoes', Math.abs(lvl() - 0.123) < 1e-6, lvl()); U('MetaLeft'); doUndo();
+  home(); D('MetaLeft'); const note = T3('KeyA'); ok('⌘A plays nothing', !liveV.KeyA && !kbHeld.has('KeyA')); T3('KeyL'); ok('⌘L opens load', PICK && PICK.mode === 'load'); PICK = null; T3('KeyE'); ok('⌘E opens export', PICK && PICK.mode === 'export'); PICK = null;
+  const od = CFG.overdub; ok('⌘O is kept from the browser', T3('KeyO')); ok('⌘O flips overdub', CFG.overdub !== od); U('MetaLeft');
+  ok('⌘ up closes the tools', !(STUDIO.keyLayer() && STUDIO.keyLayer().id === 'tools'));
+  home(); const ml = S.patterns[S.editPat].lanes[CH]; ml.mute = true; D('MetaLeft'); U('MetaLeft'); ok('⌘ tapped alone clears no mute', ml.mute); ml.mute = false;
+  /* scale: K held under ⌘, its key-up never sent */
+  home(); const k0 = CFG.key, s0 = CFG.scale; D('MetaLeft'); D('KeyK'); ok('⌘K opens the scale', HOLD.sc); const pv = D('ArrowUp'); U('ArrowUp'); ok('⌘K ↑ moves the key', CFG.key !== k0, CFG.key); ok('⌘↑ is kept from the browser', pv);
+  ok('⌘→ is kept from the browser', T3('ArrowRight')); ok('⌘K → moves the scale', CFG.scale !== s0, CFG.scale); U('MetaLeft'); ok('K lost under ⌘ is let go', !HOLD.sc); CFG.key = k0; CFG.scale = s0;
+  home(); D('MetaLeft'); D('KeyK'); U('KeyK'); U('MetaLeft'); ok('K let go normally closes too', !HOLD.sc && !ALTSUS.size);
+  /* a note let go under ⌘ */
+  home(); D('KeyA'); D('MetaLeft'); U('MetaLeft'); ok('a note lost under ⌘ ends', !kbHeld.has('KeyA') && !liveV.KeyA, Object.keys(liveV));
+  /* latch */
+  home(); D('AltLeft'); D('KeyA'); U('KeyA'); D('KeyD'); U('KeyD'); ok('⌥ + two notes: both stay', SUS.has('KeyA') && SUS.has('KeyD'), [...SUS]); U('AltLeft'); ok('…after ⌥ is up', SUS.size === 2, SUS.size); D('AltLeft'); U('AltLeft'); ok('⌥ tapped lets them go', SUS.size === 0, SUS.size);
+  home(); D('ControlLeft'); D('KeyF'); ok('⌃F opens', !!HOLD.opt); ml.mute = true; D('AltLeft'); D('ArrowUp'); U('ArrowUp'); U('AltLeft'); ok('⌥ inside a scope clears no mute', ml.mute); ok('…and does not latch it', HOLD.opt && !HOLD.optLatch && !HOLD.optLatched); ml.mute = false;
+  const H = () => magMult(ev('ArrowUp'), HOLD.opt); ok('plain step', H() === 1, H()); D('MetaLeft'); ok('⌘ in a scope is the fine step', H() === 0.1, H()); U('MetaLeft'); ok('…and the scope stays open', !!HOLD.opt); D('AltLeft'); ok('⌥ in a scope still is', H() === 0.1, H()); U('AltLeft'); U('KeyF'); ok('F up rides on ⌃', !!HOLD.opt && ALTSUS.has('KeyF')); D('MetaLeft'); ok('⌘ is fine while it rides', H() === 0.1, H()); U('MetaLeft'); D('ShiftRight'); U('ShiftRight'); ok('right ⇧ up leaves it riding', !!HOLD.opt); U('ControlLeft'); ok('⌃ up closes it', !HOLD.opt && !ALTSUS.size);
+  home(); D('AltLeft'); D('ControlLeft'); D('KeyF'); U('KeyF'); U('ControlLeft'); U('AltLeft'); ok('⌥ first, then ⌃F: latched', HOLD.opt && HOLD.optLatched, JSON.stringify(HOLD.opt)); D('AltLeft'); U('AltLeft'); ok('⌥ tapped closes it', !HOLD.opt);
+  /* dice */
+  const real = roll, got = []; window.roll = (a, b) => got.push(a + (b ? ':' + b : '')); AUTORND.on = false;
+  const dice = (...ks) => { got.length = 0; home(); AUTORND.on = false; for (const k of ks) D(k); const r = got.join() + (AUTORND.on ? ' auto:' + AUTORND.mode : ''); for (const k of ks.reverse()) U(k); const sh = KM.srLatch; AUTORND.on = false; home(); return r + (sh ? ' SHIFTSTUCK' : ''); };
+  let r; ok('/ varies', (r = dice('Slash')) === 'var', r); ok('⇧/ new', (r = dice('ShiftRight', 'Slash')) === 'fresh', r); ok('⇧⌥/ wild', (r = dice('ShiftRight', 'AltLeft', 'Slash')) === 'wild', r); ok('⌥⇧/ wild', (r = dice('AltLeft', 'ShiftRight', 'Slash')) === 'wild', r); ok('⌥/ auto-rolls', (r = dice('AltLeft', 'Slash')) === ' auto:var', r); ok('`/ rolls the sound', (r = dice('Backquote', 'Slash')) === 'var:sound', r);
+  window.roll = real;
+  /* the open editor: the cutoff by ↑, then by ⌘↑ */
+  { home(); STUDIO.enter(); mouseFocus('mod', MODULES.findIndex(x => x.id === 'flt')); S.curSlot = 0; const sl = () => S.presets[CH].flt[0], at = () => JSON.stringify(sl()), nums = a => Object.values(JSON.parse(a)), gap = (a, b) => nums(a).reduce((t, v, i) => t + (typeof v === 'number' ? Math.abs(v - nums(b)[i]) : 0), 0);
+    let best = 0; for (let i = 0; i < 8 && !best; i++) { S.slotParam = i; const sp = paramsFor(S.curMod, sl())[i]; if (sp && sp.type === 'freq') best = 1; }
+    const a = at(); T3('ArrowDown'); const b = at(); D('MetaLeft'); T3('ArrowDown'); const c = at(); U('MetaLeft'); ok('editor: ⌘ turns finer', best && gap(b, c) > 0 && gap(b, c) < gap(a, b), gap(a, b).toFixed(2) + ' then ' + gap(b, c).toFixed(2)); }
+  /* sound */
+  for (const c of ['Backquote', 'Backslash']) { home(); D(c); ok(c + ' opens the sound', !!HOLD.i && STUDIO.keyLayer().id === 'sound'); U(c); ok(c + ' up closes it', !HOLD.i); }
+  home(); Object.assign(CFG, JSON.parse(cfg0)); saveCfg(); unstash(CH, st0); T.bpm = bpm0;
+  return { cols: ['r', 'what', 'got'], rows: rows.filter(x => x.r !== 'ok').concat([{ r: '', what: rows.filter(x => x.r === 'ok').length + ' ok of ' + rows.length, got: '' }]) };
+}
+/* the hand-written hints (ui/teach.js PLAIN): press what each one says, and
+   something about the instrument must move.   tools/probe.sh hints ch=5 */
+async function probeHints() {
+  const rows = []; let okN = 0; const st0 = stash(CH), cfg0 = JSON.stringify(CFG), bpm0 = T.bpm, MODK = { ShiftLeft: ['Shift', 'shiftKey'], ControlLeft: ['Control', 'ctrlKey'], MetaLeft: ['Meta', 'metaKey'] };
+  const state = () => JSON.stringify([S.curPreset, S.layer, S.mSel, S.sceneAt, S.clipAt, CFG, taps.length, T.bpm, T.playing, S.mLvl, S.patterns[S.editPat].lanes, S.patterns[S.editPat].state, HOLD.tab, S.presets.map(p => p && [p.name, p.mix])]);
+  const SEL = ['#st-play', '#st-mode', '#st-snap', '#st-rec', '#st-bpm', '#st-key', '#st-nav-master', '#st-nav-set', '#st-dice', '#ss-fold', '#ss-pv', '#ss-nx', '.sp-pr', '.sp-ck', '.sp-c', '.sp-s', '.sg-gf', '.sg-gc'];
+  for (const sel of SEL) { const els = [...document.querySelectorAll(sel)], pick = els.length > 3 ? [els[0], els[els.length >> 1], els[els.length - 1]] : els.slice(0, 2);
+    if (!els.length) rows.push({ r: 'ABSENT', hint: sel, key: '', said: '' });
+    for (const el of pick) { const l = STUDIO.lessonAt(el); if (!l || !l.out) { rows.push({ r: 'NO HINT', hint: sel, key: '', said: l ? l.text : '' }); continue; }
+      const ks = Object.entries(l.out), before = ks.filter(x => x[1][2] === 'lay'), act = ks.filter(x => x[1][2] !== 'lay');
+      for (const [c, w] of act) { window.dispatchEvent(new Event('blur')); PICK = null; CHSEL.clear(); HOLD.sc = false; Object.assign(CFG, JSON.parse(cfg0)); S.layer = 1; const pt = S.patterns[S.editPat]; if (T.playing) stop(); if (pt.state !== 'on') pt.state = 'on';
+        const want = /^Digit/.test(c) && l.out[c][1] !== 'preset'; mouseFocus('ch', want && c === 'Digit' + CH ? (CH % 9) + 1 : CH); const o = {}; await sleep(15);
+        /* somewhere to move FROM: a fader on its stop, or the clip already on, proves nothing */
+        for (const p of S.presets) if (p && p.mix) { p.mix.lvl = 0.5; p.mix.pan = 0; } S.mLvl = 0.5; const hold = [];
+        for (const [b] of before) { const m = MODK[b]; if (m) o[m[1]] = true; if (/^Digit/.test(b) && /^(Minus|Equal|Bracket)/.test(c)) STUDIO.tap(b, o); else { STUDIO.keyDown(b, { key: b, ...o }); hold.push(b); } }
+        const a = state(), code = c === 'ArrowUD' ? 'ArrowUp' : c; let here = /here|this one/.test(w[1]);
+        if (c === 'ShiftLeft' && w[1] === 'then esc') { STUDIO.global('Escape'); } else STUDIO.tap(code, { key: code, ...o });
+        await sleep(30); const moved = state() !== a; for (const b of hold.reverse()) STUDIO.keyUp(b, { key: b });
+        if (sel === '#st-rec') { STUDIO.tap('KeyA'); await sleep(250); const n = S.patterns[S.editPat].lanes[CH].events.length; STUDIO.tap('Tab'); await sleep(60); here = here || S.patterns[S.editPat].lanes[CH].events.length !== n || /^◉ retro/.test(flashMsg); }
+        const at = /^\.sp-(c|ck|s)$/.test(sel) && / at\b/.test(el.className);
+        if (moved || here || at) okN++; else rows.push({ r: 'NOTHING', hint: sel, key: c, said: l.text.slice(0, 70) }); } } }
+  window.dispatchEvent(new Event('blur')); if (T.playing) stop(); Object.assign(CFG, JSON.parse(cfg0)); saveCfg(); S.layer = 1; mouseFocus('ch', CH); unstash(CH, st0); T.bpm = bpm0;
+  return { cols: ['r', 'hint', 'key', 'said'], rows: rows.concat([{ r: '', hint: okN + ' pressed and true', key: '', said: '' }]) };
+}
 async function probeKeys() {
   const ST = window.STUDIO; if (!ST || !ST.keyLayer) return { cols: [], rows: [], err: 'no studio (load ?ui=studio)' };
   const rows = [], late = [], clip = new Set(); let okN = 0, n = 0; const st0 = stash(CH), cfg0 = JSON.stringify(CFG);
@@ -7591,11 +7661,11 @@ async function probeKeys() {
   const rest = () => { PICK = null; if (S.mSel) mouseFocus('ch', CH); CHSEL.clear(); unstash(CH, st0); HOLD.sc = false; HOLD.t = false; Object.assign(CFG, JSON.parse(cfg0)); const h = curHolder(); if (h.state !== 'on') h.state = 'on'; S.layer = 1; mouseFocus('ch', CH); };
   const K = (c, d, o) => (d ? ST.keyDown : ST.keyUp)(c, o);
   const mod = (c, key, flag) => ({ on: () => K(c, 1, { key, [flag]: true }), off: () => K(c, 0, { key }), o: { [flag]: true } });
-  const ctl = mod('ControlLeft', 'Control', 'ctrlKey'), L = { racks: ctl, shift: mod('ShiftLeft', 'Shift', 'shiftKey'), tools: mod('AltLeft', 'Alt', 'altKey') };
+  const ctl = mod('ControlLeft', 'Control', 'ctrlKey'), L = { racks: ctl, shift: mod('ShiftLeft', 'Shift', 'shiftKey'), tools: mod('MetaLeft', 'Meta', 'metaKey') };
   for (const c of ['KeyE', 'KeyF', 'KeyL', 'KeyD', 'KeyO', 'KeyK', 'KeyA', 'KeyU', 'KeyV', 'KeyN']) L['⌃' + c.slice(3)] = { on: () => { ctl.on(); K(c, 1, ctl.o); }, off: () => { K(c, 0, ctl.o); ctl.off(); }, o: ctl.o, own: c };
   L['ride E'] = { on: () => { ctl.on(); K('KeyE', 1, ctl.o); K('KeyE', 0, ctl.o); }, off: ctl.off, o: ctl.o };
   L['digit'] = { on: () => K('Digit' + CH, 1, {}), off: () => K('Digit' + CH, 0, {}), o: {}, own: 'Digit' + CH };
-  L['sound'] = { on: () => K('Backslash', 1, {}), off: () => K('Backslash', 0, {}), o: {}, own: 'Backslash' };
+  L['sound'] = { on: () => K('Backquote', 1, {}), off: () => K('Backquote', 0, {}), o: {}, own: 'Backquote' };
   L['master'] = { on: () => { if (!S.mSel) ST.tap('Digit0', { key: '0' }); }, off: () => {}, o: {}, own: 'Digit0' };
   L['bare'] = { on: () => {}, off: () => {}, o: {}, own: 'Digit' + CH };
   try { for (const name in L) {
@@ -7605,7 +7675,7 @@ async function probeKeys() {
     for (const e of document.querySelectorAll('.sk')) { const b = e.children[1], s = e.lastChild, h = b.getBoundingClientRect(), g = s.getBoundingClientRect();
       const cut = s.scrollWidth > s.clientWidth || b.scrollWidth > b.clientWidth || (b.textContent && s.textContent && h.bottom > g.top + 1.5); if (cut) clip.add(b.textContent + '/' + s.textContent); } l.off();
     for (const c of codes) {
-      if (c === l.own || (name === 'tools' && NOFILE[c])) continue;
+      if (c === l.own || (name === 'tools' && (NOFILE[c] || /^Key[QMN]$/.test(c)))) continue;      /* ⌘Q ⌘M ⌘N: the Mac's, left dark on purpose */
       if (/k-(now|sel)\b/.test(cls[c])) continue;      /* where you already are */
       const said = /k-(lay|mix|go|rec|dice|arrow|ch|note|root|pad)\b/.test(cls[c]), dark = /k-dark/.test(cls[c]); if (!said && !dark) continue;
       rest(); if (c === 'Period' && /oct/.test(txt[c])) S.oct = 0; l.on(); const a = state(); K(real(c), 1, l.o); const b = state(); K(real(c), 0, l.o); const d = state(); l.off(); n++;
@@ -7654,7 +7724,7 @@ async function probeTeach() {
   } finally { unstash(CH, st); S.layer = 1; mouseFocus('ch', CH); }
   return { cols: ['k', 'res', 'note'], rows, notes: ['true ' + ok + ' · wrong ' + rows.length + ' · says it has no key ' + none] };
 }
-const PROBES = { keys: probeKeys, teach: probeTeach, ui: probeUi, strip: probeStrip, level: probeLevel, spectrum: probeSpectrum, cursor: probeCursor,
+const PROBES = { mods: probeMods, hints: probeHints, keys: probeKeys, teach: probeTeach, ui: probeUi, strip: probeStrip, level: probeLevel, spectrum: probeSpectrum, cursor: probeCursor,
                    preset: probePreset, key: probeKey, keypath: probeKeyPath,
                    roundtrip: probeRoundTrip,
                    sweep: probeSweep,

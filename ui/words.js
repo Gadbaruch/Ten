@@ -41,7 +41,7 @@ const TIP = {
   /* left ⇧ */
   steps: ['edit notes', 'edit the notes one step at a time'], mute: ['silence', 'silence the channel you are on'], solo: ['only this', 'hear only the channel you are on'],
   softer: ['all keys', 'your keys play softer'], harder: ['all keys', 'your keys play harder'],
-  /* ⌥ */
+  /* left ⌘ */
   copy: ['channel', 'copy this channel: its sound and its notes'], cut: ['channel', 'cut this channel: its sound and its notes'], paste: ['here', 'paste what you copied onto this channel'],
   undo: ['last step', 'take back the last change. With ⇧ it is redo'], save: ['this set', 'save the set where it lives. With ⇧ it asks where'], 'new set': ['asks first', 'start an empty set. It asks before it does'],
   load: ['a set', 'open a saved set'], export: ['to a file', 'write the set to a file'], import: ['a file', 'open a set from a file'],
@@ -50,12 +50,12 @@ const TIP = {
   overdub: ['', 'whether recording adds to what is there or replaces it'],
   tap: ['in time', 'tap it in time and the tempo follows'],
   /* bare */
-  dice: ['vary it', 'the dice: plays variations on the notes you have'], rec: ['this channel', 'record the channel you are on'], 'play · stop': ['start and stop the loop', 'start and stop the loop'],
-  'oct −': ['lower', 'your keys play an octave lower'], 'oct +': ['higher', 'your keys play an octave higher'], shape: ['open the sound', 'open the editor on this channel’s sound'],
+  dice: ['vary it', 'the dice: plays variations on the notes you have'], rec: ['tap: keep it', 'tap it to keep what you just played. Hold it while the loop runs to record'], 'play · stop': ['start and stop the loop', 'start and stop the loop'],
+  'oct −': ['lower', 'your keys play an octave lower'], 'oct +': ['higher', 'your keys play an octave higher'], presets: ['try them out', 'walk the presets and hear each one. Return keeps it, esc goes back'], 'keep it': ['this preset', 'keep the preset you are hearing'], shape: ['open the sound', 'open the editor on this channel’s sound'],
   'vol −': ['quieter', 'this channel quieter'], 'vol +': ['louder', 'this channel louder'], 'pan L': ['left', 'move this channel to the left'], 'pan R': ['right', 'move this channel to the right'],
   sound: ['hold: presets', 'hold it and the digits are presets'], settings: ['hold: snap, click, mute', 'hold it for the whole instrument: snap, click, tempo, mute'], 'big steps': ['hold with the arrows', 'hold it and the arrows take bigger steps'],
   parts: ['hold + key', 'hold it, then a letter: filter, delay, envelope…'], tools: ['hold + key', 'hold it, then a letter: copy, undo, save…'], latch: ['hold + play', 'hold it and play: the notes stay on'],
-  remove: ['this slot', 'take this slot out. Undo brings it back'], 'clear notes': ['undo: ⌥ z', 'wipes the notes. Undo brings them back'], 'turn off': ['this slot', 'turn this slot off'],
+  remove: ['this slot', 'take this slot out. Undo brings it back'], 'clear notes': ['undo: ⌘ z', 'wipes the notes. Undo brings them back'], 'turn off': ['this slot', 'turn this slot off'],
   turn: ['the value', 'turn the dial you are on'], back: ['one dial', 'go to the dial before'], next: ['one dial', 'go to the next dial'], 'ch −': ['', 'go to the channel before'], 'ch +': ['', 'go to the next channel'],
   preset: ['', 'another preset from the same family'], type: ['', 'another kind of sound'], engine: ['', 'another sound engine: synth, kit, audio…'],
   octaves: ['reach', 'how many octaves it runs over'], order: ['up, down…', 'the order it plays the notes in'],
@@ -74,7 +74,23 @@ const TIP = {
   scatter: ['jumps', 'notes jump to other places in the grid'], 'r-pitch': ['any pitch', 'random pitch, in the scale when one is on'], chop: ['shorter', 'every note cut to a third of itself'], 'oct dice': ['octaves', 'notes leap an octave at random'],
   ratchet: ['bursts', 'every note becomes a burst of three'], dropout: ['gaps', 'a third of the notes go missing'], ghost: ['soft', 'everything soft except the downbeats']
 };
+/* ---- the settings: [name, what it does], by the engine's own row name, and the
+   few values that are short for something ---- */
+const SETW = {
+  keys: ['Keyboard layout', 'every letter a note, or laid out like a piano'], build: ['Version', 'click to look for a newer one'], 'copy patch': ['Copy this sound', 'the channel’s sound as text'],
+  dial: ['Arrow keys', 'even steps, or the deeper you press the bigger'], latch: ['Latch', 'hold left ⌥ and play: the notes stay on'], stuck: ['Notes sounding', 'click for a report if one hangs'],
+  swing: ['Swing', 'how late the off-beats land'], groove: ['Groove', 'the pattern swing follows'], rec: ['Recording', 'what new notes do to the ones already there'],
+  listen: ['Find the loop', 'the first thing you play sets the length'], defLen: ['New loop length', 'when it is not finding the loop for you'], smix: ['Smart mix', 'turns down what gets loud or harsh'],
+  scale: ['Stay in key', 'your keys play only notes of the scale'], key: ['Key', 'the home note'], mode: ['Scale', 'major, minor and the rest'],
+  'mic dev': ['Microphone', 'the input you record from'], 'mic gain': ['Mic level', 'how loud it comes in'], monitor: ['Hear the mic', 'use headphones, or it howls'],
+  'mic sync': ['Mic timing', 'measures the delay of this computer'], 'mic trim': ['Timing by hand', 'move takes earlier or later'], vel: ['Key strength', 'how hard the computer keyboard plays'],
+  'midi in': ['MIDI keyboard', 'on its own, or next to this one'], hid: ['Pressure keyboard', 'connect a hall-effect board'],
+  grid: ['Grid', ''], theme: ['Colours', ''], font: ['Font', ''], cell: ['Cell light', ''], lift: ['Lift', ''], dim: ['Dim', ''], text: ['Text light', ''], rows: ['Rows', ''], rowpx: ['Row height', '']
+};
+const SETV = { keys: { full: 'every letter' }, 'copy patch': { '⌃c': 'copy' }, dial: { steps: 'even', pressure: 'by pressure' }, latch: { '⌥ holds': 'on' }, rec: { ovwrt: 'replace', ovdub: 'add', smart: 'smart' }, 'mic sync': { '▶ measure': 'measure' }, 'midi in': { '+kbd': 'both', solo: 'alone' },
+  mode: { maj: 'major', min: 'minor', dor: 'dorian', mix: 'mixolydian', pmaj: 'major pent', pmin: 'minor pent', hmin: 'harmonic minor', chr: 'chromatic' } };
 ST.word = {
+  set: n => (SETW[n] || [n])[0], setSay: n => (SETW[n] || ['', ''])[1] || '', setVal: (n, v) => n === 'defLen' ? String(v).replace(/(\d+) ?bar/, (m, k) => k + (k === '1' ? ' bar' : ' bars')) : (SETV[n] && SETV[n][v]) || v,
   tip: w => (TIP[w] || [''])[0], say: w => (TIP[w] || ['', ''])[1],
   /* …and the few params too long for one */
   key: w => ({ resonance: 'reso', feedback: 'repeat', threshold: 'thresh', saturation: 'sat' })[w] || w,

@@ -118,12 +118,12 @@ pg.innerHTML = `
   <div class="pg-t"><b>Master</b><span>Every channel lands here. Click an effect to shape it.</span></div>
   <div class="pg-chain" id="pg-chain"></div>
   <div class="pg-two">
-    <section class="pg-card"><div class="pg-ct"><b>Performance pads</b><span>the home row on the master · hold for a moment of it</span></div><div class="pg-pads" id="pg-pads"></div></section>
+    <section class="pg-card"><div class="pg-ct"><b>Performance pads</b><span>hold one: it lasts as long as you hold it</span></div><div class="pg-pads" id="pg-pads"></div><div class="pg-ct pg-nt"><b>Note tricks</b><span>the same, on the notes of every channel</span></div><div class="pg-pads pg-notes" id="pg-notes"></div></section>
     <section class="pg-card"><div class="pg-ct"><b>Mix</b><span>drag a fader · ⇧ coarse</span></div><div class="pg-mix" id="pg-mix"></div></section>
   </div>
 </div>
 <div id="pg-set" class="pg">
-  <div class="pg-t"><b>Settings</b><span>The engine's own settings, every section on one sheet. ↑↓ change the lit row, ←→ walk it, esc goes back — or click.</span></div>
+  <div class="pg-t"><b>Settings</b><span>Click a row to change it, drag a number. Or ←→ to walk, ↑↓ to change, esc to go back.</span></div>
   <div class="pg-sheet" id="pg-sheet"></div>
 </div>`;
 root.appendChild(pg);
@@ -138,11 +138,12 @@ $('pg-chain').addEventListener('click', e => {
 });
 /* the pads: the home row's own keys, held while the mouse is */
 const DJC = ['KeyA', 'KeyS', 'KeyD', 'KeyF', 'KeyG', 'KeyH', 'KeyJ', 'KeyK', 'KeyL', 'Semicolon'];
-$('pg-pads').addEventListener('pointerdown', e => {
+const NTC = Object.keys(GMCODE).sort((a, b) => GMCODE[a] - GMCODE[b]);
+for (const box of [$('pg-pads'), $('pg-notes')]) box.addEventListener('pointerdown', e => {
   const p = e.target.closest('.pg-pad'); if (!p) return;
   e.preventDefault();
   if (!S.mSel) ST.tap('Digit0', { key: '0' });
-  const code = DJC[+p.dataset.i], key = p.dataset.k;
+  const code = (box.id === 'pg-notes' ? NTC : DJC)[+p.dataset.i], key = p.dataset.k;
   ST.keyDown(code, { key, shiftKey: e.shiftKey });
   const up = () => { ST.keyUp(code, { key }); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
@@ -152,7 +153,7 @@ $('pg-pads').addEventListener('pointerdown', e => {
 let mixSig = '';
 function buildMix() {
   const chs = CHANS();
-  $('pg-mix').innerHTML = chs.concat([0]).map(i => `<div class="pg-fd" id="pg-fd${i}" style="--hue:${HUE[i] || '#E8EAF0'}"><div class="pg-ft" id="pg-ft${i}"><i></i></div><span class="pg-fv" id="pg-fv${i}"></span><span class="pg-fk">${i === 0 ? 'M' : i}</span></div>`).join('');
+  $('pg-mix').innerHTML = chs.concat([0]).map(i => `<div class="pg-fd" id="pg-fd${i}" style="--hue:${HUE[i] || '#E8EAF0'}"><div class="pg-ft" id="pg-ft${i}"><i></i></div><span class="pg-fv" id="pg-fv${i}"></span><span class="pg-fk">${i === 0 ? 'M' : i}</span><span class="pg-fn" id="pg-fn${i}"></span></div>`).join('');
   for (const i of chs.concat([0])) {
     const el = $('pg-ft' + i);
     ST.dial(el, { px: 3,
@@ -167,7 +168,7 @@ function buildMix() {
 }
 
 /* the settings sheet: every visible row, all three sections side by side */
-let sheetSig = '';
+let sheetSig = '', litRow = -1;
 const isWord = row => { try { return !isFinite(parseFloat(String(row.v()))); } catch (_) { return true; } };
 /* a row whose a() takes no direction is an ACTION (check for an update, free
    stuck voices, copy the patch, measure the mic) — a button you press once.
@@ -178,10 +179,10 @@ const kindOf = row => isAct(row) ? 'act' : isWord(row) ? 'word' : 'num';
 const stepRow = (row, d) => { try { row.a(d); saveCfg(); } catch (e) { console.error('setting', row.n, e); } };
 function buildSheet(vis) {
   ST.forget('pg-sv'); ST.forget('pg-sr');
-  $('pg-sheet').innerHTML = SETSECT.map(g => `<section class="pg-card"><div class="pg-ct"><b>${g}</b></div>` +
+  $('pg-sheet').innerHTML = SETSECT.map(g => `<section class="pg-card${g === 'Look' ? ' pg-old' : ''}"><div class="pg-ct"><b>${{ Behavior: 'Playing', Look: 'The old screen', Input: 'Mic and keys' }[g] || g}</b>${g === 'Look' ? '<span>these change only the text screen, not this one</span>' : ''}</div>` +
     vis.filter(x => (x.g || SETSECT[0]) === g).map(row => {
       const i = SETTINGS.indexOf(row);
-      return `<div class="pg-sr ${kindOf(row)}" id="pg-sr${i}" data-i="${i}"><span>${esc(row.n)}</span><b id="pg-sv${i}"></b></div>`;
+      return `<div class="pg-sr ${kindOf(row)}" id="pg-sr${i}" data-i="${i}"><span><em>${esc(ST.word.set(row.n))}</em>${ST.word.setSay(row.n) ? '<small>' + esc(ST.word.setSay(row.n)) + '</small>' : ''}</span><b id="pg-sv${i}"></b></div>`;
     }).join('') + '</section>').join('');
   for (const r of $('pg-sheet').querySelectorAll('.pg-sr')) {
     const row = SETTINGS[+r.dataset.i];
@@ -207,13 +208,15 @@ ST.texts.push(() => {
       chainSig = sig;
       const used = ms.map((sl, i) => ({ sl, i })).filter(x => x.sl && x.sl.typ);
       $('pg-chain').innerHTML = used.length ? used.map(({ sl, i }, n) => `${n ? '<span class="pg-arrow">→</span>' : ''}<button type="button" class="pg-slot${i === (S.mSlot | 0) ? ' on' : ''}${sl.off ? ' off' : ''}" data-i="${i}">
-          <span class="pg-sk">${(i + 1) % 10}</span><b>${esc(ST.word.kind('fx', XTYPES[sl.typ] || '?'))}</b><span>${sl.rt ? 'send' : 'insert'} · mix ${Math.round((sl.mix ?? 0) * 100)}%</span></button>`).join('') + '<span class="pg-arrow">→</span><span class="pg-out">OUT</span>'
+          <span class="pg-sk">${(i + 1) % 10}</span><b>${esc(ST.word.kind('fx', XTYPES[sl.typ] || '?'))}</b><span>${sl.rt ? 'send' : 'insert'} ${XTYPES[sl.typ] === 'limit' ? '' : ' · ' + Math.round(volToF(sl.mix ?? 0))}</span></button>`).join('') + '<span class="pg-arrow">→</span><span class="pg-out">OUT</span>'
         : '<div class="sp-none">the master chain is empty</div>';
     }
-    const pads = (S.dj || []).map((p, i) => [DJKEYS[i], ST.word.kind('fx', djName(i)), !!(djHeld[i] || djLatch[i])]);
+    const pads = (S.dj || []).map((p, i) => [DJKEYS[i], ST.padName(i), !!(djHeld[i] || djLatch[i]), ST.word.tip(ST.word.pad(djName(i)))]);
     const box = $('pg-pads');
-    if (box.childElementCount !== pads.length) box.innerHTML = pads.map(([k], i) => `<button type="button" class="pg-pad" id="pg-pad${i}" data-i="${i}" data-k="${esc(k)}"><span>${esc(k)}</span><b id="pg-pn${i}"></b></button>`).join('');
-    pads.forEach(([k, n, on], i) => { put($('pg-pn' + i), n); put($('pg-pad' + i), 'pg-pad' + (on ? ' on' : '') + (n === 'off' ? ' dim' : ''), 'class'); });
+    if (box.childElementCount !== pads.length) box.innerHTML = pads.map(([k], i) => `<button type="button" class="pg-pad" id="pg-pad${i}" data-i="${i}" data-k="${esc(k)}"><span>${esc(k)}</span><b id="pg-pn${i}"></b><small id="pg-pt${i}"></small></button>`).join('');
+    const nb = $('pg-notes'); if (!nb.childElementCount) nb.innerHTML = GMFX.map((f, i) => `<button type="button" class="pg-pad" id="pg-nd${i}" data-i="${i}" data-k="${GMKEYS[i]}"><span>${GMKEYS[i]}</span><b>${esc(f.n)}</b><small>${esc(ST.word.tip(f.n))}</small></button>`).join('');
+    GMFX.forEach((f, i) => put($('pg-nd' + i), 'pg-pad' + (gmHeld[i] || gmLatch[i] ? ' on' : ''), 'class'));
+    pads.forEach(([k, n, on, tip], i) => { put($('pg-pn' + i), n); put($('pg-pt' + i), tip); put($('pg-pad' + i), 'pg-pad' + (on ? ' on' : '') + (n === 'off' ? ' dim' : ''), 'class'); });
     const ms2 = CHANS().join(',');
     if (ms2 !== mixSig) { mixSig = ms2; ST.forget('pg-f'); buildMix(); }
     for (const i of CHANS().concat([0])) {
@@ -221,16 +224,18 @@ ST.texts.push(() => {
       const f = volToF(lv);
       const ft = $('pg-ft' + i); if (ft) ft.style.setProperty('--v', Math.min(1, f / 100).toFixed(3));
       put($('pg-fv' + i), f.toFixed(0));
+      put($('pg-fn' + i), i ? (S.presets[i] && S.presets[i].name) || '' : 'all');
     }
   }
   if (inSet) {
     const vis = setVis();
     const sig = vis.map(x => x.n).join('|');
     if (sig !== sheetSig) { sheetSig = sig; buildSheet(vis); }
+    if ((S.setSel || 0) !== litRow) { litRow = S.setSel || 0; const el = $('pg-sr' + litRow); if (el) el.scrollIntoView({ block: 'nearest' }); }   // the arrows can walk below the fold
     for (const row of vis) {
       const i = SETTINGS.indexOf(row); let v = '';
       try { v = row.v(); } catch (_) {}
-      put($('pg-sv' + i), String(v));
+      put($('pg-sv' + i), ST.word.setVal(row.n, String(v)));
       put($('pg-sr' + i), 'pg-sr ' + kindOf(row) + (i === (S.setSel || 0) ? ' on' : ''), 'class');
     }
   }

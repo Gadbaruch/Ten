@@ -6,7 +6,7 @@
 :root{
   --void:#07080B; --surf:#0B0D11; --raised:#181B22; --hair:#151820; --hair2:#2A2F3A;
   --ink:#E8EAF0; --ink2:#C3C8D4; --mute:#8A90A0; --faint:#7A8294;
-  --sig:#8CF0D2; --rec:#FF5A50; --rec2:#FF8A80; --dice:#A88BFF;
+  --sig:#8CF0D2; --red:#FF5A50; --rec2:#FF8A80; --dice:#A88BFF;
   --mono:'JetBrains Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
   --sans:Inter,system-ui,-apple-system,'Segoe UI',sans-serif;
 }
@@ -25,7 +25,8 @@ body.studio #screen{display:none}
 #st-proj{display:flex;align-items:center;gap:12px;background:none;border:0;padding:6px 10px 6px 0;color:var(--ink);font-family:var(--sans);cursor:pointer}
 #st-proj b{font:700 18px var(--sans);letter-spacing:.32em}
 #st-proj i{width:1px;height:18px;background:var(--hair2)}
-#st-play{width:34px;height:34px;border-radius:17px;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:#1A1E27}
+#st-play{width:34px;height:34px;border-radius:17px;border:0;display:flex;align-items:center;justify-content:center;cursor:pointer;background:#E8EAF0}
+#st-play:hover{background:#fff}
 #st-play.on{background:var(--sig)}
 #st-beats{width:50px;height:10px}            /* drawn on the canvas */
 #st-pos{font:500 13px var(--mono);color:var(--mute);min-width:52px}
@@ -229,7 +230,10 @@ body.studio #screen{display:none}
 .sp-c{box-sizing:border-box;padding:0;border:0;height:100%;min-height:0;border-radius:4px;background:#12151B;cursor:pointer}
 .sp-c:hover{box-shadow:inset 0 0 0 1px #3A404D}
 .sp-c.full{background:color-mix(in srgb,var(--hue) 28%,#12151B)}
-.sp-c.at{background:var(--hue);box-shadow:0 0 10px color-mix(in srgb,var(--hue) 45%,transparent)}
+.sp-c.used{background:#171B23}
+/* the one that is on: lit when it plays something, only outlined when it is empty */
+.sp-c.at{box-shadow:inset 0 0 0 1.5px var(--hue)}
+.sp-c.full.at{background:var(--hue);box-shadow:0 0 10px color-mix(in srgb,var(--hue) 45%,transparent)}
 .sp-c.cur:not(.at){box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--hue) 55%,transparent)}
 #sp-scn-b{display:flex;flex-wrap:wrap;gap:6px;overflow:visible}
 .sp-s{width:30px;height:26px;border:0;border-radius:8px;background:#12151B;color:#5A6070;font:600 12px var(--mono);cursor:pointer}
@@ -301,7 +305,18 @@ body.studio #screen{display:none}
 .pg-fv{font:500 11px var(--mono);color:#C5CAD6}
 .pg-fk{font:600 11px var(--mono);color:var(--hue)}
 .pg-sheet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}
-.pg-sr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 12px;border-radius:10px;font-size:13px;color:#C3C8D4;cursor:pointer;user-select:none}
+.pg-sr{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 12px;border-radius:10px;font-size:13px;color:#C3C8D4;cursor:pointer;user-select:none}
+.pg-sr>span{display:flex;flex-direction:column;gap:1px;min-width:0}
+.pg-sr em{font-style:normal;font-weight:500}
+.pg-sr small{font-size:11.5px;color:#7A8294;line-height:1.25}
+.pg-old{order:9;opacity:.55}
+.pg-old:hover{opacity:1}
+.pg-pad small{font-size:11.5px;color:#7A8294;margin-top:-6px}
+.pg-pad.on small{color:#07080BB0}
+.pg-nt{margin-top:10px}
+.pg-notes{grid-template-columns:repeat(7,minmax(0,1fr));flex:0 0 92px}
+.pg-notes .pg-pad{padding:10px 12px}
+.pg-fn{font-size:10.5px;color:#8A90A0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pg-sr:hover{background:#11141A}
 .pg-sr.num{cursor:ns-resize;touch-action:none}
 .pg-sr b{font:500 13px var(--mono);color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:60%}

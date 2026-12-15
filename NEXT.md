@@ -25,7 +25,7 @@ first would mean building its views twice.
 
 **Build order, each one shippable on its own:**
 0. Any-keyboard key layout; HID/MonsGeek behind a flag, not deleted. Latch on
-   left ⌘ cannot survive on a Mac browser — needs a new home.
+   left ⌘ could not survive on a Mac browser: it is on left ⌥ since 2026-12-15.
 1. New renderer skeleton next to the old `<pre>`, toggled (`?ui=studio`): DOM for
    text that changes rarely, ONE canvas for everything that moves, drawn every
    rAF. Transport bar first.
@@ -37,6 +37,49 @@ first would mean building its views twice.
 6. Presets left, clips/scenes/visualizer right; Project/Master/Settings menus.
 7. Mouse: drag and wheel on dials, hover aims the keys.
 Then Simple.
+
+## TOOLS ON ⌘, SOUND ON `, AND PLAIN WORDS (2026-12-15, sixth pass)
+
+Gad: "move tools to left command, we need the button fo sound scope i think it
+was `", in the middle of "keep going, make it better and more intuitive".
+
+- **Tools and latch swapped**: left ⌘ is tools, left ⌥ is latch. **` is the
+  sound scope again**, where it was before 2026-08-15; `\` still opens it.
+- What the swap dragged in, each one a trap:
+  - onKeyUp cleared KM.sl on ANY key-up without shift, from when latch was left
+    shift. A Mac hid it (no letter key-ups under ⌘). On ⌥ only the first note
+    of a run would have latched.
+  - A key released under ⌘ never reports it. `KDOWN` lets go of what was down
+    when ⌘ comes up. COST: a chord you are still holding is cut by ⌘Z.
+  - ⌥ used inside a scope and let go read as "latch tapped alone", which clears
+    every mute. Same for ⌥ with the mouse.
+  - ⇧⌥/ (wild) overlaps latch + dice: with right shift down it is wild. Auto-roll
+    of NEW notes is now ⇧/ held, then ⌥.
+- K never closed the scale scope: the release still looked for S. Fixed.
+- ⌘ + arrows is the fine step in the editor too, and while a scope rides on ⌃.
+- LOST: under ⌘ letters that are not tools no longer play. ⌘Q ⌘M ⌘N belong to
+  the Mac, so tools no longer has snap, click, new set. ⌘ - = is browser zoom.
+- On Windows, left win + a letter belongs to the system. Not solved.
+- **Words**: every setting has a name and a line; the old screen's look rows are
+  last and say so. Pads say what they do and the two Rolls carry their length;
+  the note tricks are on the Master page. Faders have names. An empty clip is
+  outlined, not filled. An empty channel says how to start.
+- **Presets can be tried**: return on Sound walks them, return keeps, esc goes
+  back. The engine always did this and the studio never said so.
+- **tab**: from a stopped transport a HOLD records nothing, then and now; a tap
+  keeps what you just played. The hints say "play, then tab".
+- New probes: `mods` (the swap, 46 of 46) and `hints` (presses every
+  hand-written hint, 37 of 37; one earlier run had the dice change nothing on a
+  one-note lane).
+- ui 60/0 at 1440 and 1280 · keys 1 to 3 of 875, dials on their stops · synth
+  543/0 · kit 606/0 · proc 155/0 · master 23/0 · 8.3ms median, 9.4 max, 988 frames.
+- The missing key-up is simulated. ⌘Z, ⌘L and ⌥+two notes were real key events
+  in Chromium; nothing was played by hand or on the FUN60.
+
+QA: 1 ⌘Z undo, ⌘S save · 2 hold a note, tap ⌘, let go: it must stop · 3 hold ⌥,
+play three notes, all stay; tap ⌥, all stop · 4 hold `, digits pick presets ·
+5 ⌃F, then ⌘↑: small steps · 6 right ⇧ + ⌥ + /: wild, no auto-roll · 7 return
+twice, ↑↓, esc: your sound is back · 8 Settings and Master, read them.
 
 ## LEARNING THE KEYS (2026-12-15, fifth pass)
 

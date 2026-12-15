@@ -170,6 +170,13 @@ ST.draws.push((g, pos) => {
         }
         g.globalAlpha = 1;
       }
+      /* nothing here yet, and it is the one you are on: say how it starts */
+      if (!l.events.length && i === S.curPreset && !S.mSel && H > 110 && A.w > 60) {
+        const t = rec ? ['play', 'something'] : isAudioCh(i) ? ['nothing yet'] : ['nothing yet', '', 'play, then tab'].concat(isGranCh(i) ? [] : 'or / rolls some');   // the dice cannot write for a cloud
+        g.textAlign = 'center'; g.textBaseline = 'middle';
+        t.forEach((w, n) => { g.font = (n ? '500 ' : '600 ') + '11px Inter, sans-serif'; g.fillStyle = n ? '#8A90A0' : '#C5CAD6'; g.fillText(w, A.x + A.w / 2, A.y + H / 2 + (n - (t.length - 1) / 2) * 16, A.w - 6); });
+        g.textAlign = 'start'; g.textBaseline = 'alphabetic';
+      }
       if (ph >= 0) { g.fillStyle = rec && i === S.curPreset ? '#FF5A50' : '#FFFFFF55'; g.fillRect(A.x, A.y + ph / len * H, A.w, 1.5); }
     }
     /* the foot: stereo-less level (one peak, drawn as two bars for weight) and the volume line */

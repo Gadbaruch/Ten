@@ -21,7 +21,7 @@ const host = document.createElement('section');
 host.id = 'st-dice'; host.setAttribute('aria-label', 'Dice');
 const DIE = '<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8" cy="8" r="1.8" fill="currentColor"/><circle cx="16" cy="16" r="1.8" fill="currentColor"/><circle cx="16" cy="8" r="1.8" fill="currentColor"/><circle cx="8" cy="16" r="1.8" fill="currentColor"/></svg>';
 const THROWS = [['var', 'Vary', '/'], ['fresh', 'New', 'R⇧ /'], ['wild', 'Wild', '⇧⌥ /']];
-const AIMS = [['beat', 'Beat', 'layer 0'], ['notes', 'Notes', '⌃n'], ['sound', 'Sound', '\\'], ['vel', 'Feel', '⌃v'], ['slot', 'Slot', '⌃/ in a rack'], ['song', 'Song', '/ in settings']];
+const AIMS = [['beat', 'Beat', 'every channel'], ['notes', 'Notes', '⌃n'], ['sound', 'Sound', '`'], ['vel', 'Feel', '⌃v'], ['slot', 'Slot', 'the open tile'], ['song', 'Song', 'a whole song']];
 host.innerHTML = `<button type="button" class="dz-chip" id="dz-chip" title="dice — click to vary, hover for more"><span class="dz-die" id="dz-die">${DIE}</span><b>Dice</b><span id="dz-now"></span><span class="st-cap">/</span></button>`
   + `<div class="dz-pop">`
   + THROWS.map(([m, n, k]) => `<button type="button" class="dz-t" id="dz-t-${m}" data-mode="${m}"><b>${n}</b><span class="st-cap">${k}</span></button>`).join('')
