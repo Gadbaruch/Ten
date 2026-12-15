@@ -7185,6 +7185,7 @@ async function probeStrip() {
     for (let k = 0; k < v.dials.length; k++) {
       sync(); v = V();
       const d = v.dials[k]; if (!d) break;
+      if (d.side) continue;                // in the sound browser: `ui` presses those
       /* a ONE-PARAM card shows one amount at a time: walk › to it — which
          also checks the walk itself reaches every param */
       if (!D(k)) { const nx = document.querySelector('#ss-' + CK + '-c .sc-nav[data-n="1"]');
@@ -7340,7 +7341,7 @@ async function probeStrip() {
     const rids = [...new Set(cards().map(c => c.rid))];
     const list = [];
     for (const rid of rids) list.push(rid);
-    const at = rid => cards().filter(c => c.rid === rid && !c.pads && !document.querySelector('#ss-' + c.key + '-c.pic-only')).map(c => ({ key: c.key, mi: c.mi, si: c.si, name: (MODULES[c.mi] || {}).name + (c.si >= 0 ? '/' + c.si : '') }));
+    const at = rid => cards().filter(c => c.rid === rid && !c.pads && !c.bare && !document.querySelector('#ss-' + c.key + '-c.pic-only')).map(c => ({ key: c.key, mi: c.mi, si: c.si, name: (MODULES[c.mi] || {}).name + (c.si >= 0 ? '/' + c.si : '') }));
     const seen = {};
     for (const rid of list) for (let q = 0; q < 16; q++) {
       if (ONLY && rid !== ONLY) break;
@@ -7461,8 +7462,18 @@ async function probeUi() {
           const after = JSON.stringify(modHolder(S.presets[CH], g.key)[g.key]);
           row('strip: × on ' + victim.key + ' takes it out, one undo point', after !== ops0 && UNDO.stack.length === nU + 1, 'stack ' + nU + '→' + UNDO.stack.length);
         } else rows.push({ k: 'strip ×', res: 'SKIP', note: 'no removable card' });
-        const ph = document.getElementById('sp-prst-b'), side = !!(ph && ph.offsetParent);
-        row('PRST is reachable (' + (side ? 'left panel' : 'front of the strip') + ')', !!document.getElementById('ss-p-c'), side ? 'in #sp-prst-b' : 'in the strip');
+        /* the sound browser: engine, kind, preset, each one click and one undo */
+        { const s6 = stash(CH), q = s => document.querySelector(s), eng = () => engineOf(S.presets[CH]), one = (k, ok, f) => { const n = UNDO.stack.length; f(); sync(); row('sound: ' + k, ok() && UNDO.stack.length === n + 1, 'undo +' + (UNDO.stack.length - n) + ', ' + eng() + ' ' + S.presets[CH].cat); };
+          row('sound: all three shown in Shape', [q('#sb-e .on'), q('#sb-k .on'), q('.sp-pr')].every(x => x && x.offsetParent), '');
+          if (eng() === 'synth') {
+            one('a kind is a click', () => S.presets[CH].cat === 'keys', () => click(q('#sb-k [data-v="keys"]')));
+            row('sound: the arrows are on the kind', q('#sb-k').classList.contains('foc'), '');
+            one('an engine is a click', () => eng() === 'proc', () => click(q('#sb-e [data-v="proc"]')));
+            one('a model is a click', () => S.presets[CH].pmodel === PROCNAMES[3], () => click(q('#sb-k [data-v="' + PROCNAMES[3] + '"]')));
+            const to = (S.presets[CH].psel | 0) === 2 ? 1 : 2;
+            one('a model preset is a click', () => (S.presets[CH].psel | 0) === to && q('#sp-pr' + to).classList.contains('on'), () => click(q('#sp-pr' + to)));
+            surface(); sync(); one('› steps a model preset from the desk', () => (S.presets[CH].psel | 0) === to + 1 && S.layer === 1, () => click(q('#ss-nx'))); ST.enter(); }
+          unstash(CH, s6); sync(); }
         row('channel scope panel is there', !!document.getElementById('sp-chs-b') && !document.getElementById('sp-set'), '');
         /* a tile is an XY pad: each axis turns its own param and nothing else */
         { const c0 = () => ST.stripCards().find(c => c.rid === 'flt' && c.slot && c.slot.typ), t = c0() && document.getElementById('ss-' + c0().key + '-c');
@@ -7638,10 +7649,11 @@ async function probeMods() {
 async function probeHints() {
   const rows = []; let okN = 0; const st0 = stash(CH), cfg0 = JSON.stringify(CFG), bpm0 = T.bpm, MODK = { ShiftLeft: ['Shift', 'shiftKey'], ControlLeft: ['Control', 'ctrlKey'], MetaLeft: ['Meta', 'metaKey'] };
   const state = () => JSON.stringify([S.curPreset, S.layer, S.mSel, S.sceneAt, S.clipAt, CFG, taps.length, T.bpm, T.playing, S.mLvl, S.patterns[S.editPat].lanes, S.patterns[S.editPat].state, HOLD.tab, S.presets.map(p => p && [p.name, p.mix])]);
-  const SEL = ['#st-play', '#st-mode', '#st-snap', '#st-rec', '#st-bpm', '#st-key', '#st-nav-master', '#st-nav-set', '#st-dice', '#ss-fold', '#ss-pv', '#ss-nx', '.sp-pr', '.sp-ck', '.sp-c', '.sp-s', '.sg-gf', '.sg-gc'];
-  for (const sel of SEL) { const els = [...document.querySelectorAll(sel)], pick = els.length > 3 ? [els[0], els[els.length >> 1], els[els.length - 1]] : els.slice(0, 2);
+  const SEL = ['#st-play', '#st-mode', '#st-snap', '#st-rec', '#st-bpm', '#st-key', '#st-nav-master', '#st-nav-set', '#st-dice', '#ss-fold', '#ss-pv', '#ss-nx', '.sp-pr', '.sp-ck', '.sp-c', '.sp-s', '.sg-gf', '.sg-gc', '#sb-e button', '.sb-r'];
+  for (const sel of SEL) { window.dispatchEvent(new Event('blur')); mouseFocus('ch', CH); await sleep(80); const els = [...document.querySelectorAll(sel)], pick = els.length > 3 ? [els[0], els[els.length >> 1], els[els.length - 1]] : els.slice(0, 2);
     if (!els.length) rows.push({ r: 'ABSENT', hint: sel, key: '', said: '' });
-    for (const el of pick) { const l = STUDIO.lessonAt(el); if (!l || !l.out) { rows.push({ r: 'NO HINT', hint: sel, key: '', said: l ? l.text : '' }); continue; }
+    for (const e0 of pick) { const el = e0.isConnected ? e0 : document.getElementById(e0.id) || e0, l = STUDIO.lessonAt(el);   // an engine press redraws the list
+      if (!l || !l.out) { rows.push({ r: 'NO HINT', hint: sel, key: '', said: l ? l.text : '' }); continue; }
       const ks = Object.entries(l.out), before = ks.filter(x => x[1][2] === 'lay'), act = ks.filter(x => x[1][2] !== 'lay');
       for (const [c, w] of act) { window.dispatchEvent(new Event('blur')); PICK = null; CHSEL.clear(); HOLD.sc = false; Object.assign(CFG, JSON.parse(cfg0)); S.layer = 1; const pt = S.patterns[S.editPat]; if (T.playing) stop(); if (pt.state !== 'on') pt.state = 'on';
         const want = /^Digit/.test(c) && l.out[c][1] !== 'preset'; mouseFocus('ch', want && c === 'Digit' + CH ? (CH % 9) + 1 : CH); const o = {}; await sleep(15);

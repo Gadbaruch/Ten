@@ -20,7 +20,8 @@
                     stands ON the chain. The chain, the channel's name and the
                     keyboard sit in the same place in both. A drag on a tile
                     plays it without leaving the desk.
-     PRESETS        the strip's left end (filled by ui/panels.js): the strip is
+     SOUND          the strip's left end (filled by ui/panels.js): engine, kind and
+                    presets in one browser, above the channel's name. The strip is
                     what is INSIDE the preset, so picking one lives on it
      SOUND          PRST, the engine's first rack, is the chain's first tile
      LINKS          a lit mod marks the slots it moves; a dial that mods move
@@ -37,10 +38,10 @@ const ST = window.STUDIO, put = ST.put, HUE = ST.HUE;
 const word = ST.word;
 const host = document.getElementById('st-strip');
 host.className = ''; host.textContent = '';
-host.innerHTML = `<div class="ss-pre"><div class="st-slot" data-p="0"></div>
-  <div class="ss-id"><span class="ss-key" id="ss-key"></span><b id="ss-title"></b><span class="ss-sub" id="ss-sub"></span>
-    <button type="button" id="ss-rec" class="lz-rec"><b></b><span>Rec dial</span></button><div class="ss-go"><button type="button" id="ss-pv" title="previous preset" aria-label="Previous preset">‹</button><button type="button" id="ss-nx" title="next preset" aria-label="Next preset">›</button><button type="button" id="ss-fold"></button></div></div></div>
-  <div class="ss-main"><div id="ss-lens"></div><div class="ss-cells" id="ss-cells"></div></div>`;
+host.innerHTML = `<div class="ss-top"><div class="st-slot" data-p="0"></div><div id="ss-lens"></div></div>
+  <div class="ss-bot"><div class="ss-id"><span class="ss-key" id="ss-key"></span><b id="ss-title"></b><span class="ss-sub" id="ss-sub"></span>
+    <button type="button" id="ss-rec" class="lz-rec"><b></b><span>Rec dial</span></button><div class="ss-go"><button type="button" id="ss-pv" title="previous preset" aria-label="Previous preset">‹</button><button type="button" id="ss-nx" title="next preset" aria-label="Next preset">›</button><button type="button" id="ss-fold"></button></div></div>
+  <div class="ss-cells" id="ss-cells"></div></div>`;
 const bodyEl = document.getElementById('st-body');
 const lensEl = document.getElementById('ss-lens');
 const cellsEl = document.getElementById('ss-cells');
@@ -48,16 +49,21 @@ const $ = id => document.getElementById(id);
 
 /* ---- reading the engine ---- */
 const safe = (f, d) => { try { return f(); } catch (_) { return d; } };
-/* THE ORDER OF THE STRIP IS THE ORDER OF THE SOUND (2026-12-15): what makes it,
-   what filters it, what it runs through, and only then what moves it. The
-   effects used to come after the movement, which on a bass with seven of those
-   was off the edge of the strip. The engine's arrows ask for the same order. */
-ST.racks = () => { const a = MODULES.map((M, i) => i), at = id => a.findIndex(i => MODULES[i].id === id), fx = at('fx'), v = a.splice(fx, 1)[0]; a.splice(at('mod'), 0, v); return a; };
+/* THE ORDER OF THE STRIP: what makes the sound, what filters it, what moves it,
+   then what it runs through (Gad, 2026-12-15: "effects should be after
+   movements"). It is the engine's own order, and the engine's arrows ask here. */
+ST.racks = () => MODULES.map((M, i) => i);
 const RACKS = pi => ST.racks().map(mi => ({ M: MODULES[mi], mi })).filter(x => x.M.id && (x.M.id !== 'vox' || voxShown(pi)));   // no voices, no Voice tile
 const PRSI = () => MODULES.findIndex(M => M.prs);
 /* the cloud's defaults for a key a take was saved without — the old face's GDEF2 */
 const GDEF = { pos: 0, spray: 0.05, size: 0.12, dens: 20, semis: 0, jit: 0, shape: 0.5, rev: 0.1, width: 0.5, scan: 1, gain: 0.8, fade: 0.06, flow: 0.5, dif: 0, live: 0, frz: 0, fb: 0, pmode: 0 };
 const INFO = new Set(['ainfo', 'kinfo', 'ginfo']);
+/* THE SOUND IS A BROWSER ON THE LEFT (Gad, 2026-12-15: "put them together as the
+   main part on the left"): engine, kind and presets, drawn by ui/panels.js. What
+   a channel sets up besides those (a pad's level, what a take's keys do) keeps
+   the chain's first tile; a channel with nothing more has no such tile. */
+const SIDE = new Set(['engine', 'type', 'model', 'kit', 'pad', 'sample', 'preset', 'kinfo']);
+const inSide = (pre, lbl) => SIDE.has(lbl) || (lbl === 'prst' && pre.cat !== 'kit');
 
 function norm(spec, v) {
   if (!spec || typeof v !== 'number' || !isFinite(v)) return null;
@@ -162,6 +168,9 @@ function model() {
       const picks = picksOf(fd.k, pre);
       return { lbl: fd.k, txt, n: null, info: INFO.has(fd.k), picks, now: picks && pickNow(fd.k, pre, txt) };
     });
+    out.prst.dials.forEach(d => { d.side = inSide(pre, d.lbl); });
+    out.prst.bare = !out.prst.dials.some(d => !d.side);
+    out.prst.title = kit ? 'This pad' : pre.cat === 'audio' ? 'Loop and keys' : word.param((out.prst.dials.find(d => !d.side) || {}).lbl || '', 'prs').replace(/^./, x => x.toUpperCase()) || 'Setup';
   }
   for (const { M, mi } of RACKS(pi)) {
     if (M.prs) continue;
@@ -217,6 +226,7 @@ function model() {
   }
   return out;
 }
+const kitCat = t => CATS.includes(t) ? word.cat(t) : t;
 const allCards = v => (v.prst ? [v.prst] : []).concat(...v.groups.map(g => g.cards));
 
 /* ---- WHAT EACH PARAM GETS. A dial for an amount you sweep; two choices a
@@ -278,6 +288,8 @@ function goCard(c) {
   if (S.curMod !== c.mi) mouseFocus('mod', c.mi);
   if (c.si >= 0 && S.curSlot !== c.si) mouseFocus('sl', c.si);
 }
+/* the setup tile opens on its own first field, not on the engine in the browser */
+function toCard(c) { goCard(c); if (!c.prst || mine(c, held())) return; const i = fresh(c).dials.findIndex(d => !d.side); if (i >= 0) mouseFocus('cp', i); }
 /* WHILE A SCOPE IS HELD THE ARROWS ARE ITS OWN, and the mouse turns params
    through the arrows — so aim the scope at the param (its letters' own call)
    instead of moving a cursor it does not read. On any other slot the arrow
@@ -421,7 +433,7 @@ function tileHtml(c) {
 function lensHtml(c) {
   const body = c.pads ? `<div class="ss-pads">${c.pads.map(x => `<button type="button" data-pad="${x.i}"><b>${x.nn}</b>${x.name && x.name.toUpperCase() !== x.nn.toUpperCase() ? `<span>${esc(x.name)}</span>` : ''}</button>`).join('')}</div>`
     : c.closed ? '<div class="ss-none">↵ return opens it</div>'
-    : c.dials.length ? `<div class="lz-d${c.prst ? ' lz-c' : ''}${c.dials.filter(d => !isHead(d)).length > 10 && !c.prst ? ' two' : ''}">${c.dials.map((d, k) => isHead(d) ? '' : ctlHtml(c, d, k)).join('')}</div>` : '<div class="ss-none">nothing to set</div>';
+    : c.dials.length ? `<div class="lz-d${c.prst ? ' lz-c' : ''}${c.dials.filter(d => !isHead(d)).length > 10 && !c.prst ? ' two' : ''}">${c.dials.map((d, k) => isHead(d) || d.side ? '' : ctlHtml(c, d, k)).join('')}</div>` : '<div class="ss-none">nothing to set</div>';
   return `${c.ek ? `<i class="sc-pic${c.ek === 'aud' ? ' wave' : ''}" id="${ID(c, 'p')}"></i>` : ''}<div class="lz-r"><div class="lz-h${c.prst ? ' gone' : ''}"><b id="ss-lz-t"></b>`
     + c.dials.map((d, k) => isHead(d) ? ctlHtml(c, d, k) : '').join('') + (c.rid === 'mod' && c.si >= 0 ? '<button type="button" class="lz-aim">+ move another dial</button>' : '') + (c.rm ? '<button type="button" class="lz-x">remove</button>' : '') + `</div>${body}</div>`;
 }
@@ -460,7 +472,7 @@ function wireTile(c) {
   c.el = el;
   const x = el.querySelector('.sc-x');
   if (x) { x.addEventListener('pointerdown', e => e.stopPropagation()); x.addEventListener('click', e => { e.stopPropagation(); removeCard(c); }); }
-  el.addEventListener('click', () => { if (dragged) return; goCard(c); });
+  el.addEventListener('click', () => { if (dragged) return; toCard(c); });
   el.addEventListener('pointerenter', () => { hoverT = c.key; }); el.addEventListener('pointerleave', () => { if (hoverT === c.key) hoverT = ''; });
 }
 /* THE TILE AS A PAD. A press goes to the slot (a click, above); only a DRAG
@@ -516,7 +528,7 @@ function build(v) {
   const sl = cellsEl.scrollLeft;
   CARDS = allCards(v); CARDS.forEach(prep);
   const head = (j, name, add) => `<div class="ss-rk" data-j="${j}" id="ss-rk${j}">${esc(name)}${add ? `<button type="button" class="ss-rk-add" data-g="${j}" title="add a ${esc(name.toLowerCase())} slot" aria-label="add to ${esc(name.toLowerCase())}">+</button>` : ''}</div>`;
-  cellsEl.innerHTML = (v.prst ? `<div class="sg" id="ss-gp">${head('p', 'Sound', false)}<div class="sg-t">${tileHtml(v.prst)}</div></div>` : '')
+  cellsEl.innerHTML = (v.prst && !v.prst.bare ? `<div class="sg" id="ss-gp">${head('p', S.presets[v.pi].cat === 'kit' ? 'Pad' : 'Setup', false)}<div class="sg-t">${tileHtml(v.prst)}</div></div>` : '')
     + v.groups.map((g, gi) => `<div class="sg" id="ss-g${gi}">${head(gi, ST.word.rack(g.name), g.add)}<div class="sg-t">`
       + g.cards.map(c => tileHtml(c)).join('')
       + (!g.cards.length ? (g.add ? `<button type="button" class="tl sg-add" data-g="${gi}">+</button>` : `<div class="tl wait">${g.wait ? 'per pad' : '—'}</div>`) : '')
@@ -527,7 +539,7 @@ function build(v) {
   document.querySelectorAll('.ss-rk-add,.sg-add').forEach(b => b.addEventListener('click', e => { e.stopPropagation(); addTo(V.groups[+b.dataset.g]); }));
   cellsEl.querySelectorAll('.ss-rk[data-j]').forEach(r => r.addEventListener('click', () => {
     const j = r.dataset.j, g = j === 'p' ? null : V.groups[+j], c = j === 'p' ? V.prst : g && g.cards[0];
-    if (c && !c.pads) goCard(fresh(c)); else if (g && g.mi >= 0) { ST.enter(); mouseFocus('mod', g.mi); }
+    if (c && !c.pads) toCard(fresh(c)); else if (g && g.mi >= 0) { ST.enter(); mouseFocus('mod', g.mi); }
   }));
   cellsEl.scrollLeft = sl;
   lastOn = '';            // a rebuild may have moved the lit tile: bring it back into view
@@ -625,17 +637,17 @@ ST.texts.push(() => {
   const cs = allCards(v);
   cs.forEach(prep);
   const s = (v.master ? 'M' : v.pi + ':' + v.editing) + '|' + v.groups.map(g => g.key + (g.add ? '+' : '') + (g.wait ? 'w' : '') + ':' + g.cards.map(c => c.key + '/' + c.ek + '/' + (c.pads ? 'P' : '') + (c.closed ? 'C' : '') + (c.rm ? 'x' : '') + c.dials.map(d => d.lbl + d.kind).join(',')).join(';')).join('|')
-    + '|' + (v.prst ? v.prst.dials.map(d => d.lbl + d.kind).join(',') + v.editing : '');
+    + '|' + (v.prst ? v.prst.dials.map(d => d.lbl + d.kind).join(',') + v.editing + v.prst.bare : '');
   if (s !== sig) { sig = s; ST.forget('ss-'); build(v); }
   else {
     /* same shape: carry the fresh values into the wired cards */
-    CARDS.forEach((c, i) => { const n = cs[i]; if (!n) return; c.dials = n.dials; c.slot = n.slot; c.on = n.on; c.foc = n.foc; c.title = n.title; c.off = n.off; });
+    CARDS.forEach((c, i) => { const n = cs[i]; if (!n) return; c.dials = n.dials; c.slot = n.slot; c.on = n.on; c.foc = n.foc; c.bare = n.bare; c.title = n.title; c.off = n.off; });
   }
   /* what the lens holds: the lit slot; when nothing in the chain is lit, the
      slot it already held (so flicking through channels compares like with
      like), else the first one */
   const onC = CARDS.find(c => c.on);
-  const want = onC || CARDS.find(c => c.key === LENS) || CARDS.find(c => !c.prst) || null;
+  const want = (onC && !onC.bare ? onC : null) || CARDS.find(c => c.key === LENS) || CARDS.find(c => !c.prst) || null;
   if (want !== L) showLens(want);
   put($('ss-key'), v.master ? '0' : String(v.pi));
   host.style.setProperty('--hue', v.hue);
@@ -647,18 +659,19 @@ ST.texts.push(() => {
   put($('ss-fold'), v.held && shape ? 'Keep open' : shape ? 'Done esc' : 'Shape ↵');
   put($('ss-lz-t'), L ? (L.prst ? L.title : word.title(L.rid, L.title, true)) || '' : '');
   put(host, shape ? 'live' : '', 'class');
-  if (v.prst) put($('ss-rkp'), 'ss-rk' + (v.prst.on ? ' on' : ''), 'class');
+  if (v.prst && $('ss-rkp')) put($('ss-rkp'), 'ss-rk' + (v.prst.on ? ' on' : ''), 'class');
   v.groups.forEach((g, gi) => { /* past a slot's last param the arrows stop on the engine's '+' (↑ opens
        a new slot there): light the rack's own + so the cursor is never nowhere */
     const plus = g.add && g.cards.some(c => c.on && c.dials.length && c.foc >= c.dials.length);
     put($('ss-rk' + gi), 'ss-rk' + (g.on ? ' on' : '') + (plus ? ' plus' : ''), 'class'); });
   const tied = v.master || !shape ? new Set() : links(v);
   for (const c of CARDS) {
+    if (!c.el) continue;                  // the browser's own: no tile
     put($(ID(c, 'c')), 'tl' + (c.on ? ' on' : '') + (c.off ? ' off' : '') + (c === L && shape ? ' lens' : '') + (tied.has(c.key) ? ' tied' : '') + (XY === c.key ? ' pad' : ''), 'class');
     { /* at rest: its name and its one number. Under a drag: both params, by name */
       const q = xyOf(c), m = c.dials[mainOf(c)], dx = c.dials[q.x], dy = c.dials[q.y], pad = XY === c.key;
       const pn = d => word.param(d.lbl, c.rid);
-      put($(ID(c, 'mv')), pad ? (dy ? pn(dy) + ' ' + dy.txt : '') : c.prst ? v.sub.split(' · ')[1] || '' : m ? m.txt : '');
+      put($(ID(c, 'mv')), pad ? (dy ? pn(dy) + ' ' + dy.txt : '') : c.prst ? (t => kitCat(t))((c.dials.find(d => !d.side) || {}).txt || '') : m ? m.txt : '');
       const nm = c.prst ? c.title : word.title(c.rid, c.title);
       put($(ID(c, 't')), pad ? (dx ? pn(dx) + ' ' + dx.txt : nm) : nm || '');
       if (c.el.title !== (c.hint = c.prst || q.y < 0 ? '' : 'drag ↕ ' + pn(dy) + (dx ? ' · ↔ ' + pn(dx) : ''))) c.el.title = c.hint; }
@@ -684,6 +697,10 @@ ST.texts.push(() => {
 /* for tools/probe.js `strip`: what the strip believes, read the way it draws */
 ST.stripView = () => model();
 ST.stripCards = () => CARDS;
+/* for the browser (ui/panels.js): the sound's own fields, and a choice by name */
+ST.sound = { card: () => V && !V.master ? V.prst : null, pad: pickPad, open: () => { if (V && V.prst) goCard(V.prst); },
+  pick(lbl, v) { ST.enter(); const c = fresh(V.prst), i = c ? c.dials.findIndex(d => d.lbl === lbl) : -1; if (i < 0) return; focusP(c, i); if (aimed) pickField(lbl, v); },
+  picks: lbl => picksOf(lbl, S.presets[V.pi]) || [], now: lbl => { const p = S.presets[V.pi]; return pickNow(lbl, p, lbl === 'model' ? p.pmodel || PROCNAMES[0] : ''); } };
 
 /* ---- measure: arcs and pictures, and the box each is clipped to ---- */
 let CLIP = null, LCLIP = null, SC = null, pkHold = 0;

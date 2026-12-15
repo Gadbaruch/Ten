@@ -125,7 +125,7 @@ const SAID = [
   [/^⟳ auto-roll latched — ch (\d)/, m => nameCh(+m[1]) + ' rolls again every time round      ⌥ / stops it'],
   [/^latch — released (\d+)/, m => 'let go of ' + m[1]], [/^latch$/, () => 'nothing was latched      hold ⌥ and play, and the notes stay on']
 ];
-const RACK = { TAKE: 'Take', MODEL: 'Model', PADS: 'Pads', 'MASTER FX': 'Master effects', SOUND: 'Sound', OSC: 'Oscillators', FILT: 'Filters', MOD: 'Movement', FX: 'Effects', VOICE: 'Voice', PLAY: 'Play style', MASTER: 'Master' };
+const RACK = { TAKE: 'Take', MODEL: 'Model', PADS: 'Pads', 'MASTER FX': 'Master effects', SOUND: 'Sound', OSC: 'Oscillators', FILT: 'Filters', MOD: 'Modulators', FX: 'Effects', VOICE: 'Voice', PLAY: 'Play style', MASTER: 'Master' };
 const CATW = { kik: 'Kick', snr: 'Snare', hh: 'Hi-hat', cymb: 'Cymbal', perc: 'Perc', tom: 'Tom', wood: 'Wood', zap: 'Zap', bass: 'Bass', keys: 'Keys', chord: 'Chords', lead: 'Lead', pad: 'Pad', plk: 'Pluck', fx: 'Effect', misc: 'Other', all: 'All', kit: 'Kit', audio: 'Audio', proc: 'Procedural', 'e-piano': 'E-piano' };
 ST.word = {
   name: named, trick: s => TRICK[s] || s,

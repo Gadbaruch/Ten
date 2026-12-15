@@ -1,5 +1,50 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — 2026-12-14 (branch web-daw)
 
+## 2026-12-15, night 4 — effect dials turn live; the sound is a browser on the left
+
+Gad: "Yes, do it" (drive, reverb size and the like, turning smoothly), then "can
+improve the sound/presets and put them together as the main part on the left,
+then i think effects should be after movements and rename movements to
+modulators maybe".
+
+- **Effect dials no longer rebuild the channel** (`fxLiveMore`, index.html).
+  Curves (sat, crush, tape, quality) and reverb rooms are swapped under a
+  crossfade by `fxHost`/`fxSwap`; the rest write their node. A recorded drive
+  rebuilt 125 times a second at first, 8 since night 3, now 0; reverb size 0.
+- Same sound as a rebuild: 103 dials compared in six bands. 83 within 1.5 dB at
+  once; 14 of the other 20 re-measured, longer: at most 0.9 dB off, where two
+  rebuilds differ by up to 1.1. The other 6 sit on effects that drift by
+  themselves or on plain mix/rate dials, and were not re-measured.
+- Turning, energy above 9 kHz on a 110 Hz sine: drive 0.0015 (rebuilding 0.0065),
+  quality 0.0044 (0.0071), reverb size 0.0002 (0.0000). Worst frame in a reverb
+  size sweep 11 ms (27 rebuilding).
+- STILL REBUILD, once, because the wiring changes: reverb pre-delay leaving or
+  reaching off, swirl width at zero, roll's division, a send's bus. A pad's and
+  the master's effects rebuild as before.
+- SOUND CHANGES: dub and resonator feedback sound the same live as after a
+  reload (they did not); the buffer takes a new length at its next slice; dub
+  and wobble colour move all they move on a reload.
+- Modulators are offered the same dials as before (`FXMODOK` untouched).
+- **The sound browser** (`ui/panels.js`): engine on top, kind on the left (models
+  on a procedural channel, drums on a kit), presets beside it. Every pick is one
+  undo, also two quick ones. A ring shows which of the three the arrows are on.
+  The Sound tile left the chain. What else a channel sets up (a pad's level, what
+  a take's keys do, a model's glide) is a first tile, Pad or Setup.
+- Procedural channels list their model's presets; the list was empty there.
+- **Effects after Modulators**, drawn and walked. Movement is Modulators.
+- The strip in Shape is 27 px taller at 900 high; the channel grid gives it up.
+- COST: on a bass with five modulators, Voice and Play Style run off the right
+  edge at 1440. Save works on synth and kit only, as before.
+- Checks: ui ch5 69, 0 wrong (seven new: the browser); ui ch4 3 wrong, all asking
+  a take for oscillators; hints 49/49; walk 0 wrong 5, 4, 3; strip 0 wrong 5, 4,
+  2, master; moves 22/22; mods 46/46; teach 0 wrong; keys ch5 1 false of 923 (dial
+  at its stop); frames 8.3 ms median, 10.4 max. Not listened to.
+
+**QA, most likely wrong first:** play a chord, turn a drive, then a reverb's size:
+smooth, no gaps. Rec dial on the drive and let it loop. In Shape pick an engine, a
+kind, a preset, then undo three times. On a kit pick a drum on the left. Walk → from
+the modulators: effects come next.
+
 ## 2026-12-15, night 3 — recording a move, rebuilt; Record leaves the slots
 
 Gad: "the automations recording is glitchy and im not sure about putting the rec
@@ -26,8 +71,7 @@ button in the slots but nice idea maybe can improve it".
   red mark (click opens the dial), and the lane keeps its line.
 - No save-format change: same points, more of them (35 for that gesture, was 13).
   Moves recorded before this play as they were recorded.
-- STILL SO: effect dials that rebuild are stepped at 8 a second; reworking them to
-  turn live is one applier each in `fxLive`. Kit drums, a model's own dials and
+- STILL SO (the effect dials were done on night 4): kit drums, a model's own dials and
   the master cannot record.
 - Checks: moves 22/22 on 5, 8, 3 (four new: held still, plays what the hand did,
   nothing outside, point count); ui ch5 0 wrong at two sizes; walk 0 wrong 5, 4, 3;

@@ -58,7 +58,7 @@ body.studio #screen{display:none}
    pinned to the keyboard below it, so the chain is in the same place in both
    and only the mixer above gives up or takes back the room. It snaps: an eased
    height is a relayout every frame, on the one screen that must not drop any. */
-#st-body.shape{--strip:clamp(250px,29vh,330px)}
+#st-body.shape{--strip:clamp(262px,31.5vh,360px)}
 #st-tr{grid-area:tr}#st-mr{grid-area:mr}#st-br{grid-area:br}
 #st-grid{grid-area:grid}#st-kb,#st-keys{grid-area:kb}
 
@@ -376,26 +376,25 @@ body.studio #screen{display:none}
 .ss-pads button:hover{background:#1A1E27;color:var(--ink)}
 
 /* ---- the channel's sound (ui/strip.js): a CHAIN of quiet tiles, one LENS ---- */
-#st-strip{--hue:#8CF0D2;grid-area:strip;margin:0;display:flex;align-items:stretch;min-height:0;min-width:0;border-radius:16px;overflow:hidden;
+#st-strip{--hue:#8CF0D2;grid-area:strip;margin:0;display:flex;flex-direction:column;align-items:stretch;min-height:0;min-width:0;border-radius:16px;overflow:hidden;
   background:color-mix(in srgb,var(--hue) 4%,#0B0D11);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--hue) 34%,#151820)}
 #st-strip:not(.live){background:#0B0D11;box-shadow:inset 0 0 0 1px #171B23}
-.ss-main{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:flex-end}
+.ss-top{flex:1;min-height:0;display:flex}.ss-bot{flex:none;display:flex;min-width:0}
 /* a list that goes on fades out instead of cutting a name in half */
 #sp-pre-b{-webkit-mask-image:linear-gradient(#000 calc(100% - 22px),transparent);mask-image:linear-gradient(#000 calc(100% - 22px),transparent);padding-bottom:20px}
 /* the strip's left end: which channel, which preset */
-.ss-pre{flex:none;width:clamp(168px,13vw,220px);display:flex;flex-direction:column;min-height:0;border-right:1px solid color-mix(in srgb,var(--hue) 12%,#151820)}
-.ss-id{flex:none;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 8px;align-items:center;align-content:center;height:var(--chain);box-sizing:border-box;padding:0 14px}
+.ss-id{flex:none;width:clamp(168px,13vw,220px);border-right:1px solid color-mix(in srgb,var(--hue) 12%,#151820);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:3px 8px;align-items:center;align-content:center;height:var(--chain);box-sizing:border-box;padding:0 14px}
 .ss-go{grid-column:1/-1;display:flex;gap:4px;margin-top:5px}
 .ss-go button{height:24px;min-width:26px;padding:0 8px;border:0;border-radius:7px;background:#161A20;color:var(--ink2);font:500 12px var(--sans);cursor:pointer;white-space:nowrap}
 .ss-go button:hover{background:#1F252E;color:var(--ink)}
 #ss-fold{margin-left:auto}.ss-go .gone{display:none}
 .shape #ss-fold{background:var(--hue);color:#07080B}
-.play #sp-pre,.play #ss-lens{display:none}
+.play .ss-top{display:none}
 .ss-key{width:20px;height:20px;border-radius:5px;display:flex;align-items:center;justify-content:center;background:var(--hue);color:#07080B;font:700 11px var(--mono)}
 .ss-id>b{grid-column:2/-1;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ss-sub{grid-column:1/span 2;font-size:11px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-.ss-cells{position:relative;flex:none;display:flex;gap:18px;min-width:0;overflow-x:auto;overflow-y:hidden;height:var(--chain);box-sizing:border-box;padding:10px 16px 6px}
+.ss-cells{position:relative;flex:1;display:flex;gap:18px;min-width:0;overflow-x:auto;overflow-y:hidden;height:var(--chain);box-sizing:border-box;padding:10px 16px 6px}
 /* the bar is always drawn, so a chain that runs off the edge says so */
 .ss-cells::-webkit-scrollbar{height:4px}.ss-cells::-webkit-scrollbar-thumb{border-radius:2px;background:#2E3542}
 .ss-cells.tight{gap:12px}.tight .tl{width:92px;padding:5px 6px 4px}.tight .sg-t{gap:4px}.tight .tl.sg-add{width:40px}
@@ -483,10 +482,27 @@ body.studio #screen{display:none}
 .ss-by button:hover{background:var(--hue);color:#07080B}
 .ss-by i{font:500 10px var(--mono);color:var(--mute)}
 /* presets, inside the strip */
-#sp-pre{flex:1;min-height:0;padding-top:8px;background:none;box-shadow:none;border-radius:0}
-#sp-pre .sp-h{padding:4px 14px 2px;gap:6px}
-#sp-pre .sp-h b{display:none}
-#sp-pre .sp-row{height:26px;font-size:12px}
+/* the sound: engine on top, kind on the left, presets beside it. The left column
+   is as wide as the channel's name under it */
+#sp-pre{flex:none;width:clamp(300px,25vw,430px);min-height:0;background:color-mix(in srgb,var(--hue) 5%,#090B0F);box-shadow:none;border-radius:0;border-right:1px solid color-mix(in srgb,var(--hue) 12%,#151820)}
+#sp-pre .sp-h{padding:8px 10px 6px;gap:8px;text-transform:none;letter-spacing:0}
+#sp-pre .sp-h>b,#sp-pre .sp-sub{display:none}
+.sb-e{flex:1;display:flex;gap:2px;padding:2px;border-radius:9px;background:#12151B}
+.sb-e button{flex:1;height:24px;padding:0 4px;border:0;border-radius:7px;background:none;color:#B9BFCC;font:500 12px var(--sans);cursor:pointer}
+.sb-e button:hover{color:#fff;background:#1E2430}
+.sb-e button.on{background:var(--hue);color:#07080B;font-weight:600}
+.sb-two{flex:1;min-height:0;display:flex}
+#sp-pre .sp-b{padding:0 6px 16px;scroll-padding-bottom:18px}
+#sb-k{flex:none;width:clamp(92px,7.4vw,124px);-webkit-mask-image:linear-gradient(#000 calc(100% - 18px),transparent);mask-image:linear-gradient(#000 calc(100% - 18px),transparent)}
+#sp-pre-b{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));align-content:start;gap:0 4px}
+#sp-pre-b .sp-none{grid-column:1/-1}
+#sp-pre .sp-row{height:23px;font-size:12.5px;gap:7px;border-radius:6px;scroll-margin-bottom:18px}
+#sp-pre .sp-n{width:16px}
+.sb-r{text-transform:capitalize;color:#8A90A0;white-space:nowrap;overflow:hidden}
+.sb-r.on{background:#1E2430;color:var(--ink);font-weight:600}
+/* where the arrows are, in the sound */
+#sb-e.foc{box-shadow:0 0 0 1.5px var(--hue)}
+#sp-pre .foc .on{box-shadow:inset 0 0 0 1.5px var(--hue)}
 #sp-chs{flex:1 1 0;min-height:0}
 #sp-chs-b{flex:1;min-height:0}
 

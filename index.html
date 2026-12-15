@@ -1524,7 +1524,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-15.1450';
+const BUILD='2026-12-15.1525';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -5437,6 +5437,7 @@ let fxwReady=false;
       this.n=Math.round(sampleRate*4);
       this.buf=[new Float32Array(this.n),new Float32Array(this.n)];
       this.w=0; this.shufSrc=1; this.acc=0;
+      this.st=0; this.ix=0; this.sl=0;       // the slice being played: where it began, which one, how long
       this.port.onmessage=e=>{const m=e.data||{};
         if(m.mode!=null)this.mode=m.mode|0;
         if(m.slice!=null)this.slice=Math.max(0.03,m.slice);};
@@ -5444,17 +5445,20 @@ let fxwReady=false;
     process(I,O){
       const inp=I[0], out=O[0]; if(!out||!out[0])return true;
       const L=inp&&inp[0], R=inp&&(inp[1]||inp[0]);
-      const N=out[0].length, sl=Math.max(64,Math.round(this.slice*sampleRate));
+      const N=out[0].length, want=Math.max(64,Math.round(this.slice*sampleRate));
+      if(!this.sl)this.sl=want;
       for(let k=0;k<N;k++){
         this.buf[0][this.w%this.n]=L?L[k]:0;
         this.buf[1][this.w%this.n]=R?R[k]:0;
-        const pos=this.w%sl, start=this.w-pos;
+        /* a new length waits for the next slice, so turning it never cuts one */
+        if(this.w-this.st>=this.sl){this.st=this.w; this.ix++; this.sl=want;}
+        const sl=this.sl, pos=this.w-this.st, start=this.st;
         let rp;
         if(this.mode===0)rp=start-sl+pos;                    // repeat the previous slice
         else if(this.mode===1)rp=start-1-pos;                // the previous slice, backwards
         else if(this.mode===2)rp=pos<sl*0.5?this.w:-1;       // chop: the back half is silence
         else if(this.mode===3){                              // shuffle: deal an old slice
-          if(pos===0)this.shufSrc=1+((this.w/sl)*2654435761%7|0);
+          if(pos===0)this.shufSrc=1+(this.ix*2654435761%7|0);
           rp=this.w-this.shufSrc*sl;
         }else{                                               // stop: the tape winds down
           if(pos===0)this.acc=0;
@@ -7341,6 +7345,21 @@ setInterval(()=>{
 },25);
 
 /* ---------------- engine --------------------------------------------- */
+/* `qual`'s waveform half: drive and bits, by kind */
+function qualCurve(kind,amt){
+  const c2=new Float32Array(1025);
+  const bits=kind===1?2+Math.round((1-amt)*6):kind===3?4+Math.round((1-amt)*5):0;
+  const drv=kind===0?1+amt*6:kind===2?1+amt*10:1+amt*2;
+  const lv=bits?Math.pow(2,bits):0;
+  for(let i2=0;i2<1025;i2++){let x=i2/512-1;
+    x=Math.tanh(x*drv)/Math.tanh(drv);
+    if(lv)x=Math.round(x*lv)/lv;
+    c2[i2]=x;}
+  return c2;
+}
+/* the delay family's regeneration, one rule for the builder and the live dial:
+   turning it used to land somewhere else than reopening the set did */
+const fxFb=(t,v)=>t==='res'?clamp(v*1.06,0,0.97):t==='dub'?clamp(v*1.05,0,0.92):v;
 function distCurve(typ,drv){
   const n=1024, c=new Float32Array(n), k=1+drv*25;
   for(let i=0;i<n;i++){
@@ -9560,14 +9579,51 @@ class Engine{
   getIR(sec){
     const key=Math.round(sec*50);            // 20ms buckets — short rooms need the resolution
     let ir=this.irCache.get(key);
+    if(ir){this.irCache.delete(key); this.irCache.set(key,ir);}   // used last, dropped last
     if(!ir){
       const ac=AC, l2=Math.floor(Math.max(0.03,sec)*ac.sampleRate);
       ir=ac.createBuffer(2,l2,ac.sampleRate);
       for(let c=0;c<2;c++){const d=ir.getChannelData(c);
-        for(let i=0;i<l2;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/l2,2.5);}
+        for(let i=0;i<l2;i++){const q=1-i/l2; d[i]=(Math.random()*2-1)*q*q*Math.sqrt(q);}}   // q^2.5
       this.irCache.set(key,ir);
+      /* a size that moves asks for many rooms: keep 48MB of them, no more */
+      let by=0; for(const x of this.irCache.values())by+=x.length*8;
+      for(const [k9,x] of this.irCache){if(by<=48e6||k9===key)break; by-=x.length*8; this.irCache.delete(k9);}
     }
     return ir;
+  }
+  /* A PART OF AN EFFECT THAT CANNOT BE TURNED, ONLY REPLACED: a shaper's curve,
+     a reverb's room (Gad, 2026-12-15, on the dials that rebuilt the channel:
+     "yes, do it"). The part sits between two plain gains and is swapped for a
+     new one under a crossfade, so the rest of the chain — the delay's repeats,
+     the filter, every other effect — never hears about it. Two shapers fading
+     into each other ARE the curves in between, so a drive turns smoothly.
+     `ring`: the fade is at the INPUT and the old room goes on ringing out. */
+  fxHost(keep,src,dst,nd,ring){
+    const ac=AC, a=keep(ac.createGain()), z=keep(ac.createGain()), g=ac.createGain();
+    src.connect(a); z.connect(dst);
+    const H={a,z,ring:!!ring,nd,g,old:[],at:0,tm:0,mk:null,gone:false};
+    if(ring){a.connect(g); g.connect(nd); nd.connect(z);} else {a.connect(nd); nd.connect(g); g.connect(z);}
+    keep({disconnect(){H.gone=true; clearTimeout(H.tm); clearTimeout(H.fin);
+      for(const x of [H,...H.old]){try{x.nd.disconnect();}catch(_){} try{x.g.disconnect();}catch(_){}}}});
+    return H;
+  }
+  fxSwap(H,mk,gap){
+    H.mk=mk; if(H.tm)return;
+    const go=()=>{H.tm=0; const m=H.mk; H.mk=null; if(H.gone||!m)return;
+      const ac=AC, nd=m(); if(!nd)return;                        // nothing would change
+      const n=ac.currentTime+0.003, F=H.ring?0.05:0.022, g=ac.createGain(), was={nd:H.nd,g:H.g};
+      g.gain.setValueAtTime(0,ac.currentTime); g.gain.setValueAtTime(0,n); g.gain.linearRampToValueAtTime(1,n+F);
+      was.g.gain.cancelScheduledValues(n); was.g.gain.setValueAtTime(1,n); was.g.gain.linearRampToValueAtTime(0,n+F);
+      if(H.ring){H.a.connect(g); g.connect(nd); nd.connect(H.z);} else {H.a.connect(nd); nd.connect(g); g.connect(H.z);}
+      H.nd=nd; H.g=g; H.at=ac.currentTime; H.old.push(was);
+      const drop=x=>{const i=H.old.indexOf(x); if(i<0)return; H.old.splice(i,1);
+        try{H.a.disconnect(H.ring?x.g:x.nd);}catch(_){} try{x.nd.disconnect();}catch(_){} try{x.g.disconnect();}catch(_){}};
+      setTimeout(()=>drop(was),H.ring&&was.nd.buffer?was.nd.buffer.duration*1000+150:120);
+      if(H.ring&&H.old.length>3)drop(H.old[0]);                  // three rooms ringing at once is plenty
+    };
+    const w=(H.at+gap-AC.currentTime)*1000;
+    if(w<=0)go(); else H.tm=setTimeout(go,w);
   }
   /* one FX unit; shared by channel racks, send slots and master inserts */
   fxUnit(fx,cur,keep,owner,sendMode,liveMap,slotI){
@@ -9599,7 +9655,7 @@ class Engine{
                repeats; tec — tape: saturation, band-limiting and a slow wobble
                on the time; res — very short and very hot, a tuned comb;
          wob — the plain delay with its time visibly seasick. */
-      const fbAmt=t==='res'?clamp(fx.p2*1.06,0,0.97):t==='dub'?clamp(fx.p2*1.05,0,0.92):fx.p2;
+      const fbAmt=fxFb(t,fx.p2);
       const fb=keep(ac.createGain()); fb.gain.value=fbAmt;
       let loopIn=fb;
       if(t==='dub'||t==='tec'){
@@ -9610,7 +9666,7 @@ class Engine{
          for(let i2=0;i2<257;i2++){const x=i2/128-1;c2[i2]=Math.tanh(x*1.6)/Math.tanh(1.6);}
          shp.curve=c2;}
         fb.connect(shp); shp.connect(lp); loopIn=fb; // signal: fb→shp→lp→delay
-        fb._loopTail=lp;
+        fb._loopTail=lp; if(LIVE&&t==='dub')LIVE.dlp=lp;
       }
       /* one tone node per tap, sitting between the delay and everything it
          feeds — so the first repeat is already coloured and each one after it
@@ -9641,6 +9697,7 @@ class Engine{
           lo.frequency.value=t==='tec'?0.4:0.25+(fx.p5??0.5)*6;
           lg.gain.value=t==='tec'?0.0035:0.002+(fx.p5??0.5)*0.01;
           lo.connect(lg); lg.connect(dl.delayTime); lo.start();
+          if(LIVE&&t==='wob')Object.assign(LIVE,{wbo:lo,wbg:lg});
         }
         if(LIVE)Object.assign(LIVE,{dls:[dl],fb,cols:[cf],mode});
       }
@@ -9664,7 +9721,7 @@ class Engine{
       if(width>0.02){build(0,0); build(0.5,1);}       // L / R, half-cycle apart
       else{build(0,0); build(0,1);}
       mrg.connect(wet);
-      if(LIVE)Object.assign(LIVE,{los,lgs,fbs});
+      if(LIVE)Object.assign(LIVE,{los,lgs,fbs,wide:width>0.02});
     }else if(t==='pha'){
       const width=clamp(fx.p3??0,0,1);
       const mrg=keep(ac.createChannelMerger(2));
@@ -9684,7 +9741,7 @@ class Engine{
       if(width>0.02){branch(0,0); branch(0.5,1);}     // stereo: LFOs half-cycle apart
       else{branch(0,0); branch(0,1);}
       mrg.connect(wet);
-      if(LIVE)Object.assign(LIVE,{los,lgs});
+      if(LIVE)Object.assign(LIVE,{los,lgs,wide:width>0.02});
     }else if(t==='trm'){
       const g=keep(ac.createGain()); g.gain.value=1-fx.p2*0.9;
       const lo=keep(ac.createOscillator()), lg=keep(ac.createGain());
@@ -9693,9 +9750,9 @@ class Engine{
       cur.connect(g); g.connect(wet);
       if(LIVE)Object.assign(LIVE,{tg:g,tlo:lo,tlg:lg});
     }else if(t==='drv'||t==='crush'){
-      const sh=keep(ac.createWaveShaper());
-      sh.curve=distCurve(t==='drv'?1:6,fx.p1); sh.oversample='4x';
-      cur.connect(sh);
+      const shN=ac.createWaveShaper(), sh=keep(ac.createGain());
+      shN.curve=distCurve(t==='drv'?1:6,fx.p1); shN.oversample='4x';
+      const hs=this.fxHost(keep,cur,sh,shN); if(LIVE)Object.assign(LIVE,{hs,hd:t==='drv'?1:6,hv:fx.p1});
       if(t==='drv'){const tone=keep(ac.createBiquadFilter());tone.type='lowpass';
         tone.frequency.value=800+fx.p2*10000; sh.connect(tone); tone.connect(wet);
         if(LIVE)Object.assign(LIVE,{dtone:tone});}
@@ -9708,15 +9765,15 @@ class Engine{
          the fader. p5 in, p7 out, both centred on unity. */
       const inG=keep(ac.createGain());
       inG.gain.value=Math.pow(4,((fx.p5??0.5)-0.5)*2);           // ±12dB
-      const sh=keep(ac.createWaveShaper());
-      sh.curve=distCurve(di,fx.p1); sh.oversample='4x';           // p3 0..8 → DTYPES 1..9
-      cur.connect(inG); inG.connect(sh);
+      const shN=ac.createWaveShaper(), sh=keep(ac.createGain());
+      shN.curve=distCurve(di,fx.p1); shN.oversample='4x';         // p3 0..8 → DTYPES 1..9
+      cur.connect(inG); const hs=this.fxHost(keep,inG,sh,shN);
       const outG=keep(ac.createGain());
       outG.gain.value=Math.pow(4,((fx.p7??0.5)-0.5)*2);
       /* in/out are plain gains and the tone is a filter — all three answer a
          modulator; only the CURVE (p1/p3) is baked. Modulating `in` is drive
          into a fixed nonlinearity, which is what an analog drive knob does. */
-      if(LIVE)Object.assign(LIVE,{satIn:inG,satOut:outG});
+      if(LIVE)Object.assign(LIVE,{satIn:inG,satOut:outG,hs,hd:di,hv:fx.p1});
       /* A WAVESHAPER WHOSE CURVE IS NOT ZERO AT ZERO PUTS OUT A CONSTANT WHEN
          NOTHING IS GOING IN. Several of these curves are asymmetric — fold,
          rectify, the tube ones — so silence at the input became a steady DC
@@ -9835,6 +9892,7 @@ class Engine{
         P('wide').value=clamp(fx.p7??0.7,0,1);
         P('fbt').value=xFbT(fx.p8??0.45);
         cur.connect(gn); gn.connect(wet);
+        if(LIVE)LIVE.gn=gn;
       }
     }else if(t==='verb'&&Math.round(fx.rv||0)>0){
       /* the algorithmic three — one worklet, mode picks which */
@@ -9849,18 +9907,19 @@ class Engine{
         P('pre').value=clamp(fx.p5??0,0,1);
         P('mode').value=clamp(Math.round(fx.rv||0),1,3);
         cur.connect(pl); pl.connect(wet);
+        if(LIVE)LIVE.pl=pl;
       }
     }else if(t==='verb'){
-      const cv=keep(ac.createConvolver()); cv.buffer=this.getIR(vrbSec(fx.p1));
+      const cv=ac.createConvolver(); cv.buffer=this.getIR(vrbSec(fx.p1));
       const tone=keep(ac.createBiquadFilter()); tone.type='lowpass';
       tone.frequency.value=800*Math.pow(20,fx.p2??0.5);          // color: dark..bright
       /* built only when asked for, so a preset saved before this existed goes
          through the identical graph it always did */
       const pre=fx.p5??0;
-      let vIn=cur;
-      if(pre>0.005){const pd=keep(ac.createDelay(0.5));
+      let vIn=cur, vpd=null;
+      if(pre>0.005){const pd=vpd=keep(ac.createDelay(0.5));
         pd.delayTime.value=pre*0.2; cur.connect(pd); vIn=pd;}
-      vIn.connect(cv); cv.connect(tone);
+      const hr=this.fxHost(keep,vIn,tone,cv,true);
       const w=fx.p3??0.5, a2=w+(1-w)/2, b2=(1-w)/2;              // width: mono..full stereo
       const sp2=keep(ac.createChannelSplitter(2)), mg=keep(ac.createChannelMerger(2));
       const ll=keep(ac.createGain()), lr=keep(ac.createGain()), rl=keep(ac.createGain()), rr=keep(ac.createGain());
@@ -9869,7 +9928,7 @@ class Engine{
       sp2.connect(ll,0); sp2.connect(lr,1); ll.connect(mg,0,0); lr.connect(mg,0,0);
       sp2.connect(rl,0); sp2.connect(rr,1); rl.connect(mg,0,1); rr.connect(mg,0,1);
       mg.connect(wet);
-      if(LIVE)Object.assign(LIVE,{vtone:tone});
+      if(LIVE)Object.assign(LIVE,{vtone:tone,hr,vpd,vw:[ll,lr,rl,rr]});
     }else if(t==='limit'){
       const cp=keep(ac.createDynamicsCompressor());
       cp.threshold.value=-30+(fx.p1??0.75)*30; cp.ratio.value=20; cp.knee.value=2;
@@ -9904,33 +9963,37 @@ class Engine{
       dl.delayTime.value=[1,0.5,0.25,0.125][clamp(Math.round(fx.p1),0,3)]*spb();
       const fb=keep(ac.createGain()); fb.gain.value=Math.min(0.97,fx.p2*1.05);
       cur.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wet);
+      if(LIVE)Object.assign(LIVE,{rfb:fb,rdv:clamp(Math.round(fx.p1),0,3)});
     }else if(t==='tape'){
       const dl=keep(ac.createDelay(0.08)); dl.delayTime.value=0.02;
       const lo=keep(ac.createOscillator()), lg=keep(ac.createGain());
       lo.frequency.value=0.9+fx.p1*5; lg.gain.value=0.0008+fx.p1*0.004;
       lo.connect(lg); lg.connect(dl.delayTime); lo.start();
-      const sh=keep(ac.createWaveShaper()); sh.curve=distCurve(7,0.2+fx.p2*0.5); sh.oversample='4x';
+      const sh=ac.createWaveShaper(); sh.curve=distCurve(7,0.2+fx.p2*0.5); sh.oversample='4x';
       const lp=keep(ac.createBiquadFilter()); lp.type='lowpass'; lp.frequency.value=12000-fx.p2*6000;
-      cur.connect(dl); dl.connect(sh); sh.connect(lp); lp.connect(wet);
-      /* wow is an lfo and the darkening is a filter — both live; only p2's
-         curve half stays at the dialled drive */
-      if(LIVE)Object.assign(LIVE,{wlo:lo,wlg:lg,wlp:lp});
+      cur.connect(dl); const hs=this.fxHost(keep,dl,lp,sh); lp.connect(wet);
+      /* wow is an lfo and the darkening is a filter — both live. A modulator
+         moves only those; your own hand swaps p2's curve as well */
+      if(LIVE)Object.assign(LIVE,{wlo:lo,wlg:lg,wlp:lp,hs,hd:7,hv:0.2+fx.p2*0.5});
     }else if(t==='grs8'){
       const g=keep(ac.createGain());
       cur.connect(g); g.connect(wet);
-      this.grossList.push({g,pat:clamp(Math.round(fx.p1),0,GPATS.length-1),depth:fx.p2,owner});
+      const gs={g,pat:clamp(Math.round(fx.p1),0,GPATS.length-1),depth:fx.p2,owner}; this.grossList.push(gs);
+      if(LIVE)LIVE.gs=gs;
     }else if(t==='duck'){                    // sidechain: follow another channel's envelope
       const g=keep(ac.createGain());
       dry.gain.value=0; wet.gain.value=1;
       cur.connect(g); g.connect(wet);
-      this.duckList.push({g,src:clamp(Math.round(fx.p1)||1,1,9),amt:clamp(fx.p2??0.7,0,1),
-        rel:0.06+(fx.p3??0.3)*0.6,env:0,owner});
+      const dk={g,src:clamp(Math.round(fx.p1)||1,1,9),amt:clamp(fx.p2??0.7,0,1),
+        rel:0.06+(fx.p3??0.3)*0.6,env:0,owner}; this.duckList.push(dk);
+      if(LIVE)LIVE.dk=dk;
     }else if(t==='hp'||t==='lp'){            // plain filters (dj sweeps, tone shaping)
       const f2=keep(ac.createBiquadFilter());
       f2.type=t==='hp'?'highpass':'lowpass';
       f2.frequency.value=xFreq(fx.p1??0.5);
       f2.Q.value=0.5+(fx.p2||0)*8;
       cur.connect(f2); f2.connect(wet);
+      if(LIVE)LIVE.pf=f2;
     }else if(t==='bld'){                     // buildup macro: hipass -> synced delay + verb wash
       const f2=keep(ac.createBiquadFilter()); f2.type='highpass'; f2.Q.value=1;
       f2.frequency.value=xFreq(fx.p1??0.65);
@@ -9944,6 +10007,7 @@ class Engine{
       f2.connect(dl); dl.connect(fb); fb.connect(dl); dl.connect(wg);
       f2.connect(cv); cv.connect(wg);
       wg.connect(wet);
+      if(LIVE)Object.assign(LIVE,{bf:f2,bw:wg});
     }else if(t==='qual'){
       /* QUALITY: what the signal loses. phone is a narrow band and a hot
          mouthpiece; lowbit quantizes the waveform itself; amp is a driven
@@ -9951,22 +10015,15 @@ class Engine{
          down. All waveshaper + biquads — nothing here needs a worklet. */
       const kind=clamp(Math.round(fx.p3??0),0,3);
       const amt=clamp(fx.p1??0.5,0,1), tone=clamp(fx.p2??0.5,0,1);
-      const shp=keep(ac.createWaveShaper());
-      {const c2=new Float32Array(1025);
-       const bits=kind===1?2+Math.round((1-amt)*6):kind===3?4+Math.round((1-amt)*5):0;
-       const drv=kind===0?1+amt*6:kind===2?1+amt*10:1+amt*2;
-       const lv=bits?Math.pow(2,bits):0;
-       for(let i2=0;i2<1025;i2++){let x=i2/512-1;
-         x=Math.tanh(x*drv)/Math.tanh(drv);
-         if(lv)x=Math.round(x*lv)/lv;
-         c2[i2]=x;}
-       shp.curve=c2; shp.oversample='2x';}
-      let nde=shp; cur.connect(shp);
+      const shN=ac.createWaveShaper(); shN.curve=qualCurve(kind,amt); shN.oversample='2x';
+      const shp=keep(ac.createGain()), hs=this.fxHost(keep,cur,shp,shN);
+      let nde=shp;
       const f1=keep(ac.createBiquadFilter());
       if(kind===0){f1.type='bandpass'; f1.frequency.value=700+tone*900; f1.Q.value=1.6;}
       else if(kind===2){f1.type='lowpass'; f1.frequency.value=2200+tone*3800; f1.Q.value=0.8;}
       else{f1.type='lowpass'; f1.frequency.value=2500+tone*5500; f1.Q.value=0.6;}
       nde.connect(f1); nde=f1;
+      if(LIVE)Object.assign(LIVE,{hs,qk:kind,qf:f1,hv:amt});
       if(kind===0||kind===2){const hp2=keep(ac.createBiquadFilter());
         hp2.type='highpass'; hp2.frequency.value=kind===0?280:90;
         nde.connect(hp2); nde=hp2;}
@@ -10896,6 +10953,7 @@ class Engine{
       if(XTYPES[fx.typ]==='send'){
         const sg=keep(ac.createGain()); sg.gain.value=fx.p2;
         cur.connect(sg); sg.connect(this.sendIns[clamp(Math.round(fx.p1),1,10)-1]);
+        b.fxLive[fi]={t:'send',sg,bus:clamp(Math.round(fx.p1),1,10)};
         continue;
       }
       cur=this.fxUnit(fx,cur,keep,pi,false,b.fxLive,fi);
@@ -10961,8 +11019,12 @@ class Engine{
        by the picker and dropped here. Each builder now registers its
        ramp-safe nodes on LIVE and the coverage lives in FXMODOK, which the
        picker consults, so what is offered is exactly what answers. */
+    if(L.t==='send'){
+      if(key==='p2')L.sg.gain.setTargetAtTime(fx.p2,n,0.02);
+      return key!=='p1'||clamp(Math.round(fx.p1),1,10)===L.bus;      // another bus is another wire
+    }
     if(key==='mix'){
-      if(L.full){                                  // comp/limit: mix is makeup gain
+      if(L.full||L.t==='limit'){                                  // comp/limit: mix is makeup gain
         if(!L.mk||L.t==='clip')return false;       // clip's builder never reads mix
         L.mk.gain.setTargetAtTime(L.t==='limit'?1+(fx.mix??0)*1.5:1+fx.mix*2,n,0.02);
         return true;
@@ -10971,6 +11033,7 @@ class Engine{
       L.wet.gain.setTargetAtTime(fx.mix,n,0.02);
       return true;
     }
+    {const did=this.fxLiveMore(L,fx,key,n,val!==undefined); if(did!==null)return did;}
     if(L.los){                                     // phase · fla · pha: lfo rate / depth / feedback
       if(key==='p1'){
         const r9=L.t==='phase'?0.1+fx.p1*4:L.t==='fla'?0.05+fx.p1*2:0.05+fx.p1*3;
@@ -11098,7 +11161,7 @@ class Engine{
         for(const d of L.dls)d.delayTime.setTargetAtTime(sec,n,0.06);
         return true;
       }
-      if(key==='p2'){L.fb.gain.setTargetAtTime(clamp(fx.p2,0,0.95),n,0.02); return true;}
+      if(key==='p2'){L.fb.gain.setTargetAtTime(clamp(fxFb(L.t,fx.p2),0,0.97),n,0.02); return true;}
       if(key==='p5'){
         const c=clamp(fx.p5??0,-1,1);
         const ty=c<-0.02?'lowpass':c>0.02?'highpass':'lowpass';
@@ -11110,11 +11173,68 @@ class Engine{
           if(f.type!==ty){f.type=ty; f.frequency.value=f2;}
           else f.frequency.setTargetAtTime(f2,n,0.04);
         }
+        if(L.dlp)L.dlp.frequency.setTargetAtTime(900+fx.p5*1500,n,0.04);
+        if(L.wbo){L.wbo.frequency.setTargetAtTime(0.25+(fx.p5??0.5)*6,n,0.04); L.wbg.gain.setTargetAtTime(0.002+(fx.p5??0.5)*0.01,n,0.04);}
         return true;
       }
       return false;                                          // p3 = mode: topology
     }
     return false;
+  }
+  /* THE REST OF THE DIALS (2026-12-15). Each of these built the whole channel
+     again for one number: 125 times a second under a recorded move, and once a
+     step under your hand, with every delay tail on the channel starting over.
+     true/false as fxLive; null = not one of mine. A dial that only means
+     something at a whole number (a bus, a division) says true until it does. */
+  fxLiveMore(L,fx,key,n,modded){
+    const to=(p9,v,tc)=>{p9.setTargetAtTime(v,n,tc||0.03); return true;};
+    const curve=(v,mk)=>{const q=Math.round(v*400)/400; if(q!==L.hv){L.hv=q;
+      this.fxSwap(L.hs,()=>{const x=AC.createWaveShaper(); x.curve=mk(v); x.oversample=L.t==='qual'?'2x':'4x'; return x;},0.03);} return true;};
+    if(L.los&&key==='p3')return (clamp(fx.p3??0,0,1)>0.02)===L.wide;
+    if(key==='p1'&&L.hs&&(L.t==='sat'||L.t==='drv'||L.t==='crush'))return curve(clamp(fx.p1??0,0,1),v=>distCurve(L.hd,v));
+    if(L.t==='crush'&&key==='p2')return true;                        // it has none
+    if(L.t==='tape'&&key==='p2'&&!modded){curve(0.2+clamp(fx.p2??0,0,1)*0.5,v=>distCurve(7,v)); return null;}
+    if(L.t==='qual'){
+      if(key==='p1')return curve(clamp(fx.p1??0.5,0,1),v=>qualCurve(L.qk,v));
+      if(key==='p2'){const t9=clamp(fx.p2??0.5,0,1);
+        return to(L.qf.frequency,L.qk===0?700+t9*900:L.qk===2?2200+t9*3800:2500+t9*5500);}
+      return false;
+    }
+    if(L.pl){const P=k=>L.pl.parameters.get(k), k={p1:'size',p2:'damp',p3:'width',p5:'pre'}[key];
+      return k?to(P(k),clamp(fx[key]??0,0,1),0.05):false;}
+    if(L.hr){
+      if(key==='p3'){const w=clamp(fx.p3??0.5,0,1), a=w+(1-w)/2, b=(1-w)/2; [a,b,b,a].forEach((v,i)=>to(L.vw[i].gain,v)); return true;}
+      if(key==='p5'){const pre=clamp(fx.p5??0,0,1); if(!L.vpd)return pre<=0.005; return to(L.vpd.delayTime,pre*0.2,0.06);}
+      if(key==='p1'){
+        /* on the move the room goes in steps of 6%, which keeps the number of
+           different rooms small; where it stops it is exact */
+        const H=L.hr, sec=vrbSec(fx.p1), put=s9=>this.fxSwap(H,()=>{const ir=this.getIR(s9); if(H.nd.buffer===ir)return null;
+          const c=AC.createConvolver(); c.buffer=ir; return c;},0.11);
+        put(Math.exp(Math.round(Math.log(sec)/0.06)*0.06)); clearTimeout(H.fin); H.fin=setTimeout(()=>put(sec),220); return true;}
+    }
+    if(L.gn){const P=k=>L.gn.parameters.get(k), c=(v,d)=>clamp(v??d,0,1);
+      switch(key){
+        case 'p1':{const p=c(fx.p1,0.3); return to(P('size'),0.004+p*p*0.6);}
+        case 'p2':return to(P('dens'),1+c(fx.p2,0.3)*55);
+        case 'p3':P('rate').setValueAtTime(Math.pow(2,Math.round(((fx.p3??0.5)-0.5)*48)/12),n); return true;   // semitones: a step is a note
+        case 'p4':return to(P('spray'),xSpray(fx.p4??0.3));
+        case 'p5':return to(P('fb'),clamp(fx.p5??0,0,0.85));
+        case 'p6':return to(P('rand'),c(fx.p6,0.5));
+        case 'p7':return to(P('wide'),c(fx.p7,0.7));
+        case 'p8':return to(P('fbt'),xFbT(fx.p8??0.45));
+      }
+      return false;
+    }
+    if(L.rfb)return key==='p2'?to(L.rfb.gain,Math.min(0.97,fx.p2*1.05),0.02):key==='p1'?clamp(Math.round(fx.p1),0,3)===L.rdv:false;
+    if(L.gs){if(key==='p1')L.gs.pat=clamp(Math.round(fx.p1),0,GPATS.length-1); else if(key==='p2')L.gs.depth=fx.p2; return true;}
+    if(L.dk){if(key==='p1')L.dk.src=clamp(Math.round(fx.p1)||1,1,9); else if(key==='p2')L.dk.amt=clamp(fx.p2??0.7,0,1);
+      else if(key==='p3')L.dk.rel=0.06+(fx.p3??0.3)*0.6; return true;}
+    if(L.pf)return key==='p1'?to(L.pf.frequency,xFreq(fx.p1??0.5)):key==='p2'?to(L.pf.Q,0.5+(fx.p2||0)*8):false;
+    if(L.bf)return key==='p1'?to(L.bf.frequency,xFreq(fx.p1??0.65)):key==='p2'?to(L.bw.gain,(fx.p2??0.5)*0.9):false;
+    if(L.t==='clip'&&L.cp){if(key==='p2')return to(L.cp.knee,clamp((fx.p2??0.15)*12,0,12)); if(key==='p3')return to(L.cp.release,0.03+(fx.p3??0.3)*0.25);}
+    if(L.bufNode&&key==='p1'){L.bufNode.port.postMessage({slice:0.05+clamp(fx.p1??0.3,0,1)*0.75}); return true;}
+    if(L.t==='amix')return true;                                     // on a channel it only passes the sound through
+    return null;
   }
   /* ---- CONTROL-RATE MODULATION ------------------------------------------
      The other lane. Everything the mod rack can point at that has no live
@@ -18323,12 +18443,12 @@ const modDone=pi=>{engine.rebuildRack(pi); engine.refresh(pi); dirty=true; dirty
 function moverAdd(pi,a,src){
   const rk=modRk(pi), free=rk.findIndex(x=>!x||!x.src);
   if(free<0){flash('all '+rk.length+' modulators are in use: remove one first');return -1;}
-  pushUndo('add movement'); UNDO.lastLabel='';
+  pushUndo('add modulator'); UNDO.lastLabel='';
   Object.assign(rk[free],mkMod(free),{src,off:false},src===1?{d:0.4}:src===2?{syn:1,rdiv:4}:src===5?{rate:4}:src===7&&pi===1?{fch:2}:{});
   aimAt(rk[free].routes[0],a).amt=src===7?-50:src===2||src===5?40:50;
   modDone(pi); flash(MSRC[src]+' → '+destLabel(a)); return free;
 }
-function moverSrc(pi,si,src){ const m=modRk(pi)[si]; if(!m||m.src===src)return; pushUndo('change movement'); UNDO.lastLabel=''; m.src=src; modDone(pi); }
+function moverSrc(pi,si,src){ const m=modRk(pi)[si]; if(!m||m.src===src)return; pushUndo('change modulator'); UNDO.lastLabel=''; m.src=src; modDone(pi); }
 function moverAmt(pi,si,ri,v){
   const m=modRk(pi)[si]; if(!m)return; pushUndo('amount'); m.rsel=ri;
   writeParam(pi,modMi(),si,paramsFor(modMi(),m).findIndex(s=>s.key==='amt'),clamp(Math.round(v),-200,200)); dirty=true; dirtySave=true;
@@ -18346,11 +18466,11 @@ function moverAim(pi,si,a){
 /* the last dial it moves takes the modulator with it: one that moves nothing is
    a slot used up in silence */
 function moverDrop(pi,si,ri){
-  const rk=modRk(pi), m=rk[si]; if(!m)return; pushUndo('remove movement'); UNDO.lastLabel='';
+  const rk=modRk(pi), m=rk[si]; if(!m)return; pushUndo('remove modulator'); UNDO.lastLabel='';
   if(m.routes.length>1){m.routes.splice(ri,1); m.rsel=clamp(m.rsel|0,0,m.routes.length-1);}
   else{rk.splice(si,1); rk.push(mkMod(rk.length));
     if(S.curMod===modMi()&&S.curSlot>si)S.curSlot--;}
-  modDone(pi); flash('movement removed');
+  modDone(pi); flash('modulator removed');
 }
 /* RECORD A MOVE: the channel's mod loop, armed from a button. Turning any dial
    while it runs is written into the loop (recAuto), as it is under a held rec */
@@ -18373,11 +18493,13 @@ function moveLen(pi,d){ const ml=S.presets[pi].modLoop; pushUndo('move length');
    loading everything on the way, and one undo whatever the field does inside. */
 function pickField(f,v){
   const pi=S.editSnd, p=S.presets[pi], n0=UNDO.stack.length;
+  UNDO.lastLabel='';                       // two quick picks are two choices, not one
   const to=(L,cur)=>L.indexOf(v)-Math.max(0,L.indexOf(cur));
   if(f==='engine'){ if((engineOf(p)==='gran'?'audio':engineOf(p))===v)return;
     pushUndo('sound'); setEngine(pi,v); S.curParam=0; flash('engine: '+(ENGINES.find(x=>x.k===v)||{n:v}).n); dirty=true; dirtySave=true; }
   else{
-    const d=f==='model'?to(PROCNAMES,p.pmodel||PROCNAMES[0]):f==='sound'?to(CATS,(edKit(p)||{}).cat||'kik')
+    if(f==='preset'&&isCodeCh(pi)&&(p.psel|0)===v){pushUndo('sound'); applyProcPreset(pi,procPresets(p.pmodel||PROCNAMES[0])[v]); dirty=true; dirtySave=true; return;}   // the one you are on: put it back as it was
+    const d=f==='preset'?v-(p.psel|0):f==='model'?to(PROCNAMES,p.pmodel||PROCNAMES[0]):f==='sound'?to(CATS,(edKit(p)||{}).cat||'kik')
       :f==='type'?(isAudioCh(pi)?to(LOOPCATS,LOOPCAT||'all'):to(SYNTHCATS,p.cat||'misc')):1;
     if(!d)return;
     pushUndo('sound'); prsAction(d);

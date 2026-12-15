@@ -1,8 +1,8 @@
 "use strict";
 /* =====================================================================
    TEN · Studio — step 6: the side panels.
-     strip  PRESETS  the library for the focused channel's category, at the
-                     strip's left end: the strip is what is inside it
+     strip  SOUND    engine, kind and presets of the focused channel, together at
+                     the strip's left end: the strip is what is inside it
      right  CHANNEL  this channel, live (drawn by ui/strip.js)
             CLIPS    a launcher: channels down, letters across
             SCENES   desk-wide snapshots
@@ -21,7 +21,11 @@ const panel = (n, id, title, extra) => {
   s.innerHTML = `<div class="sp-h"><b id="${id}-t">${title}</b><span class="sp-sub" id="${id}-sub"></span>${extra || ''}</div><div class="sp-b" id="${id}-b"></div>`;
   return $(id + '-b');
 };
-const pB = panel(0, 'sp-pre', 'Presets', '<button type="button" class="sp-btn" id="sp-save" title="save this sound to the library">save</button>');
+const pB = panel(0, 'sp-pre', 'Sound', '<button type="button" class="sp-btn" id="sp-save" title="save this sound to the library">save</button>');
+/* engine on top, kind down the left, presets beside it */
+pB.parentNode.querySelector('.sp-h').insertAdjacentHTML('afterbegin', '<div class="sb-e" id="sb-e"></div>');
+{ const two = document.createElement('div'), k = document.createElement('div'); two.className = 'sb-two'; k.id = 'sb-k'; k.className = 'sp-b'; pB.before(two); two.append(k, pB); }
+const eB = $('sb-e'), kB = $('sb-k');
 /* the channel scope is drawn by ui/strip.js into #sp-chs-b. The channel's own
    PRST rack is the first tile of the strip's chain. */
 panel(2, 'sp-chs', 'Channel');
@@ -35,37 +39,62 @@ const L = k => CLIPKEYS[k].toUpperCase();
 let preSig = '';
 /* an audio channel's are the takes on the shelf: what jumpPreset picks from */
 const aud = () => !S.mSel && isAudioCh(ch());
-const pool = () => { const p = S.presets[ch()]; return aud() ? poolView('loop', LOOPCAT).map(i => POOL[i]).filter(Boolean) : p ? libAll().filter(en => en && en.cat === (p.cat || 'misc')) : []; };
+const pool = () => { const p = S.presets[ch()]; return model() ? procPresets(p.pmodel || PROCNAMES[0]).map(x => ({ name: x.n })) : aud() ? poolView('loop', LOOPCAT).map(i => POOL[i]).filter(Boolean) : p ? libAll().filter(en => en && en.cat === (p.cat || 'misc')) : []; };
+const model = () => !S.mSel && isCodeCh(ch());
+const take = (f, v) => ST.sound.pick(f, v);
 pB.addEventListener('click', e => {
   const r = e.target.closest('.sp-pr'); if (!r || S.mSel) return;
-  jumpPreset(ch(), +r.dataset.n);          // its own undo point, as the key's
+  if (model()) take('preset', +r.dataset.n);
+  else jumpPreset(ch(), +r.dataset.n);     // its own undo point, as the key's
 });
+eB.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (b) take('engine', b.dataset.v); });
+kB.addEventListener('click', e => { const b = e.target.closest('[data-v]'); if (!b) return;
+  if (kindOf() === 'pad') ST.sound.pad(+b.dataset.v); else take(kindOf(), b.dataset.v); });
+/* what the left column is a list of, by engine */
+const kindOf = () => { const p = S.presets[ch()]; return isKit(p) ? 'pad' : isCodeCh(ch()) ? 'model' : 'type'; };
 $('sp-save').addEventListener('click', () => { if (!S.mSel) saveToLib(ch()); });
+const atOf = (p, list) => model() ? clamp(p.psel | 0, 0, list.length - 1) : list.findIndex(en => en.name === (aud() ? engine.audName[ch()] : p.name));
 /* ‹ › by the channel's name: the list is folded away while you play */
 const stepPre = d => {
   const p = S.presets[ch()], list = pool(); if (S.mSel || !p || !list.length) return;
-  const now = aud() ? engine.audName[ch()] : p.name, at = list.findIndex(en => en.name === now);
-  jumpPreset(ch(), at < 0 ? 0 : (at + d + list.length) % list.length);
+  const at = atOf(p, list), n = at < 0 ? 0 : (at + d + list.length) % list.length;
+  if (model()) { const desk = S.layer < 2; take('preset', n); if (desk) surface(); }
+  else jumpPreset(ch(), n);
 };
 $('ss-pv').addEventListener('click', () => stepPre(-1));
 $('ss-nx').addEventListener('click', () => stepPre(1));
+let sbSig = '';
 ST.texts.push(() => {
   const p = S.presets[ch()], list = S.mSel || !p ? [] : pool();
-  const sig = (S.mSel ? 'm' : ch() + ':' + (p && p.cat)) + ':' + list.length + (aud() ? LOOPCAT : '');
+  const sig = (S.mSel ? 'm' : ch() + ':' + (p && p.cat) + (model() ? p.pmodel : '')) + ':' + list.length + (aud() ? LOOPCAT : '');
   if (sig !== preSig) {
     preSig = sig; ST.forget('sp-pr');
     pB.innerHTML = S.mSel ? '<div class="sp-none">what you change here changes every channel</div>'
       : list.length ? list.map((en, n) => `<div class="sp-row sp-pr" id="sp-pr${n}" data-n="${n}"><span class="sp-n">${n + 1}</span><span class="sp-name">${esc(ST.word.name(en.name))}</span></div>`).join('')
       : `<div class="sp-none">no ${esc(p && p.cat || 'misc')} presets in the library</div>`;
   }
-  put($('sp-pre-sub'), S.mSel ? '' : (p ? (aud() ? (LOOPCAT || 'all') : p.cat || 'misc') + ' · ' + list.length : ''));
-  const name = aud() ? engine.audName[ch()] : p && p.name;
-  put($('sp-pre-t'), aud() ? 'Takes' : 'Presets'); put($('sp-save'), aud() || S.mSel ? 'sp-btn gone' : 'sp-btn', 'class');
+  put($('sp-save'), aud() || model() || S.mSel ? 'sp-btn gone' : 'sp-btn', 'class');
+  const at = p && list.length ? atOf(p, list) : -1;
   list.forEach((en, n) => {
     const el = $('sp-pr' + n);
-    if (el && put(el, 'sp-row sp-pr' + (en.name === name ? ' on' : ''), 'class') && en.name === name) el.scrollIntoView({ block: 'nearest' });
+    if (el && put(el, 'sp-row sp-pr' + (n === at ? ' on' : ''), 'class') && n === at) el.scrollIntoView({ block: 'nearest' });
   });
-  pB.style.setProperty('--hue', HUE[ch()] || '#8CF0D2');
+  pB.parentNode.parentNode.style.setProperty('--hue', HUE[ch()] || '#8CF0D2');
+  /* engine and kind: the same choices the arrows walk */
+  const k = S.mSel || !p || !ST.view() ? '' : kindOf(), E = k ? ST.sound.picks('engine') : [];
+  const K = !k ? [] : k === 'pad' ? Array.from({ length: 12 }, (_, i) => [i, NN[i] + ' ' + ST.word.cat((p.kit && p.kit[i] && p.kit[i].cat) || '')]) : ST.sound.picks(k);
+  const s2 = k + K.map(x => x[1]).join();
+  if (s2 !== sbSig) { sbSig = s2; ST.forget('sb-');
+    eB.innerHTML = E.map(([v, w]) => `<button type="button" data-v="${v}" id="sb-e_${v}" title="${esc(ST.word.engine(v))}">${esc(w)}</button>`).join('');
+    kB.innerHTML = K.map(([v, w], n) => `<div class="sp-row sb-r" data-v="${v}" id="sb-k_${n}">${esc(w)}</div>`).join(''); }
+  if (!k) return;
+  const e0 = ST.sound.now('engine'), k0 = k === 'pad' ? (S.prepFocus == null ? -1 : pcOf(S.prepFocus)) : ST.sound.now(k);
+  E.forEach(([v]) => put($('sb-e_' + v), v === e0 ? 'on' : '', 'class'));
+  K.forEach(([v], n) => { const el = $('sb-k_' + n); if (el && put(el, 'sp-row sb-r' + (v === k0 ? ' on' : ''), 'class') && v === k0) el.scrollIntoView({ block: 'nearest' }); });
+  /* which of the three the arrows are on */
+  const c = ST.sound.card(), f = c && c.on && c.dials[c.foc] ? c.dials[c.foc].lbl : '';
+  put(eB, 'sb-e' + (f === 'engine' ? ' foc' : ''), 'class'); put(kB, 'sp-b' + (f && f === k ? ' foc' : ''), 'class');
+  put(pB, 'sp-b' + (f === 'preset' || f === 'sample' || f === 'kit' || (f === 'prst' && k === 'type') ? ' foc' : ''), 'class');
 });
 
 /* ---------------- CLIPS ---------------- */

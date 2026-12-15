@@ -202,7 +202,7 @@ function wirePanel(m, pi) {
     bar.addEventListener('pointerdown', e => { bar.setPointerCapture(e.pointerId); set(e); bar._d = 1; }); bar.addEventListener('pointermove', e => { if (bar._d) set(e); });
     for (const n2 of ['pointerup', 'pointercancel']) bar.addEventListener(n2, () => { bar._d = 0; });
     bar.addEventListener('wheel', e => { e.preventDefault(); moverAmt(pi, b.si, b.ri, (b.rt.amt || 0) + (e.deltaY < 0 ? 5 : -5)); }, { passive: false });
-    const o = own(b.m); if (o) ST.dial(r.querySelector('.mv-o'), { px: 8, down: () => pushUndo('movement'), step: (dd, e) => { const o2 = own(b.m); writeParam(pi, modMi(), b.si, o2.px, adjust(o2.sp, o2.sp.get ? o2.sp.get(b.m) : b.m[o2.k], dd, e.shiftKey ? 10 : 1)); dirtySave = true; } });
+    const o = own(b.m); if (o) ST.dial(r.querySelector('.mv-o'), { px: 8, down: () => pushUndo('modulator'), step: (dd, e) => { const o2 = own(b.m); writeParam(pi, modMi(), b.si, o2.px, adjust(o2.sp, o2.sp.get ? o2.sp.get(b.m) : b.m[o2.k], dd, e.shiftKey ? 10 : 1)); dirtySave = true; } });
     r.querySelector('.mv-go').addEventListener('click', () => { const si = b.si; close(); mouseFocus('mod', modMi()); mouseFocus('sl', si); });
     r.querySelector('.mv-del').addEventListener('click', () => moverDrop(pi, b.si, b.ri));
   });
