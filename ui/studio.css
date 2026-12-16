@@ -300,6 +300,7 @@ body.studio #screen{display:none}
 .pg-slot span{font-size:12px;color:var(--t3)}
 .pg-slot .pg-sk{font:600 11px var(--mono);color:var(--t4)}
 .pg-arrow{align-self:center;color:var(--t5)}
+.pg-sends{margin-left:28px}
 .pg-out{align-self:center;font:600 11px var(--mono);letter-spacing:.14em;color:var(--t4)}
 .pg-two{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:20px;flex:1;min-height:300px}
 .pg-pads{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;flex:1}

@@ -241,7 +241,7 @@ ST.unkept = () => {
     ukSig = s; UK = null;
     const edge = Math.max(RETRO.end[pi] ?? -1e9, SEEN[pi] ?? -1e9);
     if (last > edge + 1e-6) {
-      const bare = !T.playing && pat().lanes.every(x => x === l || !x.events.length), G = l.auto ? retroGuess(pi, !T.playing) : null, L = G ? G.bars * 4 : l.auto ? 4 : l.len || 4;
+      const bare = retroFree(pi, l), G = l.auto ? retroGuess(pi, !T.playing) : null, L = G ? G.bars * 4 : l.auto ? 4 : l.len || 4;
       const ns = b.filter(n => n.t > last - L + 1e-9 && n.midi !== undefined), t0 = bare ? (G ? G.start : ns.length ? ns[0].t : 0) : editAnchor();
       UK = { pi, L, last, n: ns.filter(n => n.t > edge + 1e-6).length, notes: ns.map(n => ({ t: (((n.t - t0) % L) + L) % L, midi: n.midi, dur: n.dur || 0.25 })) };
       if (!UK.n) UK = null;

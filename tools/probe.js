@@ -7207,7 +7207,8 @@ async function probeStrip() {
       let fwd, back;
       if (kind === 'dial') { const sg = d.n != null && d.n > 0.5 ? -1 : 1; fwd = () => wheel(el, -60 * sg); back = () => wheel(el, 60 * sg); }   // toward the side with room
       else if (kind === 'step') { fwd = () => click(el.querySelector('[data-b="1"]')); back = () => click(el.querySelector('[data-b="-1"]')); }
-      else if (kind === 'tog') { fwd = () => click(el); back = () => click(el); }
+      else if (kind === 'tog') { const tx = el.className, nth = () => [...document.querySelectorAll('#ss-lens .' + tx.split(' ')[0])].indexOf(el), at0 = nth();
+        fwd = () => click(el); back = () => click(el.isConnected ? el : document.querySelectorAll('#ss-lens .' + tx.split(' ')[0])[at0]); }   // a master's route moves its card to the other rack: a new button
       if (fwd) {
         fwd(); let r = judge(name, kind, k, b0, c0, 'change');
         if (r === 'dead') { L0 = labs();        // at the top: the other way must move it

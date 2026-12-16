@@ -235,10 +235,12 @@ ST.texts.push(() => {
     const sig = ms.map(sl => (sl && sl.typ) + ':' + (sl && sl.off ? 1 : 0) + ':' + (sl && sl.rt)).join(',') + '|' + (S.mSlot | 0);
     if (sig !== chainSig) {
       chainSig = sig;
-      const used = ms.map((sl, i) => ({ sl, i })).filter(x => x.sl && x.sl.typ);
-      $('pg-chain').innerHTML = used.length ? used.map(({ sl, i }, n) => `${n ? '<span class="pg-arrow">→</span>' : ''}<button type="button" class="pg-slot${i === (S.mSlot | 0) ? ' on' : ''}${sl.off ? ' off' : ''}" data-i="${i}">
-          <span class="pg-sk">${(i + 1) % 10}</span><b>${esc(ST.word.kind('fx', XTYPES[sl.typ] || '?'))}</b><span>${sl.rt ? 'send' : 'insert'} ${XTYPES[sl.typ] === 'limit' ? '' : ' · ' + Math.round(volToF(sl.mix ?? 0))}</span></button>`).join('') + '<span class="pg-arrow">→</span><span class="pg-out">OUT</span>'
-        : '<div class="sp-none">the master chain is empty</div>';
+      /* the chain runs into OUT; the sends sit beside it, fed by the channels */
+      const used = ms.map((sl, i) => ({ sl, i })).filter(x => x.sl && x.sl.typ), isSend = x => Math.round(x.sl.rt) === 1;
+      const box = ({ sl, i }) => `<button type="button" class="pg-slot${i === (S.mSlot | 0) ? ' on' : ''}${sl.off ? ' off' : ''}" data-i="${i}">
+          <span class="pg-sk">${(i + 1) % 10}</span><b>${esc(ST.word.kind('fx', XTYPES[sl.typ] || '?'))}</b><span>${isSend({ sl }) ? 'send' : 'on the mix'} ${XTYPES[sl.typ] === 'limit' ? '' : ' · ' + Math.round(volToF(sl.mix ?? 0))}</span></button>`;
+      const arrow = '<span class="pg-arrow">→</span>', chain = used.filter(x => !isSend(x)), sends = used.filter(isSend);
+      $('pg-chain').innerHTML = '<span class="pg-out">MIX</span>' + arrow + chain.map(x => box(x) + arrow).join('') + '<span class="pg-out">OUT</span>' + (sends.length ? '<span class="pg-out pg-sends">SENDS</span>' + sends.map(box).join('') : '');
     }
     const pads = (S.dj || []).map((p, i) => [DJKEYS[i], ST.padName(i), !!(djHeld[i] || djLatch[i]), ST.word.tip(ST.word.pad(djName(i)))]);
     const box = $('pg-pads');

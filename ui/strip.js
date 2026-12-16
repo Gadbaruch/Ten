@@ -132,17 +132,20 @@ function model() {
   if (S.mSel) {
     out.title = 'Master'; out.sub = 'the whole mix'; out.hue = HUE[0]; out.editing = true; out.master = true;
     const ms = S.master || [], cur = S.mSlot | 0;
-    const g = { key: 'M', name: 'MASTER FX', mi: -1, cards: [], add: true };
+    /* two racks, because they are two paths: the chain is in series on the whole mix,
+       a send only hears what a channel's Send feeds it (Gad, 2026-12-16) */
+    const g0 = { key: 'M', name: 'MASTER FX', mi: -1, rt: 0, cards: [], add: true }, g1 = { key: 'MS', name: 'SENDS', mi: -1, rt: 1, cards: [], add: true };
     ms.forEach((sl, si) => {
       if (!(sl && sl.typ) && si !== cur) return;
-      const specs = safe(() => FX_P(sl).concat([SP('route', 'rt', 'enum', { opts: ['mstr', 'send'] })]), []);
+      const g = sl && Math.round(sl.rt) === 1 ? g1 : g0;
+      const specs = safe(() => FX_P(sl).concat([SP('route', 'rt', 'enum', { opts: ['on the mix', 'as a send'] })]), []);
       g.cards.push({ key: 'm' + si, master: true, mi: -1, si, rid: 'fx', slot: sl, kind: 'mpr', pi: 0,
         title: sl && sl.typ ? XTYPES[sl.typ] : 'empty', rm: !!(sl && sl.typ),
         on: S.layer >= 2 && si === cur, foc: S.mParam | 0,
         /* specVal: an old set's master slot has no p4..p8, and 0 is not what the engine plays */
         dials: specs.map(sp => dOf(sp, specVal(sl, sp, 'fx', si))) });
     });
-    out.groups.push(g);
+    out.groups.push(g0, g1);
     return out;
   }
   const pi = hs ? hs.ch : S.layer >= 2 ? S.editSnd : S.curPreset, pre = S.presets[pi];
@@ -265,7 +268,8 @@ function tell(c) {
     if (mix && mix.n === 0) return 'not heard while mix is at 0';
     if (t === 'send') return 'feeds the master’s ' + busName(txt('bus')) + (am && am.n === 0 ? ', but amount is at 0' : '');
     if (t === 'duck') return am && am.n === 0 ? 'does nothing while amount is at 0' : 'makes room: dips every time ' + chName(txt('follow')) + ' plays';
-    return FXSAY[t] || word.does('fx', 'fx', t); }
+    const say = FXSAY[t] || word.does('fx', 'fx', t);
+    return c.master && Math.round(sl.rt) === 1 ? say + ', for what channels send here' : say; }
   if (c.rid === 'vox') { const n = parseInt(txt('uni')) || 1; return (({ poly: 'plays every note you hold', mono: 'one note at a time', legato: 'one note at a time, gliding from the last' })[txt('voices')] || '') + (n > 1 ? ', ' + n + ' voices on each' : ''); }
   if (c.rid === 'ply') return word.does('ply', 'type', PTYPES[sl.typ]);
   return '';
@@ -274,6 +278,7 @@ function tell(c) {
 ST.dialSay = () => { const c = V && S.layer === 2 && CARDS.find(x => x.on), d = c && !c.prst && c.dials[c.foc]; if (!d || isNew(c)) return '';
   const w = word.param(d.lbl, c.rid), say = word.dial(c.rid, w); return w + (say ? ': ' + say : '') + '      ↑↓ ' + (d.sp && d.sp.type === 'enum' ? 'picks' : 'turns') + ' it, ←→ the next one'; };
 /* folded, the master's line says what is on it */
+const masterLine = v => { const n = g => g.cards.map(c => nameOf(c)), a = n(v.groups[0]), b = n(v.groups[1]); return a.join('  →  ') + (b.length ? (a.length ? '  ·  ' : '') + 'sends: ' + b.join(', ') : ''); };
 const kindLine = v => { const p = S.presets[v.pi], e = ENGINES.find(x => x.k === (engineOf(p) === 'gran' ? 'audio' : engineOf(p))), k = isKit(p) ? '' : isCodeCh(v.pi) ? word.cat(p.pmodel || '') : isAudioCh(v.pi) ? '' : word.cat(p.cat || 'misc'); return (e ? e.n : '') + (k ? ' · ' + k : ''); };
 const kitCat = t => CATS.includes(t) ? word.cat(t) : t;
 const allCards = v => (v.prst ? [v.prst] : []).concat(...v.groups.map(g => g.cards));
@@ -398,7 +403,7 @@ function pickPad(pc) { ST.enter(); focusPad(pc); hear(pc); }
 /* + and ×: the keys' own functions, from the card's own place */
 function addTo(g) {
   ST.enter();
-  if (g.mi < 0) { if (S.mSel) addSlotHere(); return; }
+  if (g.mi < 0) { if (S.mSel) addSlotHere(g.rt); return; }
   if (S.curMod !== g.mi) mouseFocus('mod', g.mi);
   const last = g.cards.length ? g.cards[g.cards.length - 1].si : -1;
   if (last >= 0) mouseFocus('sl', last);        // the new one goes after the last, not after the first
@@ -742,7 +747,7 @@ ST.texts.push(() => {
   put($('ss-key'), v.master ? '0' : String(v.pi));
   host.style.setProperty('--hue', v.hue);
   put($('ss-title'), v.title);
-  put($('ss-sub'), S.layer >= 2 || v.held ? v.sub : v.master ? v.groups[0].cards.map(c => nameOf(c)).join('  →  ') : kindLine(v));
+  put($('ss-sub'), S.layer >= 2 || v.held ? v.sub : v.master ? masterLine(v) : kindLine(v));
   put($('ss-lp'), 'ss-lp' + (v.master ? ' gone' : ''), 'class'); if (!v.master) put($('ss-lpv'), loopSay(S.patterns[S.editPat].lanes[S.curPreset]));
   mixText(v);
   if (S.layer !== 1 || S.mSel) BRW = false;

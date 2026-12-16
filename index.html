@@ -1529,7 +1529,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-16.0715';
+const BUILD='2026-12-16.1434';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -6847,6 +6847,20 @@ function setBpm(v){
     if(p9&&p9.gr&&Math.round(p9.gr.dsync||0)===1){try{engine.granCfg(i);}catch(_){}}}
   dirty=true; dirtySave=true;
 }
+/* beat 0 is now, and whatever the arp pool holds comes across to the new clock.
+   play() and a take kept while stopped both start this way. */
+function clockZero(){
+  const _pt=(()=>{const t0=G.t0,b0=G.b0,sp=spb();
+    const toT=b=>t0+(b-b0)*sp;
+    return engine.arpPool.map(pool=>pool.map(en=>({en,
+      u:en.until===Infinity?Infinity:toT(en.until),
+      b:en.born===undefined?undefined:toT(en.born)})));})();
+  T.startTime=AC.currentTime+0.06; T.startBeat=0; T.schedBeat=0; T.playing=true;
+  for(const grp of _pt)for(const r of grp){
+    r.en.until=r.u===Infinity?Infinity:beatsAt(r.u);
+    if(r.b!==undefined)r.en.born=beatsAt(r.b);
+  }
+}
 function play(){
   AC.resume();
   /* THE RETRO BUFFER'S TIME DIES WITH THE CLOCK (Gad, 2026-08-21: third retro
@@ -6876,21 +6890,13 @@ function play(){
      Converted rather than dropped, through the times they actually happened
      at, so a key STILL HELD across the press (until Infinity) keeps sounding
      and a released one lands in the past and is over. */
-  const _pt=(()=>{const t0=G.t0,b0=G.b0,sp=spb();
-    const toT=b=>t0+(b-b0)*sp;
-    return engine.arpPool.map(pool=>pool.map(en=>({en,
-      u:en.until===Infinity?Infinity:toT(en.until),
-      b:en.born===undefined?undefined:toT(en.born)})));})();
-  T.startTime=AC.currentTime+0.06; T.startBeat=0; T.schedBeat=0; T.playing=true;
-  for(const grp of _pt)for(const r of grp){
-    r.en.until=r.u===Infinity?Infinity:beatsAt(r.u);
-    if(r.b!==undefined)r.en.born=beatsAt(r.b);
-  }
+  clockZero();
   acts=[{pat:S.curPat,start:-1e9,anchor:0}];
   dirty=true;
 }
 function stop(){
   const gb=posNow();                 // keep the free grid in phase across stop
+  if(T.playing)STOPAT=gb;            // what is played after this has no beat to be true to
   T.playing=false; G.b0=gb; G.t0=AC.currentTime;
   for(const p2 of S.patterns)for(const l of p2.lanes)spanUnmark(l);   // nothing is held any more
   if(Object.keys(djAuto).length){djAuto={};djApply(true);}   // automation windows die with transport
@@ -23351,6 +23357,21 @@ function audPlace(pi,rec,startBeat,name='mic',lat){
    N bars and take exactly the last N bars out of the retro buffer — no
    listening, no waiting, no inferring the length from gaps. */
 const RETRO={end:{}};        // where each channel's last take's window ended
+/* WHERE THE 1 IS WHEN NOTHING RUNS (Gad, 2026-12-16: "we used to have automatic
+   detection of the intended 1 of a performance, now it seems to not work").
+   Stopped, nothing you can hear is keeping time, so the phrase is its own
+   reference: its first note is the 1. Since 2026-08-11 that was only so while
+   every OTHER lane was empty, which a set with a beat in it never is, and the
+   take landed wherever the silent free grid happened to be: one phrase came
+   back starting at 0.46 and then at 0.95.
+   Not when the phrase began BEFORE the stop: that one was played against the
+   set, and keeps its place in it. */
+let STOPAT=-1e9;                       // the beat the last run stopped on
+function retroFree(pi,lane){
+  if(T.playing)return false;
+  if(S.patterns[S.editPat].lanes.every(l=>l===lane||!l.events.length))return true;
+  const g=retroGuess(pi,true); return !!g&&g.start>STOPAT+1e-6;
+}
 function retroBars(bars){
   const pi=S.layer>=2?S.editSnd:S.curPreset;
   const lane=S.patterns[S.editPat].lanes[pi];
@@ -23378,6 +23399,8 @@ function retroBars(bars){
   const lastT=retroBuf[pi].length?Math.max(...retroBuf[pi].map(n=>n.t)):-1e9;
   const stored=RETRO.end[pi];
   if(stored!=null&&lastT<=stored+0.5)endB=stored;
+  /* stopped, the bars are counted from the phrase's own 1 — its last N of them */
+  if(retroFree(pi,lane)){const g=retroGuess(pi,true); if(g&&g.start>STOPAT+1e-6)endB=g.start+Math.max(g.bars,bars)*4;}
   const from=endB-L;
   const seg=retroBuf[pi].filter(n=>n.t>from-1e-9&&n.t<=endB+1e-9);
   RETRO.end[pi]=endB;
@@ -23489,14 +23512,14 @@ function retroCapture(){
   const G9=lane.auto?retroGuess(pi,!T.playing):null;   // …and now it LISTENS instead
   if(lane.auto){lane.unit='B'; lane.count=G9?G9.bars:DEFLENS[CFG.defLen];}
   const L=lane.len||4, nowB=gridNow(), anc=editAnchor();
-  const patEmpty=S.patterns[S.editPat].lanes.every(l=>l===lane||!l.events.length);
+  const patEmpty=S.patterns[S.editPat].lanes.every(l=>l===lane||!l.events.length), free9=retroFree(pi,lane);
   pushUndo('retro');
   lane.auto=false; delete lane._cap;
-  if(patEmpty&&!T.playing){
+  if(free9){
     /* nothing running: there is no anchor to be true to, so the take aligns
        to ITSELF — the window ends at your last note, its first note is the
        ONE, and the transport starts there */
-    const recent=retroBuf[pi].filter(n=>n.t>nowB-64).sort((a,b)=>a.t-b.t);
+    const recent=retroBuf[pi].filter(n=>n.t>nowB-64&&(patEmpty||n.t>STOPAT+1e-6)).sort((a,b)=>a.t-b.t);
     if(!recent.length){flash('retro: play something first, then tab');return;}
     const endT=recent[recent.length-1].t+Math.min(recent[recent.length-1].dur||0.25,0.5);
     /* GUESSED: the punch-in IS the one, so the window starts there rather than
@@ -23505,11 +23528,14 @@ function retroCapture(){
     const seg=G9?recent.filter(n=>n.t>=G9.start-1e-9):recent.filter(n=>n.t>endT-L-1e-9);
     if(!seg.length){flash('retro: play something first, then tab');return;}
     const t0=G9?G9.start:seg[0].t;
-    lane.events=seg.map(n=>({t:fmod(n.t-t0,L),midi:n.midi,vel:n.vel??0.9,
+    /* alone in the set the take IS the lane; beside others it goes in on top of
+       what this lane already holds, as a take against a running beat does */
+    if(!patEmpty)for(const n of seg){const t9=fmod(n.t-t0,L); lane.clear(ev=>ev.midi===n.midi&&ev.cue===n.cue&&Math.abs(ev.t-t9)<1e-6);}
+    lane.events=(patEmpty?[]:lane.events).concat(seg.map(n=>({t:fmod(n.t-t0,L),midi:n.midi,vel:n.vel??0.9,
       dur:n.dur||0.25,born:performance.now(),
       ...(n.cue!==undefined?{cue:n.cue}:{}),
       ...(n.pk!==undefined?{pk:n.pk}:{}),
-      ...(n.fz!==undefined?{fz:n.fz}:{})}));
+      ...(n.fz!==undefined?{fz:n.fz}:{})})));
     /* THE TRANSPORT IS ABOUT TO START A NEW CLOCK, with beat 0 = this take's
        first note. The buffer's history lives on the OLD clock — leave it and
        the next tab+N looks for "the last two bars" among numbers that no
@@ -23519,7 +23545,7 @@ function retroCapture(){
     for(let li=0;li<10;li++)retroBuf[li]=retroBuf[li].map(n2=>({...n2,t:n2.t-t0}));
     for(const k2 in RETRO.end)delete RETRO.end[k2];
     RETRO.end[pi]=L;
-    T.startTime=AC.currentTime+0.06; T.startBeat=0; T.schedBeat=0; T.playing=true;
+    clockZero();
     acts=[{pat:S.editPat,start:-1e9,anchor:0}];
     flash('◉ retro: '+fmtLen(lane)+(G9?' (heard)':'')+' · '+seg.length+
       ' notes · first note = the 1 — tab+digits widens the window');
@@ -25805,7 +25831,7 @@ const onKeyDown=e=>{
       }else if(n===0){                     // 0 = the master strip, at the row's end
         /* stays on the pattern: the master is a channel now, and picking a
            channel has never meant leaving the view it lives in */
-        S.mSel=true; S.mSlot=S.mSlot||0; S.mDj=null; S.mParam=0;
+        S.mSel=true; S.mSlot=S.mSlot||0; S.mDj=null; S.mParam=0; masterLand();
         flash('master'); dirty=true;
       }else{S.mSel=false; S.curPreset=n; if(S.layer>=2)S.editSnd=n;}   // the view follows
     }
@@ -26044,7 +26070,7 @@ const onKeyDown=e=>{
       }
       const slM=S.master[S.mSlot||0];
       const nP=FX_P(slM).length+1+(S.master.some(x=>!x.typ)?1:0);
-      if(rs(e)){const live=S.master.map((x,k)=>x.typ?k:-1).filter(k=>k>=0);
+      if(rs(e)){const live=masterLive();
         if(live.length){const at=live.indexOf(S.mSlot||0);
           S.mSlot=live[fmod((at<0?0:at)+d,live.length)]; S.mParam=0;}}
       else S.mParam=clamp((S.mParam||0)+d,0,nP-1);
@@ -26197,10 +26223,7 @@ const onKeyDown=e=>{
       const specs=FX_P(slM).concat([SP('route','rt','enum',{opts:['mstr','send']})]);
       const spec=specs[S.mParam];
       if(!spec){                                     // on the '+': open an insert
-        const free=S.master.findIndex(x=>!x.typ);
-        if(free<0){flash('master rack is full');return;}
-        pushUndo('master slot'); S.mSlot=free; S.mParam=0;
-        flash('new master insert — ↑↓ picks what it is');
+        if(!masterAdd())return;
       }else{
         pushUndo('master');
         if(spec.set)spec.set(slM,adjust(spec,getSP(slM,spec),d,kmult(e)));
@@ -28597,7 +28620,7 @@ function mouseFocus(kind,i){
   else if(kind==='ch'){ S.mSel=false; S.curPreset=i; if(S.layer>=2)S.editSnd=i; }
   else if(kind==='mtr'){ S.mSel=false; S.curPreset=i; if(S.layer>=2)S.editSnd=i; }
   /* the master column header — emitted as mst0 forever, answered never */
-  else if(kind==='mst0')S.mSel=true;
+  else if(kind==='mst0'){S.mSel=true; masterLand();}
   /* the desk rows: pick the channel, then the drag replays the real binding
      (alt+↑↓ level, alt+←→ pan) rather than growing a second way to set them */
   else if(kind==='lvl'||kind==='pan'){ S.curPreset=i; if(S.layer>=2)S.editSnd=i; }
@@ -29223,14 +29246,25 @@ function removeSlotHere(){
 }
 /* '+' from anywhere in a rack, not only from the cell marked '+'. The master
    keeps its own slot list, so it gets the same key through its own door. */
-function addSlotHere(){
-  if(S.mSel&&S.layer>=2){
-    const free=S.master.findIndex(x=>!x.typ);
-    if(free<0){flash('master rack is full');return false;}
-    pushUndo('master slot'); S.mSlot=free; S.mParam=0;
-    flash('new master insert — ↑↓ picks what it is');
-    dirty=true; dirtySave=true; return true;
-  }
+/* S.master holds two things in one list: the CHAIN (rt 0, in series on the mix)
+   and the SENDS (rt 1, side by side, fed by the channels). This is the order the
+   studio draws them in and the order its arrows walk: the chain, then the sends. */
+/* the first time you open it, it opens on what is ON the mix, not on a send */
+let MLANDED=false;
+function masterLand(){ if(MLANDED||!window.STUDIO)return; MLANDED=true; const l=masterLive(); if(l.length)S.mSlot=l[0]; }
+const masterLive=()=>{const a=S.master.map((x,k)=>x.typ?k:-1).filter(k=>k>=0), snd=k=>Math.round(S.master[k].rt)===1;
+  return window.STUDIO?a.filter(k=>!snd(k)).concat(a.filter(snd)):a;};
+/* a new one is the kind of the one you are on, unless the + says which */
+function masterAdd(rt){
+  const free=S.master.findIndex(x=>!x.typ);
+  if(free<0){flash('master rack is full');return false;}
+  if(rt===undefined)rt=window.STUDIO&&S.master[S.mSlot||0]?Math.round(S.master[S.mSlot||0].rt||0):0;
+  pushUndo('master slot'); S.mSlot=free; S.mParam=0; S.master[free].rt=rt;
+  flash('new master '+(rt?'send':'insert')+' — ↑↓ picks what it is');
+  dirty=true; dirtySave=true; return true;
+}
+function addSlotHere(rt){
+  if(S.mSel&&S.layer>=2)return masterAdd(rt);
   const M=MODULES[S.curMod];
   if(!M||!M.slot){flash('nothing to add here — this rack has no slots');return false;}
   return openSlotHere();

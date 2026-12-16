@@ -1,5 +1,25 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
+## 2026-12-16, after the launch — the 1, and the master's two paths
+
+**THE 1 OF A STOPPED TAKE.** Gad: "we used to have automatic detection of the intended 1 of a
+performance, now it seems to not work". Not the studio: the old face did the same. Since
+9b9196c (Aug 11) a stopped take was placed by its own first note only while every OTHER
+lane was empty; with a beat in the set it landed wherever the silent free grid was. One
+phrase at 0 1 2 2.5 3, real keys: 0.46.. on the build before, 0.95.. on the next try; now
+0 1 2 2.5 3, and the loop starts. `retroFree` asks; `STOPAT` is the beat the last run
+stopped on, so jam → stop → tab keeps its place against the beat. tab+N counts from the
+same 1. With the transport RUNNING nothing changed: the beat is the reference.
+A stopped take beside other lanes goes on top of what its lane holds, as a running one does.
+
+**THE MASTER DREW ITS SENDS AS ITS CHAIN.** Gad: "the master channel doesnt show the master
+chain, only the send chain". S.master is one list with two paths in it (rt 0 in series on
+the mix, rt 1 side by side fed by channels). Now two racks, Master chain then Sends, each
+with its own + (`masterAdd(rt)`), arrows walk them as drawn (`masterLive`), first opening
+lands on the chain (`masterLand`), and the Master page draws MIX → chain → OUT, then SENDS.
+Open: removing a master slot still shifts the ones after it, and channels' Sends point at
+slot NUMBERS, so removing Reverb points every reverb send at Delay. Old; not touched.
+
 ## 2026-12-16 — THE STUDIO IS LIVE
 
 Gad: "can push this live? i think its undeniably light years better than our legacy version".
