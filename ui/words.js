@@ -49,7 +49,7 @@ const optKind = (rid, lbl) => lbl === 'wave' ? 'osc' : lbl === 'src' && rid === 
    fit one line of a one-unit key at 1280 wide (tools/probe.sh keys measures
    it); a word that is not here shows on its own. ---- */
 const TIP = {
-  /* the racks, under ⌃ */
+  /* the racks, under ⌥ */
   filter: ['colour', 'the filter: makes the sound darker, brighter or thinner'], env: ['over time', 'an envelope: how the sound starts, holds and dies away'],
   lfo: ['wobble', 'an LFO: moves something up and down by itself'], delay: ['echoes', 'a delay: repeats what you play'], reverb: ['space', 'a reverb: puts the sound in a room'],
   sat: ['grit', 'saturation: warmth first, then distortion'], quality: ['lo-fi', 'quality: wears the sound down'], arp: ['note runs', 'an arpeggio: hold a chord, it plays the notes one by one'],
@@ -147,8 +147,8 @@ const SAID = [
   [/^▦ pattern edit/, () => 'placing notes one step at a time: a letter puts its note on the white line'], [/^▶ live play/, () => 'your keys play again'],
   [/^undo: (.*)/, m => 'took back ' + what(m[1]) + '      ⌘ ⇧ Z puts it back'], [/^redo: (.*)/, m => 'put back ' + what(m[1])],
   [/^([~☆⚡]) (?:wild |new |varied )?(notes|sound|velocities) · ch (\d)/, m => (m[1] === '~' ? 'varied the ' : m[1] === '☆' ? 'new ' : 'wild ') + (m[2] === 'notes' ? 'notes on ' : m[2] === 'sound' ? 'sound on ' : 'feel on ') + nameCh(+m[3]) + BACK],
-  [/^⟳ auto-roll latched — ch (\d)/, m => nameCh(+m[1]) + ' rolls again every time round      ⌥ / stops it'],
-  [/^latch — released (\d+)/, m => 'let go of ' + m[1]], [/^latch$/, () => 'nothing was latched      hold ⌥ and play, and the notes stay on']
+  [/^● REC latched/, () => 'recording stays on      tab ends it'], [/^rec unlatched/, () => 'recording ended' + BACK],
+  [/^play a drum first/, () => 'play a drum first: this belongs to one drum']
 ];
 const RACK = { TAKE: 'Take', MODEL: 'Model', PADS: 'Drums', 'MASTER FX': 'Master chain', SENDS: 'Sends', SOUND: 'Sound', OSC: 'Oscillators', FILT: 'Filters', MOD: 'Modulators', FX: 'Effects', VOICE: 'Voice', PLAY: 'Play style', MASTER: 'Master' };
 const CATW = { kik: 'Kick', snr: 'Snare', hh: 'Hi-hat', cymb: 'Cymbal', perc: 'Perc', tom: 'Tom', wood: 'Wood', zap: 'Zap', bass: 'Bass', keys: 'Keys', chord: 'Chords', lead: 'Lead', pad: 'Pad', plk: 'Pluck', fx: 'Effect', misc: 'Other', all: 'All', kit: 'Kit', audio: 'Audio', proc: 'Procedural', 'e-piano': 'E-piano' };

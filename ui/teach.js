@@ -24,7 +24,7 @@ const up = c => P(c).length === 1 ? P(c).toUpperCase() : P(c);
 const dig = n => 'Digit' + n;
 
 /* the letter that opens this slot, and which of its kind it is. The doors with
-   a name of their own first; ⌃X (any effect) last; ⌃M follows the cursor, so
+   a name of their own first; ⌥X (any effect) last; ⌥M follows the cursor, so
    it is never a promise. */
 function door(c, pi) {
   if (c.master || c.si < 0) return null;
@@ -45,7 +45,7 @@ function turn(D, c, pi, key) {
   const at = k => { const F = magSpec(C, magKey(k, C.slot)); return F && F.spec.key; };
   if (at(C.mag.pri) === key) return ['ArrowUD'];
   if (at(C.mag.sec) === key) return ['ArrowLeft', 'ArrowRight'];
-  for (const p of MAGPAIR) if (C.mag[p.cell] && at(C.mag[p.cell]) === key) return [p.lo, p.hi];
+  for (const p of MAGPAIR) if (at(magCell(C, p.cell)) === key) return [p.lo, p.hi];
   for (const k in C.mag.keys || {}) if (at(C.mag.keys[k]) === key) return [k, 'ArrowUD'];
   return null;
 }
@@ -55,17 +55,25 @@ function cardLesson(c, i, pi) {
   const name = c.prst ? 'Sound' : W.title(c.rid, c.title, true), what = sp ? W.param(sp.lbl, c.rid) : '', say = what && W.say(what);
   const head = (what ? name + ' ' + what : name) + (say ? ' · ' + say : ''), out = {};
   const D = safe(() => door(c, pi));
+  /* a menu in the header: ⌥ and one of the three pairs, on whatever part is open */
+  const hd = sp ? ST.heads(c.dials.map(x => x.sp), {}) : [], hp = hd.indexOf(i), PR = [['BracketLeft', 'BracketRight'], ['Semicolon', 'Quote'], ['Comma', 'Period']][hp];
+  if (hp >= 0 && !(D && safe(() => turn(D, c, pi, sp.key)))) {
+    if (S.layer < 2) out.Enter = ['edit', 'the sound', 'lay'];
+    out.AltLeft = ['hold', S.layer < 2 ? 'then' : 'first', 'lay']; if (!PR) out.ArrowUD = ['choices', 'go to it', 'lay now'];
+    const ks = PR || ['Comma', 'Period']; out[ks[0]] = [what, 'previous', 'lay now']; out[ks[1]] = [what, 'next', 'lay now'];
+    return { hue, out, keys: Object.keys(out), text: head + '      with this part open, hold ⌥, then ' + (PR ? '' : '↓ until it is lit, then ') + show(ks) };
+  }
   if (!D) {
     out.Enter = ['edit', 'the sound', 'lay']; if (what) { out.ArrowLeft = ['back', 'one dial', 'lay']; out.ArrowRight = ['next', 'one dial', 'lay']; out.ArrowUD = ['turn', what, 'lay']; }
     return { hue, out, keys: Object.keys(out), text: head + '      no key of its own: return' + (what ? ', ←→ to reach it, ↑↓ to turn' : ' opens the sound') };
   }
-  const word = D.T2.name === 'sound' ? 'osc' : D.T2.name, steps = ['hold ⌃ ' + up(D.code)];
-  out.ControlLeft = ['hold', 'first', 'lay']; out[D.code] = [word, 'hold too', 'lay now'];
+  const word = D.T2.name === 'sound' ? 'osc' : D.T2.name, steps = ['hold ⌥ ' + up(D.code)];
+  out.AltLeft = ['hold', 'first', 'lay']; out[D.code] = [word, 'hold too', 'lay now'];
   if (D.n > 0 || D.many > 1) { out[dig(D.n + 1)] = ['number ' + (D.n + 1), word, 'lay']; if (D.n > 0) steps.push(String(D.n + 1)); }
   if (sp) {
     const ks = safe(() => turn(D, c, pi, sp.key));
     if (ks) { steps.push(show(ks)); for (const k of ks) out[k] = [what, k === 'ArrowUD' ? 'turn it' : k === ks[0] ? (ks[1] === 'ArrowUD' ? 'pick it' : 'less') : 'more', 'lay now']; }
-    else { out.ControlLeft = out[D.code] = null; for (const k in out) delete out[k];
+    else { out.AltLeft = out[D.code] = null; for (const k in out) delete out[k];
       Object.assign(out, { Enter: ['edit', 'the sound', 'lay'], ArrowLeft: ['back', 'one dial', 'lay'], ArrowRight: ['next', 'one dial', 'lay'], ArrowUD: ['turn', what, 'lay'] });
       return { hue, out, keys: Object.keys(out), text: head + '      no key of its own: return, ←→ to reach it, ↑↓ to turn' }; }
   }
@@ -95,21 +103,21 @@ const PLAIN = [
   ['#st-nav-master', () => L('the whole mix      0', { Digit0: ['Master', 'the mix', 'lay now'] })],
   ['#st-nav-set', () => L('settings      esc', { Escape: ['settings', '', 'lay now'] })],
   ['.dz-t', el => { const m = el.dataset.mode; return m === 'var' ? L('a variation of what is there      /', { Slash: ['dice', 'vary it', 'lay now'] }, '#A88BFF') : m === 'fresh' ? L('something new, from nothing      hold right ⇧, then /', { ShiftRight: ['hold', 'first', 'lay'], Slash: ['dice', 'new', 'lay now'] }, '#A88BFF') : L('anything can happen      hold right ⇧ and ⌥, then /', { ShiftRight: ['hold', 'first', 'lay'], AltLeft: ['hold', 'too', 'lay'], Slash: ['dice', 'wild', 'lay now'] }, '#A88BFF'); }],
-  ['.dz-a', el => { const a = el.dataset.aim; return a === 'sound' ? L('roll the sound      hold `, then /', { ...BS, Slash: ['dice', 'the sound', 'lay now'] }, '#A88BFF') : a === 'vel' ? L('roll how hard the notes play      ⌃ V, let go of ⌃, then /', { ControlLeft: ['hold', 'then let go', 'lay'], KeyV: ['feel', 'keep it down', 'lay'], Slash: ['dice', 'the feel', 'lay now'] }, '#A88BFF') : a === 'slot' ? L('roll only the part you have open      hold ⌃, then / in the editor', { ControlLeft: ['hold', 'first', 'lay'], Slash: ['dice', 'this part', 'lay now'] }, '#A88BFF') : a === 'song' ? L('a whole new song, over every channel      / in settings', { ShiftLeft: ['hold', 'then esc', 'lay'], Slash: ['dice', 'then this', 'lay now'] }, '#A88BFF') : L('roll the notes of this channel      /', { Slash: ['dice', 'vary it', 'lay now'] }, '#A88BFF'); }],
+  ['.dz-a', el => { const a = el.dataset.aim; return a === 'sound' ? L('roll the sound      hold `, then /', { ...BS, Slash: ['dice', 'the sound', 'lay now'] }, '#A88BFF') : a === 'vel' ? L('roll how hard the notes play      hold ⌥ and V, then /', { AltLeft: ['hold', 'first', 'lay'], KeyV: ['feel', 'hold too', 'lay'], Slash: ['dice', 'the feel', 'lay now'] }, '#A88BFF') : a === 'slot' ? L('roll only the part you have open      hold ⌥, then / in the editor', { AltLeft: ['hold', 'first', 'lay'], Slash: ['dice', 'this part', 'lay now'] }, '#A88BFF') : a === 'song' ? L('a whole new song, over every channel      / in settings', { ShiftLeft: ['hold', 'then esc', 'lay'], Slash: ['dice', 'then this', 'lay now'] }, '#A88BFF') : L('roll the notes of this channel      /', { Slash: ['dice', 'vary it', 'lay now'] }, '#A88BFF'); }],
   ['#st-dice', () => isAudioCh(S.curPreset) && !S.mSel ? L('the dice have nothing to roll on a take. Pick another one instead      hold `, then [ ]', { ...BS, BracketLeft: ['take', 'previous', 'lay now'], BracketRight: ['take', 'next', 'lay now'] }, HUE[S.curPreset]) : L('the dice: new notes on this channel      /', { Slash: ['dice', 'vary it', 'lay now'] }, '#A88BFF')],
-  ['#ss-title', () => S.mSel || S.layer >= 2 ? null : L('every sound there is, by kind. Click, or hold `', { ...BS }, HUE[S.curPreset])],
+  ['#ss-title', () => S.mSel || S.layer >= 2 ? null : L('every sound there is, by kind. Click, or tap `', { ...BS }, HUE[S.curPreset])],
   ['#ss-fold', () => S.layer >= 2 ? L('back to the desk      return, or esc', { Enter: ['close', 'the sound', 'lay now'] }) : L('open this sound: its oscillators, filters, effects      return', { Enter: ['edit', 'the sound', 'lay now'] })],
   ['#ss-pv,#ss-nx', () => L(isAudioCh(S.curPreset) ? 'the next take on the shelf      hold `, then [ ]' : 'the next preset of this kind      hold `, then [ ]', { ...BS, BracketLeft: ['preset', 'previous', 'lay now'], BracketRight: ['preset', 'next', 'lay now'] }, HUE[S.curPreset])],
   ['#sb-e button', el => L('the engine: ' + ST.word.engine(el.dataset.v) + '      hold `, then , .', { ...BS, Comma: ['engine', 'previous', 'lay now'], Period: ['engine', 'next', 'lay now'] }, HUE[S.curPreset])],
   ['.sb-r', el => isKit(S.presets[S.curPreset]) ? L(el.textContent + ', this drum      play its key. A click opens it', {}, HUE[S.curPreset]) : L('kind: ' + el.textContent.toLowerCase() + "      hold `, then ; '", { ...BS, Semicolon: ['kind', 'previous', 'lay now'], Quote: ['kind', 'next', 'lay now'] }, HUE[S.curPreset])],
-  ['.sp-pr', el => { const n = +el.dataset.n, nm = el.lastChild.textContent; return n < 10 ? L((isAudioCh(S.curPreset) ? 'the take ' : 'the preset ') + nm + '      hold `, then ' + (n + 1) % 10, { ...BS, [dig((n + 1) % 10)]: [nm, 'preset', 'lay now'] }, HUE[S.curPreset]) : L((isAudioCh(S.curPreset) ? 'the take ' : 'the preset ') + nm + '      past the tenth: hold ` and walk with ↑↓', { ...BS, ArrowUD: ['preset', 'next ones', 'lay now'] }, HUE[S.curPreset]); }],
+  ['.sp-pr', el => { const n = +el.dataset.n, nm = el.lastChild.textContent; return n < 10 ? L((isAudioCh(S.curPreset) ? 'the take ' : 'the preset ') + nm + '      hold `, then ' + (n + 1) % 10, { ...BS, [dig((n + 1) % 10)]: [nm, 'preset', 'lay now'] }, HUE[S.curPreset]) : L((isAudioCh(S.curPreset) ? 'the take ' : 'the preset ') + nm + '      past the tenth: tap `, then ↑↓', { ...BS, ArrowUD: ['preset', 'next ones', 'lay now'] }, HUE[S.curPreset]); }],
   ['.sp-ck', el => { const c = 'Key' + String.fromCharCode(65 + +el.dataset.k); return L('every channel to clip ' + c.slice(3) + '      hold 0, then ' + up(c), { Digit0: ['hold', 'first', 'lay'], [c]: ['all ' + c.slice(3), 'go there', 'lay now'] }, HUE[0]); }],
   ['.sp-c', el => { const i = +el.dataset.ch, c = 'Key' + String.fromCharCode(65 + +el.dataset.k); return L(nameOf(i) + ', clip ' + c.slice(3) + '      hold ' + i + ', then ' + up(c), { [dig(i)]: ['hold', nameOf(i), 'lay'], [c]: ['clip ' + c.slice(3), 'play it', 'lay now'] }, HUE[i]); }],
   ['.sp-s', el => { const c = 'Key' + String.fromCharCode(65 + +el.dataset.k); return L('scene ' + c.slice(3) + '      hold 0 and ⇧, then ' + up(c), { Digit0: ['hold', 'first', 'lay'], ShiftLeft: ['hold', 'too', 'lay'], [c]: ['scene ' + c.slice(3), 'go there', 'lay now'] }, HUE[0]); }],
   ['.sg-gf', el => { const i = +el.id.slice(2); return L(nameOf(i) + ', volume and pan      ' + i + ', then - = for volume' + (i ? ', [ ] for pan' : ''), { [dig(i)]: [nameOf(i), 'pick it', 'lay'], Minus: ['vol −', 'quieter', 'lay now'], Equal: ['vol +', 'louder', 'lay now'], ...(i ? { BracketLeft: ['pan L', 'left', 'lay now'], BracketRight: ['pan R', 'right', 'lay now'] } : {}) }, HUE[i]); }],
   ['.sg-gc', el => { const i = +el.dataset.ch; return L(nameOf(i) + (i ? '      ' + i + ' goes to it. Hold ' + i + ' and the letters are its clips' : ', the whole mix      0'), { [dig(i)]: [nameOf(i), i ? 'go to it' : 'the mix', 'lay now'] }, HUE[i]); }]
 ];
-const BEFORE = { racks: 'hold ⌃, then ', scope: '', shift: 'hold left ⇧, then ', tools: 'hold left ⌘, then ', clips: '', sound: 'hold `, then ' };
+const BEFORE = { racks: 'hold ⌥, then ', scope: '', shift: 'hold left ⇧, then ', tools: 'hold left ⌘, then ', clips: '', sound: 'hold `, then ' };
 function keyLesson(code) {
   const k = ST.keyAt(code); if (!k) return null;
   const nm = (code === 'ArrowUD' ? '↑↓' : up(code));
@@ -128,7 +136,7 @@ function addLesson(gi) {
   if (!A || v.master) return L('add one here, after the last', {});
   const T2 = OPTRACK[A[0]], rk = safe(() => modHolder(S.presets[v.pi], T2.id)[T2.id]), n = rk ? T2.find(rk).length + 1 : 10;
   if (n > 9) return L('add ' + A[1], {});
-  return L('add ' + A[1] + '      hold ⌃ ' + up(A[0]) + ', then ' + n, { ControlLeft: ['hold', 'first', 'lay'], [A[0]]: [T2.name === 'sound' ? 'osc' : T2.name, 'hold too', 'lay'], [dig(n)]: ['new', 'add one', 'lay now'] }, HUE[v.pi]);
+  return L('add ' + A[1] + '      hold ⌥ ' + up(A[0]) + ', then ' + n, { AltLeft: ['hold', 'first', 'lay'], [A[0]]: [T2.name === 'sound' ? 'osc' : T2.name, 'hold too', 'lay'], [dig(n)]: ['new', 'add one', 'lay now'] }, HUE[v.pi]);
 }
 
 /* what is under the pointer, as a lesson. ST.lessonAt is for tools/probe.js */
@@ -136,7 +144,7 @@ function lessonAt(t) {
   if (!t || !t.closest) return null;
   const key = t.closest('.sk'); if (key) return keyLesson(key.dataset.code);
   if (t.closest('.lz-rec,.mv-arm')) return L('press, turn a dial, let go: the move loops. All keys: ⌥ + tab, ↑↓ turns, tab ends it      or hold tab and turn a dial', { AltLeft: ['hold', 'first', 'lay'], Tab: ['rec', 'tap it', 'lay now'], ArrowUD: ['turn', 'the dial', 'lay'] }, '#FF8A80');
-  if (t.closest('.ss-by')) return L('what moves this dial: add, change or remove it      or hold ⌃, then M', { ControlLeft: ['hold', 'first', 'lay'], KeyM: ['mod', 'move it', 'lay now'] }, HUE[S.curPreset]);
+  if (t.closest('.ss-by')) return L('what moves this dial: add, change or remove it      or hold ⌥, then M', { AltLeft: ['hold', 'first', 'lay'], KeyM: ['mod', 'move it', 'lay now'] }, HUE[S.curPreset]);
   if (t.closest('.tl-mv')) return L('a recorded move on this part: click to open its dial      hold ⌫ to clear every move', { Backspace: ['clear moves', 'hold it', 'lay now'] }, '#FF8A80');
   if (t.closest('.lz-aim')) return L('let this modulator move one more dial: press, then click the dial', {}, HUE[S.curPreset]);
   const el = t.closest('[id^="ss-"]') && t.closest('#st-strip');
@@ -146,7 +154,7 @@ function lessonAt(t) {
     return cardLesson(v, m ? +m[1] : null, HOLD.opt ? HOLD.opt.ch : S.curPreset);
   }
   const ad = t.closest('.ss-rk-add,.sg-add'); if (ad) return addLesson(+ad.dataset.g);
-  const rm = t.closest('.lz-x'), lc = rm && ST.lens(); if (lc) { const D = safe(() => door(lc, lc.pi)); return L('remove it. ⌘ Z brings it back' + (D ? '      hold ⌃ ' + up(D.code) + (D.n ? ', then ' + (D.n + 1) : '') + ', then ⌫' : ''), D ? { ControlLeft: ['hold', 'first', 'lay'], [D.code]: [D.T2.name === 'sound' ? 'osc' : D.T2.name, 'hold too', 'lay now'], ...(D.n ? { [dig(D.n + 1)]: ['number ' + (D.n + 1), '', 'lay'] } : {}), Backspace: ['remove', 'it goes', 'lay now'] } : {}, HUE[lc.pi]); }
+  const rm = t.closest('.lz-x'), lc = rm && ST.lens(); if (lc) { const D = safe(() => door(lc, lc.pi)); return L('remove it. ⌘ Z brings it back' + (D ? '      hold ⌥ ' + up(D.code) + (D.n ? ', then ' + (D.n + 1) : '') + ', then ⌫' : ''), D ? { AltLeft: ['hold', 'first', 'lay'], [D.code]: [D.T2.name === 'sound' ? 'osc' : D.T2.name, 'hold too', 'lay now'], ...(D.n ? { [dig(D.n + 1)]: ['number ' + (D.n + 1), '', 'lay'] } : {}), Backspace: ['remove', 'it goes', 'lay now'] } : {}, HUE[lc.pi]); }
   const N = t.closest('.sg-gl') && ST.noteAt && ST.noteAt();
   if (N) { const K2 = { ...SH, KeyP: ['steps', 'on, off', 'lay now'] }, hue = HUE[N.i];
     return L(N.ev ? (N.end ? 'pull to make this note longer or shorter' : 'drag this note to move it: down is later, across is higher. Double click removes it') : 'double click puts a note here. With the keys: hold left ⇧, then P', N.ev ? {} : K2, hue); }

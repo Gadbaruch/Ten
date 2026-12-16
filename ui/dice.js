@@ -5,8 +5,8 @@
    the chip itself is the Vary throw, the same as pressing `/`.
    It says, at every moment, what `/` will do if you press it now: which
    way it throws and what it is aimed at. The aim comes from the same place
-   rollKey() reads it — the scope you are holding (`\` sound, ⌃n notes,
-   ⌃v feel), else what the layer you are on generates (the beat on layer 0,
+   rollKey() reads it — the scope you are holding (`\` sound, ⌥n notes,
+   ⌥v feel), else what the layer you are on generates (the beat on layer 0,
    this channel's notes above it). A held scope lights its chip.
 
    The mouse: an aim chip picks what a CLICKED throw is aimed at (it does not

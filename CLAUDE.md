@@ -145,7 +145,7 @@ arrows, `-/=` and the letters belong to THAT param, and so do the modifiers:
        not a request to leave the scope open.
 - `⌘`  fine step, everywhere, since 2026-12-15 (left ⌥ too, inside a scope).
        History, from when ⌥ held the scopes:
-- `⌥`  fine step — but ONLY when the scope is held by its LETTER. Tap the
+- `⌥`  (NOT since 2026-12-16: ⌥ is what holds the scope.) Was a fine step, but ONLY when the scope is held by its LETTER. Tap the
        letter and let go and the scope rides on ⌥ through ALTSUS, at which
        point ⌥ is STRUCTURE, not a modifier: it is down for every arrow you
        press, so reading it as "fine" pins the step at 0.1 forever and makes ⇧
@@ -185,6 +185,29 @@ The rule behind all three: **a key that is holding something open is not also a
 modifier of it.** Any new modifier in a scope gets asked that question.
 
 ## THE FOUR MODIFIERS, and which is which
+
+**REARRANGED 2026-12-16 (Gad: "lets hide latch and bring scope back to options,,,
+control is controlling too much mac stuff"). Where the older text below says
+otherwise, this wins:**
+
+    LEFT ⌥    PARTS (scopes). `SCOPEKEY`, NumLock too. ⌥ + a letter opens the
+              sound on that part and it STAYS OPEN. With a sound open and no
+              letter held, ⌥ is about THE PART YOU ARE ON (`partKey`):
+                [ ] type    ; ' and , . the next two choices (mode, destination)
+                -/= amount  ⇧ -/= remove, add    ←→ the part beside it
+                ↑↓ which two choices, when there are more    return: where to
+              ⌥ + tab leaves recording on, tab ends it.
+    LEFT ⌃    THE MAC'S. Not answered, not swallowed (`MACCTRL`).
+    LATCH     on no key. `LATCHKEY=c=>false`; the code is all there.
+    FINE STEP ⌘. ⌥ is fine only under the mouse (`e.mouse`).
+
+**CHOICES AND DIALS.** The menus in a part's header are its choices
+(`STUDIO.heads`); arrows never stand on one while the part has a dial. A play
+style is all menus, so only its type counts. A new param that is a menu gets its
+⌥ pair by itself; one that is a dial gets the arrows.
+
+**THE SOUNDS**: hold ` for a look, TAP it and the list stays open. ↑↓ walks the
+list as it is drawn (↓ is down), ←→ goes between kinds and sounds, `, .` engine.
 
 Rearranged 2026-08-15 (Gad). Each one now means exactly one thing:
 

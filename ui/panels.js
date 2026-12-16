@@ -92,11 +92,14 @@ ST.texts.push(() => {
   const e0 = ST.sound.now('engine'), k0 = k === 'pad' ? (S.prepFocus == null ? -1 : pcOf(S.prepFocus)) : ST.sound.now(k);
   E.forEach(([v]) => put($('sb-e_' + v), v === e0 ? 'on' : '', 'class'));
   K.forEach(([v], n) => { const el = $('sb-k_' + n); if (el && put(el, 'sp-row sb-r' + (v === k0 ? ' on' : ''), 'class') | turned && v === k0) show(el, kB); });
-  /* which of the three the arrows are on */
-  const c = ST.sound.card(), f = c && c.on && c.dials[c.foc] ? c.dials[c.foc].lbl : '';
-  put(eB, 'sb-e' + (f === 'engine' ? ' foc' : ''), 'class'); put(kB, 'sp-b' + (f && f === k ? ' foc' : ''), 'class');
-  put(pB, 'sp-b' + (f === 'preset' || f === 'sample' || f === 'kit' || (f === 'prst' && k === 'type') ? ' foc' : ''), 'class');
+  /* which list the arrows are in: ←→ goes between them */
+  put(kB, 'sp-b' + (HOLD.i && HOLD.iCol === 'type' ? ' foc' : ''), 'class');
+  put(pB, 'sp-b' + (HOLD.i && HOLD.iCol !== 'type' ? ' foc' : ''), 'class');
 });
+/* TWO COLUMNS READ DOWN, THEN ACROSS (Gad, 2026-12-16: the arrows were flipped):
+   ↓ is always the one under it */
+ST.measures.push(() => { for (const [b, w] of [[kB, 90], [pB, $('st-body').className === 'play' ? 150 : 104]]) {
+  const n = b.childElementCount, cols = Math.max(1, Math.floor(b.clientWidth / w)), rows = String(Math.ceil(n / cols)); if (n && b.style.getPropertyValue('--rows') !== rows) b.style.setProperty('--rows', rows); } });
 
 /* ---------------- CLIPS ---------------- */
 /* channels down, letters across: every letter any channel has used, and one

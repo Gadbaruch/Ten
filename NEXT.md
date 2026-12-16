@@ -1,5 +1,35 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
+## 2026-12-16, late — ⌥ is the parts key, types are off the arrows, and saving
+
+Gad: "lets hide latch and bring scope back to options… when removing scope button keep the
+param/strip open… when i open a slot i want to have it land on the params… maybe -= while
+scope is pressed for amount/mix and [] for slot type… the presets… the arrow action is
+flipped". And: "can you also make sure save work?" The scheme is in CLAUDE.md, THE FOUR MODIFIERS.
+
+- **What it costs:** no held notes, no latched pads or mutes (latch is on no key); ⌥ = and
+  ⌥ - no longer add and remove (⌥⇧ does); ⌥ with the arrows is no longer a fine step (⌘ is);
+  ⌫ on a part resets the dial you are on, since you no longer land on the type.
+- **Checked with keys on a copy:** 60 steps of → on a synth, 45 on procedural and audio: never
+  on a choice. Probes: mods 45/45, ui 75/75, strip 69/69, teach 33/33, moves 22/22, features
+  0 wrong on all three screens.
+- **SAVING.** ⌘S, ⌘S again, ⌘⇧S, ⌘L, reload, preset save, file out and in: all come back the
+  same. Two holes closed. (1) A save that did not fit in the browser said "saved": the failure
+  was painted over in the same breath, for sets AND presets. Now a set falls back to saving
+  without its audio and says so, or says NOT saved. (2) After a reload the page forgot which
+  slot the set lives in, so ⌘S asked again: kept in `ten-slot`. SAVEV and the format did not change.
+- `load()` fills in defaults a preset never stored, so serialize → load → serialize is not
+  byte-equal the first time. Compare after one load.
+- The rhythm gate's ↑ took hits AWAY; it adds them now. Left alone: its label says one more
+  hit than it plays (`lbl:v=>(v+1)`, the engine uses p1 as is).
+- NOT TESTED: a real Mac keyboard holding ⌥ (dead keys; keys are read by `code`, so it should
+  not matter), and the board's LEDs.
+
+**QA, most doubtful first.** 1 ⌥F then let go: the sound stays open on cutoff. 2 ⌥ alone: every
+menu wears its key; `[ ]` changes the type. 3 tap `: the list stays, ↓ is down, ←→ swaps lists,
+return keeps. 4 ⌃ does nothing in TEN. 5 ⌥ tab, ↑↑↑, tab: the dial moves by itself. 6 ⌥ return on a
+modulator: the list of places. 7 save, reload, ⌘S: goes back without asking.
+
 ## 2026-12-16, after the launch — the 1, and the master's two paths
 
 **THE 1 OF A STOPPED TAKE.** Gad: "we used to have automatic detection of the intended 1 of a

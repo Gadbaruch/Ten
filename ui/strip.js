@@ -99,36 +99,22 @@ const tm = sl => Math.max(0.1, Math.min(4, sl.tmul ?? 1));     // stored 0.1..4,
 const bus = pi => pi === 0 ? engine.mAn : engine.buses[pi] && engine.buses[pi].an;
 const live = (pi, si) => { const b = pi ? engine.buses[pi] : null; return b && b.fxLive && b.fxLive[si]; };
 
-/* ---- A HELD SCOPE (⌃ + a letter), read from the engine's own record of it:
-   which channel, which slot, which param its arrows are on. On the desk the
-   strip opens on that slot for as long as the scope lives — held, riding on ⌃,
-   or latched — and folds when it goes (Gad, 2026-12-15: "holding scope should
-   open the editor"). A view only: the engine's layer and cursor stay put. ---- */
+/* ---- A HELD SCOPE (⌥ + a letter), read from the engine's own record of it:
+   which channel, which slot, which param its arrows are on. It opens the sound
+   for real (index.html, scopeOpens) and leaves it open, so there is no view of
+   it to draw here: the mouse only has to know whose arrows it would be pressing. ---- */
 function scope() {
   const H = HOLD.opt, T2 = H && OPTRACK[H.c], pre = H && S.presets[H.ch]; if (!T2 || !pre) return null;
   return safe(() => {
     const mi = MODULES.findIndex(M => M && M.id === T2.id), rk = modHolder(pre, T2.id)[T2.id];
     const si = H.nav ? H.si : rk.indexOf(optSlot(H.ch, H.c, false)); if (mi < 0 || !rk[si]) return null;
-    const key = H.nav ? H.fld : T2.dial.p;
-    return { H, ch: H.ch, mi, si, key, foc: Math.max(0, paramsFor(mi, rk[si]).findIndex(x => x.key === key)) };
+    return { H, ch: H.ch, mi, si, key: H.nav ? H.fld : T2.dial.p };
   }, null);
-}
-/* a TAP is not a hold: the editor waits a moment, so a quick ⌃F does not flash
-   it open and shut. Turning something (optUsed) or already being open skips
-   the wait, and so does the next letter of a riding scope. */
-let hSeen = 0, hOpen = false;
-function held() {
-  const h = S.layer === 1 && !S.mSel ? scope() : null;
-  if (!h) { hSeen = 0; hOpen = false; return null; }
-  if (!hSeen) hSeen = performance.now();
-  if (!hOpen && !HOLD.optUsed && !HOLD.optLatched && performance.now() - hSeen < 160) return null;
-  hOpen = true; return h;
 }
 
 /* ---- THE MODEL: every group and card, from the engine, every text tick ---- */
 function model() {
   const out = { title: '', sub: '', hue: '#8CF0D2', groups: [], prst: null, live: S.layer >= 2, pi: 0, editing: false };
-  const hs = out.held = held(); if (hs) out.live = true;
   if (S.mSel) {
     out.title = 'Master'; out.sub = 'the whole mix'; out.hue = HUE[0]; out.editing = true; out.master = true;
     const ms = S.master || [], cur = S.mSlot | 0;
@@ -148,14 +134,14 @@ function model() {
     out.groups.push(g0, g1);
     return out;
   }
-  const pi = hs ? hs.ch : S.layer >= 2 ? S.editSnd : S.curPreset, pre = S.presets[pi];
+  const pi = S.layer >= 2 ? S.editSnd : S.curPreset, pre = S.presets[pi];
   out.pi = pi; out.editing = pi === S.editSnd;
   if (!pre) return out;
   out.title = word.name(pre.name) || 'Ch ' + pi; out.hue = HUE[pi] || out.hue;
   out.sub = 'ch ' + pi + ' · ' + safe(() => engineName(pre), '');
   const ed = out.editing, kit = safe(() => isKit(pre), false), noPad = kit && S.prepFocus == null;
-  const onRack = mi => hs ? hs.mi === mi : ed && S.layer >= 2 && S.curMod === mi;
-  const atSlot = hs ? hs.si : S.curSlot, focOf = cp => hs ? hs.foc : cp ? S.curParam | 0 : S.slotParam | 0;
+  const onRack = mi => ed && S.layer >= 2 && S.curMod === mi;
+  const atSlot = S.curSlot, focOf = cp => cp ? S.curParam | 0 : S.slotParam | 0;
   /* PRST, for the left panel: the engine's own instFields, which read the
      edited channel — so only while this IS the edited channel */
   const pm = PRSI();
@@ -200,7 +186,7 @@ function model() {
     if (noPad && M.id !== 'fx') {
       g.add = false;
       if (M.id === 'osc') g.name = 'PADS';
-      if (M.id === 'osc') g.cards.push(Object.assign({ key: 'pads', si: -1, kind: 'cp', title: 'Pick a drum', long: 'Pick a drum: click one, or play its key', on: hs ? MODULES[hs.mi].id !== 'fx' : onRack(mi), foc: 0, pads: pads12(pre).map(([i, nn, name]) => ({ i, nn, name })), dials: [] }, base));
+      if (M.id === 'osc') g.cards.push(Object.assign({ key: 'pads', si: -1, kind: 'cp', title: 'Pick a drum', long: 'Pick a drum: click one, or play its key', on: onRack(mi), foc: 0, pads: pads12(pre).map(([i, nn, name]) => ({ i, nn, name })), dials: [] }, base));
       else g.wait = true;
       continue;
     }
@@ -345,14 +331,13 @@ function ctlHtml(c, d, k) {
 /* ---- moving the engine's cursor to a card: the click's first job ---- */
 const mine = (c, h) => !!h && !c.master && c.mi === h.mi && c.si === h.si && V && V.pi === h.ch;
 function goCard(c) {
-  if (mine(c, held())) return;           // a held scope is already on it
   ST.enter();
   if (c.master) { if (!S.mSel) return; if ((S.mSlot | 0) !== c.si) mouseFocus('msl', c.si); return; }
   if (S.curMod !== c.mi) mouseFocus('mod', c.mi);
   if (c.si >= 0 && S.curSlot !== c.si) mouseFocus('sl', c.si);
 }
 /* the setup tile opens on its own first field, not on the engine in the browser */
-function toCard(c) { goCard(c); if (!c.prst || mine(c, held())) return; const i = fresh(c).dials.findIndex(d => !d.side); if (i >= 0) mouseFocus('cp', i); }
+function toCard(c) { goCard(c); if (!c.prst) return; const i = fresh(c).dials.findIndex(d => !d.side); if (i >= 0) mouseFocus('cp', i); }
 /* WHILE A SCOPE IS HELD THE ARROWS ARE ITS OWN, and the mouse turns params
    through the arrows — so aim the scope at the param (its letters' own call)
    instead of moving a cursor it does not read. On any other slot the arrow
@@ -379,6 +364,7 @@ function seek(c, i, target) {
     bump(target > cur ? 1 : -1, false, false);
     const d2 = fresh(c).dials[i]; if (!d2 || Math.round(d2.raw) === cur) break;   // the end of the list
   }
+  landDial();                            // chosen with the mouse: the arrows go back to the dials
 }
 let menuEl = null;
 function closeMenu() { if (menuEl) { menuEl.remove(); menuEl = null; } }
@@ -396,7 +382,23 @@ function openMenu(c, i, anchor) {
   menuEl._k = c.key + i;
 }
 addEventListener('pointerdown', e => { if (menuEl && !e.target.closest('.ss-c.menu,#sk-Escape')) closeMenu(); });
-addEventListener('keydown', e => { if (menuEl && e.code === 'Escape') { closeMenu(); ST.spendEsc(); } }, true);
+/* AN OPEN LIST IS WALKED WITH THE ARROWS, the way it looks: to the nearest one
+   in that direction. Return takes it, esc leaves it. */
+addEventListener('keydown', e => {
+  if (!menuEl) return;
+  if (e.code === 'Escape') { closeMenu(); ST.spendEsc(); return; }
+  const ar = /^Arrow(Up|Down|Left|Right)$/.exec(e.code); if (!ar && e.code !== 'Enter') return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const all = [...menuEl.querySelectorAll('[data-o]')], cur = menuEl.querySelector('.at') || menuEl.querySelector('.on') || all[0]; if (!cur) return;
+  if (!ar) { if (!e.repeat) cur.click(); return; }
+  const c = cur.getBoundingClientRect(), v = ar[1] === 'Up' || ar[1] === 'Down', d = ar[1] === 'Down' || ar[1] === 'Right' ? 1 : -1;
+  let best = null, bd = 1e9;
+  for (const b of all) { if (b === cur) continue; const r = b.getBoundingClientRect(), dx = (r.left - c.left), dy = (r.top - c.top), go = (v ? dy : dx) * d, off = Math.abs(v ? dx : dy); if (go > 2 && go + off * 4 < bd) { bd = go + off * 4; best = b; } }
+  if (!best && v) best = all[all.indexOf(cur) + d];           // the end of a column: on into the next
+  if (best) { cur.classList.remove('at'); best.classList.add('at'); best.scrollIntoView({ block: 'nearest' }); }
+}, true);
+/* ⌥ and return on a modulator: the whole list of places it can go */
+ST.destList = k => { const c = CARDS.find(x => x.on), b = c && $(ID(c, 'd' + k)), p = b && b.querySelector('.ss-pill'); if (p) { openMenu(c, k, p); menuEl._k = c.key + k; } };
 
 /* PICK A KIT PAD, and hear it */
 function pickPad(pc) { ST.enter(); focusPad(pc); hear(pc); }
@@ -417,7 +419,7 @@ function removeCard(c) { const desk = S.layer < 2; goCard(c); removeSlotHere(); 
    that began on the desk goes in for as long as it lasts and comes back out
    the way escape does — and the lens stays folded while it does. ---- */
 let DRAG = null;                        // { key, desk, x, y, ax, ay, on }
-const shaping = v => S.layer >= 2 ? !(DRAG && DRAG.desk) : !!v.held && allCards(v).some(c => c.on);
+const shaping = v => S.layer >= 2 ? !(DRAG && DRAG.desk) : false;
 /* out of the sound: escape's own last line. The library (layer 3) goes through
    escape itself, which puts back the sound you were auditioning over. */
 function leave() { if (S.layer === 3) ST.tap('Escape'); if (S.layer === 2) surface(); }
@@ -425,12 +427,12 @@ function leave() { if (S.layer === 3) ST.tap('Escape'); if (S.layer === 2) surfa
    the options on screen"): the sound's name, ‹ ›, and the way in. The name opens
    the browser as a card OVER the notes, so nothing moves; holding ` does too. It
    stays up while you try sounds, until esc, return or a click anywhere else. */
-let BRW = false;
-ST.browse = on => { BRW = on == null ? !BRW : !!on; };
+/* The engine holds whether it is open (HOLD.i): a click on the name is a tap of `,
+   so the arrows, the digits and return mean the same whichever way you came in. */
+ST.browse = on => { if ((on == null ? !HOLD.i : !!on) !== !!HOLD.i) ST.tap('Backquote', { key: '`' }); };
 const brwKey = () => { const l = S.layer === 1 && !S.mSel && ST.keyLayer && ST.keyLayer(); return !!l && l.id === 'sound'; };
 host.querySelector('.ss-id').addEventListener('click', e => { if (S.layer >= 2 || e.target.closest('button,.ss-mx,.ss-lp')) return; if (S.mSel) ST.enter(); else ST.browse(); });
-addEventListener('pointerdown', e => { if (BRW && !e.target.closest('.ss-snd')) BRW = false; }, true);
-addEventListener('keydown', e => { if (!BRW) return; if (e.code === 'Escape' || e.code === 'Enter') { BRW = false; e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+addEventListener('pointerdown', e => { if (HOLD.i && HOLD.iStay && !e.target.closest('.ss-snd,#st-keys')) soundsShut(); }, true);
 /* THE LOOP'S LENGTH was nowhere on this face and had no mouse at all (the sweep,
    2026-12-15). The buttons press tab and an arrow, which is the whole gesture */
 for (const [id, d] of [['ss-lp1', 0], ['ss-lp2', 1]]) $(id).addEventListener('click', e => ST.chord(['Tab', e.shiftKey ? (d ? 'ArrowRight' : 'ArrowLeft') : (d ? 'ArrowUp' : 'ArrowDown')]));
@@ -461,7 +463,7 @@ function mixText(v) {
   put($('ss-panv'), P ? (P < 0 ? 'L ' : 'R ') + Math.abs(P) : 'middle'); put($('ss-panb'), 'left:' + (50 + P / 2) + '%', 'style');
 }
 const loopSay = l => { if (!l) return ''; if (l.auto && !l.events.length) return 'auto'; const b = l.len / 4, n = x => String(+x.toFixed(2)); return b >= 1 && !(b * 2 % 1) ? n(b) + (b === 1 ? ' bar' : ' bars') : n(l.len) + (l.len === 1 ? ' beat' : ' beats'); };
-$('ss-fold').addEventListener('click', () => { if (S.layer >= 2) { leave(); return; } const h = held(); ST.enter(); if (h) { mouseFocus('mod', h.mi); mouseFocus('sl', h.si); } });
+$('ss-fold').addEventListener('click', () => { if (S.layer >= 2) { leave(); return; } ST.enter(); });
 
 /* ---- DOM, rebuilt only when the SHAPE changes: which cards, their params,
    their picture. Values are written on change; the arcs and pictures are
@@ -502,7 +504,11 @@ let LENS = '', L = null;                 // the card key in the lens, and its ca
    one row, in its own order. ST.order is the same rule as indexes, for the
    engine's arrows (walkStrip): what they walk is what is drawn. */
 function prep(c) { c.dials.forEach(d => { d.kind = ctlKind(d); d.body = !!c.prst; if (c.prst && !c.solo && d.kind === 'dial') d.kind = 'step'; }); c.ek = c.key === 'aud' ? 'aud' : c.slot ? edKind(c.rid, c.slot) : null; }
-ST.order = (specs, M) => { const ix = specs.map((x, i) => i); if (M && M.prs) return ix;
+/* which of them are CHOICES (the header's menus) and not dials: the engine keeps
+   its arrows off these, and ⌥'s pairs turn them (index.html, partKey) */
+ST.heads = (specs, M) => specs.map((sp, i) => i).filter(i => { const sp = specs[i]; if (!sp || !sp.type) return false; const d = { sp, lbl: sp.lbl || sp.k }; d.kind = ctlKind(d); return d.kind !== 'info' && isHead(d); }).sort((a, b) => (specs[a].key === '_rt') - (specs[b].key === '_rt') || a - b);      // which of several places comes after the place itself
+ST.order = (specs, M) => { const ix = specs.map((x, i) => i);
+  if (M && M.prs) return ix.filter(i => !inSide(S.presets[S.editSnd], specs[i].k));      // the engine and the sounds are the list's, not the arrows'
   const hd = specs.map(sp => { const d = { sp: sp && sp.type ? sp : null, lbl: sp && (sp.lbl || sp.k) }; d.kind = ctlKind(d); return isHead(d); });
   return ix.filter(i => hd[i]).concat(ix.filter(i => !hd[i])); };
 const X = c => c.rm ? `<button type="button" class="sc-x" title="remove this slot (undo brings it back)">×</button>` : '';
@@ -724,6 +730,19 @@ function links(v) {
 ST.lens = () => L; ST.clip = () => CLIP; ST.view = () => V; ST.norm = norm;
 ST.toDial = a => { const c = allCards(model()).find(x => x.rid === a.rack && (x.si < 0 || x.si === +a.slot)) || (a.rack === 'aud' && allCards(model()).find(x => x.key === 'aud')); if (!c) return null;
   goCard(c); const f = fresh(c); prep(f); const i = f.dials.findIndex(d => d.sp && d.sp.key === a.key); if (i >= 0) mouseFocus(f.kind, i); return i < 0 ? null : { c: f, i }; };
+/* ---- WHILE ⌥ IS DOWN EVERY CONTROL WEARS ITS KEY: the pairs are only quick if
+   you can see which one is the type and which one is where it goes ---- */
+function keyMarks() {
+  const M = {}, c = L;
+  if (c && S.layer >= 2 && KM.scp) safe(() => {
+    const H = HOLD.opt;
+    if (H && H.nav) { const C = magCtx(H), at = k => { const F = k && magSpec(C, k); return F ? F.px : -1; };
+      M[at(magCur(H, C))] = '↑↓'; const s = at(magKey(C.mag.sec, C.slot)); if (s >= 0 && !M[s]) M[s] = '← →';
+      for (const P of MAGPAIR) { const i = at(magCell(C, P.cell)); if (i >= 0 && !M[i]) M[i] = P.lbl.replace('-/=', '- ='); } }
+    else if (!H) { const P = partHere(); if (P) { M[P.typ] = '[ ]'; M[P.a] = "; '"; M[P.b] = ', .'; M[P.amt] = '- ='; } }
+  });
+  if (c) c.dials.forEach((d, i) => { const el = $(ID(c, 'd' + i)); if (el && (el.dataset.key || '') !== (M[i] || '')) { if (M[i]) el.dataset.key = M[i]; else delete el.dataset.key; } });
+}
 /* ---- text, ≤30 Hz ---- */
 ST.texts.push(() => {
   const v = model(); V = v;
@@ -747,15 +766,16 @@ ST.texts.push(() => {
   put($('ss-key'), v.master ? '0' : String(v.pi));
   host.style.setProperty('--hue', v.hue);
   put($('ss-title'), v.title);
-  put($('ss-sub'), S.layer >= 2 || v.held ? v.sub : v.master ? masterLine(v) : kindLine(v));
+  put($('ss-sub'), S.layer >= 2 ? v.sub : v.master ? masterLine(v) : kindLine(v));
   put($('ss-lp'), 'ss-lp' + (v.master ? ' gone' : ''), 'class'); if (!v.master) put($('ss-lpv'), loopSay(S.patterns[S.editPat].lanes[S.curPreset]));
   mixText(v);
-  if (S.layer !== 1 || S.mSel) BRW = false;
+  if (HOLD.i && HOLD.iStay && (S.mSel || S.layer < 1)) soundsShut();
+  keyMarks();
   put($('ss-pv'), v.master ? 'gone' : '', 'class'); put($('ss-nx'), v.master ? 'gone' : '', 'class');
   const shape = shaping(v);
-  put(host, (shape ? 'live' : '') + (v.master ? ' mst' : '') + (!shape && (BRW || brwKey()) ? ' brw' : ''), 'class') && ST.moved();
+  put(host, (shape ? 'live' : '') + (v.master ? ' mst' : '') + (!shape && brwKey() ? ' brw' : ''), 'class') && ST.moved();
   if (put(bodyEl, shape ? 'shape' : 'play', 'class')) { if (!shape) closeMenu(); else { fit(); lastOn = ''; } ST.moved(); }
-  put($('ss-fold'), v.held && shape ? 'Keep open' : shape ? 'Close ↵' : v.master ? 'Edit effects ↵' : 'Edit sound ↵');
+  put($('ss-fold'), shape ? 'Close ↵' : v.master ? 'Edit effects ↵' : 'Edit sound ↵');
   put($('ss-lz-t'), L ? (L.prst ? L.title : L.long || nameOf(L, true)) || '' : '');
   put($('ss-lz-s'), tell(L));
   if (v.prst && $('ss-rkp')) put($('ss-rkp'), 'ss-rk' + (v.prst.on ? ' on' : ''), 'class');
@@ -802,7 +822,10 @@ const hear = pc => { if (!S.mSel) hearSound(S.curPreset, pc); };
 /* for the browser (ui/panels.js): the sound's own fields, and a choice by name */
 ST.sound = { card: () => V && !V.master ? V.prst : null, pad: pickPad, open: () => { if (V && V.prst) goCard(V.prst); },
   hear,
-  pick(lbl, v) { const desk = S.layer < 2; ST.enter(); const c = fresh(V.prst), i = c ? c.dials.findIndex(d => d.lbl === lbl) : -1; if (i < 0) return; focusP(c, i); if (aimed) pickField(lbl, v); if (desk && S.layer === 2) surface(); hear(); },     // picked on the desk: stay on the desk
+  pick(lbl, v) { const desk = S.layer < 2; ST.enter(); const was = [S.curMod, S.curSlot, S.slotParam, S.curParam]; const c = fresh(V.prst), i = c ? c.dials.findIndex(d => d.lbl === lbl) : -1; if (i < 0) return; focusP(c, i); if (aimed) pickField(lbl, v);
+    /* the arrows stay on the dial they were on: the lists have their own (hold or tap `) */
+    [S.curMod, S.curSlot, S.slotParam, S.curParam] = was; const sp = specsHere(), M = MODULES[S.curMod], at = flatView(S.curMod) ? S.curParam : S.slotParam; if (!sp || M.prs || !sp[at] || (M.slot && !flatView(S.curMod) && M.abbr(modHolder(S.presets[S.editSnd], M.id)[M.id][S.curSlot] || {}) === '···')) landSlot();
+    if (desk && S.layer === 2) surface(); hear(); },     // picked on the desk: stay on the desk
   picks: lbl => picksOf(lbl, S.presets[V.pi]) || [], now: lbl => { const p = S.presets[V.pi]; return pickNow(lbl, p, lbl === 'model' ? p.pmodel || PROCNAMES[0] : ''); } };
 
 /* ---- measure: arcs and pictures, and the box each is clipped to ---- */

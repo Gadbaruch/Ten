@@ -3,7 +3,7 @@
 Written by `node tools/features.js` from `ui/features.js`. Do not edit by hand.
 The Find window (⌘F) also lists what the engine names itself: the parts of a sound, every setting, the pads and the note tricks.
 
-99 features. 83 by key and mouse, 9 by key only, 7 by mouse only. All of them in Find.
+103 features. 88 by key and mouse, 8 by key only, 7 by mouse only. All of them in Find.
 
 ## Play
 
@@ -13,7 +13,6 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Play notes | A or any letter | click the drawn keys |
 | Octave down, up | , and . | click those keys |
 | How hard your keys play | left ⇧ + , and . | click left ⇧, then the key |
-| Keep notes sounding | hold left ⌥ and play | **none** |
 | Silence a channel for a moment | hold ⌫ while the loop plays | press that key |
 | Tempo | left ⇧ + B in time | drag the number |
 | Tempo, step by step | left ⇧ + M + ↑ or ↓ | wheel on the number |
@@ -30,7 +29,6 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 |---|---|---|
 | Keep what you just played | tab | click REC |
 | Record while held | hold tab and play | press and hold REC |
-| Leave recording on | left ⌥ + tab | Find, Do it |
 | Keep the last 1 to 10 bars | tab + 2 the digit is how many bars | Find, Do it |
 | Replace, layer or duck | left ⇧ + O | click Replace |
 | Erase as it passes | hold tab + ⌫ while the loop plays | **none** |
@@ -38,6 +36,7 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Place notes by step | left ⇧ + P letters then place, ↑↓ moves | click the lane to move the line |
 | Clear a channel’s notes | 5 + ⌫ the digit is the channel | **none** |
 | Clear this channel | right ⇧ + ⌫ | Find, Do it |
+| Leave recording on | left ⌥ + tab tab ends it | Find, Do it |
 | Clear every channel | hold right ⇧ + ⌫ for a second | Find, Do it |
 
 ## Loop
@@ -70,7 +69,7 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 
 | What | Keys | Mouse |
 |---|---|---|
-| Choose a sound | hold \` and a digit. Or \ | click the sound’s name |
+| Choose a sound | \` then ↑↓ or a digit. Hold it for a quick look | click the sound’s name |
 | Next or previous preset | \` + ] or [ | ‹ and › by the name |
 | Next kind of sound | \` + ' or ; | pick it in the list |
 | Change the engine | \` + . or , | Synth, Kit, Procedural, Audio |
@@ -78,23 +77,28 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Open the sound | return | Edit sound, or double click the channel’s name |
 | Walk the dials and turn them | ↑ turns, ←→ walks. Right ⇧ big steps, ⌘ fine | drag a dial. Double click resets it |
 | Change a dial for one note only | right ⌘ + ↑ or ↓ | **none** |
-| Switch a part off, or reset a dial | ⌫ | remove, on the part |
-| Add a part | left ⌃ + = | the + by each group |
-| Remove a part | left ⌃ + - | remove, on the part |
+| Reset a dial | ⌫ | double click it |
+| Change what a part is | left ⌥ + ] or [ | the first menu on the part |
+| Change its mode, or where it goes | left ⌥ + ' or ; and , . for the next one. ↑↓ when there are more | the menus on the part |
+| More or less of a part | left ⌥ + = or - | drag that dial |
+| Go to the next part | left ⌥ + → or ← | click it |
+| Add a part | left ⌥ + left ⇧ + = | the + by each group |
+| Remove a part | left ⌥ + left ⇧ + - | remove, on the part |
 | This sound as text | left ⌘ + J | click left ⌘, then the key |
-| Move a channel up or down | hold left ⌃ + N ↑↓ octaves, ←→ semitones | **none** |
-| How hard a channel plays | hold left ⌃ + V ↑↓ | **none** |
+| Move a channel up or down | hold left ⌥ + N ↑↓ octaves, ←→ semitones | **none** |
+| How hard a channel plays | hold left ⌥ + V ↑↓ | **none** |
 
 ## Movement
 
 | What | Keys | Mouse |
 |---|---|---|
-| Make a dial move by itself | left ⌃ + M then L, E, V, K or / | the + above a dial |
+| Choose what a modulator moves | left ⌥ + return then the arrows and return | open it, then its second menu |
+| Make a dial move by itself | left ⌥ + M then L, E, V, K or / | the + above a dial |
 | Record a dial moving | hold tab and turn the dial | Rec dial, then turn it |
 | Record a dial with the keys alone | left ⌥ + tab ↑↓ turns, tab ends it | Find, Do it |
 | Clear every recorded move | hold ⌫ for a second | Find, Do it |
-| Clear the moves of this part | left ⌃ + ⌫ | click loop above the dial, then remove |
-| Go to the next recorded dial | left ⌃ + \` with caps lock on | click the red dot on a part |
+| Clear the moves of this part | left ⌥ + ⌫ | click loop above the dial, then remove |
+| Go to the next recorded dial | left ⌥ + \` with caps lock on | click the red dot on a part |
 
 ## Mix
 
@@ -122,7 +126,7 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Something new | right ⇧ + / | hover Dice, choose New |
 | Anything goes | right ⇧ + left ⌥ + / | hover Dice, choose Wild |
 | Roll only the sound | \` + / | hover Dice, choose Sound |
-| Roll only the open part | left ⌃ + / | hover Dice, choose Part |
+| Roll only the open part | left ⌥ + / | hover Dice, choose Part |
 | How wild the dice are | / + ↑ or ↓ | hover Dice, drag the amount |
 | A whole new song | left ⇧ + esc then / | hover Dice, choose Song |
 
@@ -133,7 +137,7 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Open the microphone | hold esc | **none** |
 | Record a take | hold esc + tab on an audio channel | **none** |
 | Play a take from its slices | hold D or any letter | hold the drawn keys |
-| Move or tune one slice | D + = or -. With ⇧ its pitch, with ⌃ its level, ⌫ puts it back | **none** |
+| Move or tune one slice | D + = or -. With ⇧ its pitch, with ⌥ its level, ⌫ puts it back | **none** |
 | Bring in an audio file | **none** | drop it on a channel |
 | Turn a file into a cloud of grains | **none** | hold ⌥ and drop it on a channel |
 | Choose the microphone | esc + → or ← | Settings, Microphone |

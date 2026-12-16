@@ -1529,7 +1529,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-16.1448';
+const BUILD='2026-12-16.2205';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -1578,7 +1578,7 @@ const SETTINGS=[
               a:()=>{CFG.dial=CFG.dial?0:1; saveCfg();
                      flash(CFG.dial?'dial — how deep you press the arrow decides how far the value moves'
                                    :'steps — ⇧ coarse · plain · ⌘ fine');}},
- {n:'latch',g:'Behavior',  v:()=>CFG.latch===0?'off':'⌥ holds',
+ {n:'latch',g:'Behavior',h:()=>!LATCHKEY('AltLeft'),  v:()=>CFG.latch===0?'off':'⌥ holds',
               a:()=>{CFG.latch=CFG.latch===0?1:0; saveCfg();
                      if(CFG.latch===0)latchReleaseAll();
                      flash(CFG.latch===0?'latch OFF — a note ends when you lift, whatever ⌥ is doing'
@@ -3545,7 +3545,12 @@ const KM={tl:false,sl:false,shl:false,sr:false,srLatch:false,altLatch:false,scp:
    keys swapped: tools is left ⌘, latch is left ⌥. It also ends the Mac browser
    problem — latching a Q or a W on ⌘ closed the window, and a Mac never sends
    the key-up of a letter released while ⌘ is down. */
-const LATCHKEY=c=>c==='AltLeft';
+/* …AND IT IS ON NO KEY AT ALL (Gad, 2026-12-16: "lets hide latch and bring
+   scope back to options,,, control is controlling too much mac stuff"). Left ⌥
+   opens the parts of a sound, and left ⌃ is the Mac's. Everything that reads
+   KM.sl is still here and simply never hears it: to bring latch back, name a
+   key in this one line. */
+const LATCHKEY=c=>false;
 /* Latch works on the MODIFIERS too: hold latch, tap shift or option, and it
    stays down until you tap it again. Two-handed chords on a laptop keyboard
    are the thing that stops being playable first. */
@@ -3559,7 +3564,10 @@ const rs=e=>KM.srLatch||(!!e.shiftKey&&(KM.sr||!KM.shl));
    ControlLeft, NumLock (what Gad's board is remapped to now — a proper
    press you can hold, unlike PrintScreen, which is a one-shot and is exactly
    why tools kept doing nothing), or anything learned into `scope key`. */
-const SCOPEKEY=c=>c==='ControlLeft'||c==='NumLock';
+/* 2026-12-16: LEFT ⌥ AGAIN, and ControlLeft is nothing to us (see MACCTRL). */
+const SCOPEKEY=c=>c==='AltLeft'||c==='NumLock';
+/* left ⌃ down: whatever is pressed with it is the Mac's, and we do not touch it */
+let MACCTRL=false;
 const altOf=e=>KM.altLatch||KM.scp;
 /* ⌘ IS ⌘ AND ⌃ IS NOT. Control used to stand in for command so the shortcuts
    worked on a PC, which was fine while control meant nothing on its own — it
@@ -3668,7 +3676,7 @@ const OPTRACK={
      started, so two notes pressed a beat apart chase each other. */
   KeyU:{id:'ply',typ:9,name:'euc',
         seed:{p1:4,p2:16,p3:0},
-        dial:{p:'p1',n:()=>16,lbl:v=>(v+1)+'/16 hits'}},
+        dial:{p:'p1',up:1,n:()=>16,lbl:v=>(v+1)+'/16 hits'}},
   /* NAV SCOPES: the letter takes you to the thing (making one if the rack has
      none) and then the whole keyboard is THAT thing's control surface, exactly
      the way the arp's is — see MAGNETIZED, below, for what the `mag` row says.
@@ -3864,6 +3872,17 @@ const OPTRACK={
    a thing under your hands instead of a menu you are walking. The rest of the
    fields are the letters' job, which is why `keys` exists. */
 const magKey=(v,sl)=>typeof v==='function'?v(sl):v;
+/* a pair the scope's row leaves empty takes the part's own choices (2026-12-16):
+   [ ] its type, then ; ' and , . the ones after it, so ⌥E ; ' is WHERE IT GOES */
+function magCell(C,cell){
+  const own=magKey(C.mag[cell],C.slot); if(own&&magSpec(C,own))return own;
+  if(!['typ','mde','wid'].includes(cell)||!window.STUDIO)return own;
+  const ch=headsOf(C.specs,MODULES[C.mi]).map(i=>C.specs[i].key);
+  if(cell==='typ')return ch[0];
+  const used=new Set(['typ','mde','wid'].map(k=>magKey(C.mag[k],C.slot)));
+  const rest=ch.slice(1).filter(k=>!used.has(k)), free=['mde','wid'].filter(k=>!magSpec(C,magKey(C.mag[k],C.slot)));
+  return rest[free.indexOf(cell)];
+}
 /* THE KEY PAIRS A HELD SCOPE OWNS, as a table rather than four hand-written
    handlers. Each row is two keys and the `mag` cell they reach for; a scope
    that has no such cell says so and reads its row back instead of quietly
@@ -3943,8 +3962,7 @@ function magRead(H,C,head){
   let out=head+'↑↓ '+magLbl(C,magCur(H,C))+
     (B?' · ←→ '+B.spec.lbl+' '+magVal(C,B):'');
   for(const P of MAGPAIR){
-    if(!C.mag[P.cell])continue;
-    const F=magSpec(C,magKey(C.mag[P.cell],C.slot));
+    const F=magSpec(C,magCell(C,P.cell));
     if(F)out+=' · '+P.lbl+' '+F.spec.lbl+' '+magVal(C,F);
   }
   return out+(C.list.length?'  ·  ⇧-/= slot '+C.list.length:'');
@@ -3984,7 +4002,9 @@ const magMult=(e,H)=>{
   /* a riding scope rides on ⌃, never on these two, so riding no longer rules the
      fine step out (2026-12-15). It had to go: letting go of ⌘ turns a held scope
      into a riding one, and fine would have worked once per scope. */
-  if(HOLD.t||KM.tl||(!!e.altKey&&(!KM.sl||!e.isTrusted)))return 0.1;
+  /* …and ⌥ is the key HOLDING the scope (2026-12-16), so it is a fine step only
+     where it cannot be that: on a dial under the mouse */
+  if(HOLD.t||KM.tl||(e.mouse&&e.altKey))return 0.1;
   /* rs(), not e.shiftKey: the coarse step is navigation, which is the RIGHT
      shift's whole job now. Left shift is the global modifier and must not
      quietly multiply a param by ten on its way to something else. */
@@ -4001,7 +4021,7 @@ function magDial(H,which,d,e){
   const C=magCtx(H); if(!C)return false;
   const key=which==='pri'?magCur(H,C)
            :which==='sec'?magKey(C.mag.sec,C.slot)
-           :magKey(C.mag[which],C.slot);
+           :magCell(C,which);
   const F=magSpec(C,key);
   /* nothing there is worth saying out loud — it is the row telling you what it
      does have, which is the only documentation a held scope can give */
@@ -4059,6 +4079,153 @@ function magAim(H,key){
   flash(magRead(H,C,C.T2.name+' → '));
   dirty=true; return true;
 }
+/* WHAT A PART IS, AND HOW IT IS SET, ARE TWO QUESTIONS (Gad, 2026-12-16: "when i
+   open a slot i want to have it land on the params of the slot… and type should
+   be some other thing like maybe we could use -= while scope is pressed for
+   amount/mix and [] for slot type"). The menus drawn in a part's header (type,
+   mode, destination) are its CHOICES; the rest are its dials. Arrows walk and
+   turn the dials and never stand on a choice, unless choices are all there is.
+   The studio draws the header, so it says which is which (STUDIO.heads). */
+const choicesOf=(specs,M)=>{const h=headsOf(specs,M); return M&&M.id==='ply'?h.slice(0,1):h;};   // a play style is all menus: only WHICH style stays off the arrows
+function headsOf(specs,M){
+  if(!window.STUDIO||!STUDIO.heads||!M||M.prs||!specs||!specs.length||specs[0]===0)return [];
+  return STUDIO.heads(specs,M);
+}
+/* the dials, in the order they are drawn */
+const dialsOf=(specs,M)=>{const ch=choicesOf(specs,M); return STUDIO.order(specs,M).filter(i=>!ch.includes(i));};
+const firstDial=(specs,M)=>choicesOf(specs,M).length?dialsOf(specs,M)[0]??0:0;
+const FXMOD=()=>MODULES.find(M=>M&&M.id==='fx');
+const masterSpecs=sl=>FX_P(sl).concat([SP('route','rt','enum',{opts:['mstr','send']})]);
+/* the field list the cursor is in, whichever shape this rack has */
+function specsHere(){
+  const M=MODULES[S.curMod]; if(!M||!M.id||M.prs)return null;
+  if(M.flat)return M.flat;
+  if(M.id==='osc'){
+    if(isCodeCh(S.editSnd))return CODEF();
+    if(isAudioCh(S.editSnd)||isGranCh(S.editSnd))return AUDPAGE();
+    if(isWtCh(S.editSnd))return WTF;
+  }
+  const rk=modHolder(S.presets[S.editSnd],M.id)[M.id];
+  return rk&&rk[S.curSlot]?paramsFor(S.curMod,rk[S.curSlot]):null;
+}
+/* put the cursor on the first dial if it is standing on a choice */
+function landDial(force){
+  if(!window.STUDIO||!STUDIO.heads)return;
+  if(S.mSel){
+    const sl=S.master[S.mSlot||0]; if(!sl)return;
+    const sp=masterSpecs(sl), M=FXMOD();
+    if(force||choicesOf(sp,M).includes(S.mParam|0))S.mParam=firstDial(sp,M);
+    return;
+  }
+  const sp=specsHere(), M=MODULES[S.curMod]; if(!sp)return;
+  const fl=flatView(S.curMod), at=fl?S.curParam:S.slotParam;
+  if(force||choicesOf(sp,M).includes(at|0)){const p=firstDial(sp,M); if(fl)S.curParam=p; else S.slotParam=p;}
+}
+/* ⌥ ON ITS OWN, WITH A SOUND OPEN: THE PART YOU ARE ON.
+     [ ]   what it is           ; '  , .  its next two choices (mode, where it goes)
+     -/=   its amount or mix    ⇧ -/=     add a part, remove this one
+     ←→    the part beside it   ↑↓        the other choices, when there are more
+     return, on a modulator: the whole list of places it can go
+   Each turn goes through the arrow's own handler with the cursor lent to it, so
+   undo, recording and every kind of channel are the same road. */
+const PARTCH={k:'',o:0};
+const AMTLBL=['mix','amt','level','chance','amount','wet','gain','reso'];
+function partHere(){
+  if(!window.STUDIO||!STUDIO.heads||S.layer<2)return null;
+  const M=S.mSel?FXMOD():MODULES[S.curMod]; if(!M||!M.id||M.prs)return null;
+  let specs,slot,k,cur,again;
+  if(S.mSel){
+    slot=S.master[S.mSlot||0]; if(!slot||djEditing()!=null)return null;
+    again=()=>masterSpecs(S.master[S.mSlot||0]); k='m'+(S.mSlot|0); cur='mParam';
+  }else{
+    if(isKit(S.presets[S.editSnd])&&S.prepFocus==null&&M.id!=='fx')return null;
+    again=specsHere; k=S.editSnd+M.id+S.curSlot; cur=flatView(S.curMod)?'curParam':'slotParam';
+    slot=M.slot&&!flatView(S.curMod)?modHolder(S.presets[S.editSnd],M.id)[M.id][S.curSlot]:null;
+  }
+  specs=again(); if(!specs)return null;
+  const ch=headsOf(specs,M), rest=ch.slice(1);
+  if(PARTCH.k!==k){PARTCH.k=k; PARTCH.o=0;}
+  const o=clamp(PARTCH.o,0,Math.max(0,rest.length-2));
+  let amt=-1;
+  for(const l of AMTLBL){amt=specs.findIndex((x,i)=>x&&x.lbl===l&&!ch.includes(i)); if(amt>=0)break;}
+  return {specs,M,cur,again,slot,ch,typ:ch.length?ch[0]:-1,a:rest[o]??-1,b:rest[o+1]??-1,amt,more:rest.length>2,n:rest.length,o};
+}
+function partTurn(P,px,d){
+  const key=x=>x&&(x.key||x.lbl), was=S[P.cur], wk=key(P.specs[was]), sp=P.specs[px], a1=KM.scp, a2=KM.altLatch;
+  const go=()=>onKeyDown({code:d>0?'ArrowUp':'ArrowDown',key:'',shiftKey:false,altKey:false,metaKey:false,ctrlKey:false,
+    repeat:false,mouse:true,preventDefault(){}});
+  S[P.cur]=px; KM.scp=false; KM.altLatch=false;
+  try{
+    go();
+    /* walking the kinds steps over "off": taking a part away is remove's job */
+    if(px===P.typ&&P.slot&&/^(typ|src)$/.test(sp.key||'')&&!Math.round(P.slot[sp.key]||0))go();
+  }finally{KM.scp=a1; KM.altLatch=a2;}
+  /* back to the dial you were on; a new kind has its own dials, so its first */
+  const now=P.again()||[], at=now.findIndex(x=>key(x)===wk);
+  S[P.cur]=at>=0?at:0; landDial(at<0);
+  dirty=true; dirtySave=true;
+}
+function partSay(px){
+  const P=partHere(), sp=P&&P.specs[px]; if(!sp||!P.slot)return;
+  try{flash(sp.lbl+' '+fmtVal(sp,S.mSel?getSP(P.slot,sp):getV(modHolder(S.presets[S.editSnd],P.M.id),S.curMod,S.curSlot,sp)));}catch(_){}
+}
+const PARTKEYS=/^(Bracket(Left|Right)|Semicolon|Quote|Comma|Period|Minus|Equal|Arrow(Up|Down|Left|Right)|Enter)$/;
+function partKey(c,e){
+  if(!PARTKEYS.test(c))return false;
+  const up=/^(BracketRight|Quote|Period|Equal|ArrowRight|ArrowUp)$/.test(c);
+  if(c==='ArrowLeft'||c==='ArrowRight'){e.preventDefault(); if(!e.repeat)stepPart(up?1:-1); return true;}
+  const P=partHere();
+  if(c==='Enter'){
+    const k=P&&P.M.id==='mod'&&!S.mSel?P.specs.findIndex(x=>x.key==='_dest'):-1;
+    if(k<0||e.repeat)return false;
+    e.preventDefault(); if(STUDIO.destList)STUDIO.destList(k); return true;
+  }
+  e.preventDefault();
+  if(!P){if(isKit(S.presets[S.editSnd])&&!S.mSel)flash('play a drum first: this belongs to one pad'); return true;}
+  if(c==='Minus'||c==='Equal'){
+    if(e.shiftKey){if(!e.repeat){if(up)addSlotHere(); else removeSlotHere(); landDial(true);} return true;}
+    if(P.amt<0){flash('this part has no amount'); return true;}
+    partTurn(P,P.amt,up?1:-1); partSay(P.amt); return true;
+  }
+  if(e.repeat)return true;                       // a choice: one press, one step
+  if(c==='ArrowUp'||c==='ArrowDown'){
+    if(P.more){
+      PARTCH.o=fmod(P.o+(up?-1:1),P.n-1); const Q=partHere();
+      flash("; ' "+Q.specs[Q.a].lbl+(Q.b>=0?'   , . '+Q.specs[Q.b].lbl:''));
+    }
+    dirty=true; return true;
+  }
+  const px=/^Bracket/.test(c)?P.typ:/^(Semicolon|Quote)$/.test(c)?P.a:P.b;
+  if(px<0){flash(P.ch.length?'nothing more to choose on this part':'this part has only dials'); return true;}
+  partTurn(P,px,up?1:-1); partSay(px); return true;
+}
+/* the part beside this one, across every rack, in the order they are drawn */
+function stepPart(d){
+  if(S.mSel){
+    const l=masterLive(); if(!l.length)return;
+    const at=l.indexOf(S.mSlot||0);
+    S.mSlot=l[fmod((at<0?0:at)+d,l.length)]; S.mDj=null; S.mParam=0; landDial(true); dirty=true; return;
+  }
+  let chips=chipList(S.presets[S.editSnd]);
+  if(window.STUDIO){
+    const vx=MODULES.findIndex(M=>M&&M.id==='vox');
+    if(vx>=0&&voxShown(S.editSnd))chips.push({mi:vx,si:-1,M:MODULES[vx]});
+    const seq=STUDIO.racks?STUDIO.racks():null, at=m=>seq&&seq.includes(m)?seq.indexOf(m):m;
+    chips=chips.filter(x=>!x.M||!x.M.prs).sort((a,b)=>at(a.mi)-at(b.mi)||a.si-b.si);
+  }
+  if(chips.length){gotoChip(chips[fmod(chipIndex(chips)+d,chips.length)]); S.curParam=0; landDial(true);}
+  dirty=true;
+}
+/* letting go of the scope key: a scope riding on it ends with it. The sound it
+   opened STAYS OPEN on that part (Gad, 2026-12-16: "when removing scope button
+   keep the param/strip open dont close everytime") */
+function scopeUp(){
+  KM.scp=false; KM.scpAlt=false; MODPICK=null; dirty=true;
+  for(const k of [...ALTSUS]){ALTSUS.delete(k);
+    document.dispatchEvent(new KeyboardEvent('keyup',{code:k,bubbles:true}));}
+}
+/* …because it opened for real and not as a view: the layer return goes to */
+function scopeOpens(){if(!window.STUDIO||S.layer!==1||S.mSel)return; LANDAT=S.editSnd=S.curPreset; S.layer=2;}
 const ALTSUS=new Set();     // scopes riding on a held ⌥ after their letter went up
 /* ONE RECORD PER HELD KEY on an audio channel — and `hold`, the last one
    pressed, is a VIEW of that map rather than a second copy of a record in it.
@@ -4605,7 +4772,7 @@ function loopOps(e,c,lp){
   }
   return false;
 }
-const kmult=e=>altOf(e)||KM.tl?0.1:rs(e)?10:1;   // ⌘ is the fine step here as it is inside a scope
+const kmult=e=>KM.tl||(e.mouse&&(e.altKey||KM.scp))?0.1:rs(e)?10:1;   // ⌘ is the fine step, as it is inside a scope; ⌥ only under the mouse
 function fmtVal(spec,v){
   /* An enum with its own formatter meant it: the destination field is a list
      to CHOOSE from and an address to READ, and they are not the same string.
@@ -14435,8 +14602,16 @@ function saveToSlot(i){
   const slots=sessAll();
   slots[i]={at:new Date().toISOString().slice(0,16).replace('T',' '),
             snap:serialize(),cfg:{...CFG}};
-  sessStore(slots); S.setSlot=i; S.sessSel=i;
-  flash('set saved → slot '+((i+1)%10));
+  /* A SAVE THAT DID NOT FIT SAYS SO (2026-12-16). "storage full" was flashed and
+     then painted over by "set saved" in the same breath. Too big with its takes:
+     keep the set without them, and say that; too big even so: it is NOT saved. */
+  let bare=false;
+  if(!sessStore(slots)){
+    slots[i].snap=serialize(true); bare=true;
+    if(!sessStore(slots)){flash('NOT saved: this browser is out of room. Export the set to a file instead, ⌘E'); dirty=true; return false;}
+  }
+  S.setSlot=i; S.sessSel=i; slotKeep();
+  flash(bare?'set '+((i+1)%10)+' saved WITHOUT its audio: no room left. Export keeps everything, ⌘E':'set saved → slot '+((i+1)%10));
   dirty=true; dirtySave=true;
 }
 function loadSlot(i){
@@ -14695,7 +14870,13 @@ function sessStore(slots){
   /* the peek cache is keyed by SLOT NUMBER, and a slot's contents change — so
      the one place that writes them is the one place that must forget them */
   PEEKED=null;
-  try{localStorage.setItem(SESSKEY,JSON.stringify({v:1,slots}));}catch(_){flash('set save failed — storage full?');}}
+  try{localStorage.setItem(SESSKEY,JSON.stringify({v:1,slots})); return true;}catch(_){flash('set save failed — storage full?'); return false;}}
+/* WHICH SLOT THIS SET LIVES IN, kept across a reload (2026-12-16): without it the
+   page came back as an "unsaved set" and ⌘S asked where all over again. Its own
+   key, so the save format is untouched. */
+let _slotWas;
+function slotKeep(){if(_slotWas===S.setSlot)return; _slotWas=S.setSlot;
+  try{S.setSlot==null?localStorage.removeItem('ten-slot'):localStorage.setItem('ten-slot',String(S.setSlot));}catch(_){}}
 /* THE SLOT PICKER. cmd+S the way every other program does it: the first save
    asks where, and after that it is the same slot until you say otherwise.
    Overwriting always asks — a set is an hour of work and enter is one key.
@@ -14899,7 +15080,7 @@ const LIBV=34;   // bump BOTH: libStore writes it, libAll checks it
    faders moved from MIXT to the measured SYNLVL. They are STORED, so
    without this bump every existing library keeps the old unbalanced ones
    forever and the change is invisible to anyone who has run TEN before. */
-function libStore(a){libMigrated=true; libCache=null; libNoCache=null;
+function libStore(a){let kept=true; libMigrated=true; libCache=null; libNoCache=null;
   /* `gen` entries are built from this file and the manifest every boot — see
      smpKitEntries. Writing them would cost 831KB for nothing and would let a
      stale copy shadow the generator forever. */
@@ -14912,7 +15093,7 @@ function libStore(a){libMigrated=true; libCache=null; libNoCache=null;
   catch(e){try{flash('the preset library is FULL — '+
     Math.round(JSON.stringify(out).length/1024)+'KB will not fit in this '+
     'browser\u2019s storage, so that change was not saved');}catch(_){}
-    console.warn('libStore failed',e);} if(typeof prepCache!=='undefined')prepCache.clear();}
+    kept=false; console.warn('libStore failed',e);} if(typeof prepCache!=='undefined')prepCache.clear(); return kept;}
 /* `_gen` is what a ROLL did — its rung, its archetype — and it is diagnostic
    only: dropped here so it never reaches the library or a saved set. */
 function presetData(p){const {modLoop,_gen,_smp,...rest}=p;return JSON.parse(JSON.stringify(rest));}
@@ -15104,7 +15285,8 @@ function saveToLib(pi){
   let name=p.name, n=2;
   while(arr.some(en=>en.name===name))name=p.name.slice(0,3)+(n++);
   arr.push({name,cat:p.cat||'misc',data:presetData(p)});
-  libStore(arr); p.name=name;
+  if(!libStore(arr)){dirty=true; return;}            // it has said why; "saved" must not paint over it
+  p.name=name;
   flash('saved to library: '+name+' ('+p.cat+')');
   dirty=true; dirtySave=true;
 }
@@ -16138,7 +16320,7 @@ function randGran(pi,w){
    answers to what the modifiers select. */
 function rollKey(e,wantLatch){
   const scope=HOLD.i?'sound':HOLD.v?'vel':HOLD.n?'notes':null;   // what the dice are for
-  const mode=rs(e)?(e.altKey?'wild':'fresh'):'var';
+  const mode=rs(e)?(e.altKey||altOf(e)?'wild':'fresh'):'var';
   if(wantLatch){
     if(AUTORND.on&&AUTORND.ch===S.curPreset){AUTORND.on=false;flash('auto-roll off');}
     else{AUTORND.on=true; AUTORND.ch=S.curPreset; AUTORND.scope=scope||'notes';
@@ -18439,6 +18621,7 @@ function instAction(field,d){
   let i=defs.findIndex(x=>x.k===field);
   if(i<0&&alt[field])i=defs.findIndex(x=>x.k===alt[field]);
   if(i<0&&alt2[field])i=defs.findIndex(x=>x.k===alt2[field]);
+  if((field==='prst'||field==='preset')&&isKit(S.presets[pi])){const k9=defs.findIndex(x=>x.k==='kit'); if(k9>=0)i=k9;}   // a kit's are the whole kits
   if(i<0&&(field==='prst'||field==='preset'))i=defs.findIndex(x=>x.k==='sample');   // an audio channel's presets are its takes
   if(i<0){S.editSnd=keepSnd; flash('no '+field+' on a '+engineName(S.presets[pi]).toLowerCase()+' channel'); return;}
   S.curParam=i; _prsAction(d);
@@ -18662,8 +18845,8 @@ function _prsAction(d){
     }
     else if(f==='save'){const arr=libAll();let nm=K.name,n2=2;
       while(arr.some(en=>en.name===nm))nm=K.name.slice(0,3)+(n2++);
-      arr.push({name:nm,cat:kcat,data:presetData(K)});libStore(arr);K.name=nm;
-      flash('pad saved to library: '+nm);}
+      arr.push({name:nm,cat:kcat,data:presetData(K)});if(libStore(arr)){K.name=nm;
+      flash('pad saved to library: '+nm);}}
     else if(f==='rnd'){const np=genPreset(kcat,Math.random,clamp(CFG.wild??35,0,100)/100);
       np.cat=kcat; np.mix.lvl=K.mix.lvl; np.mix.pan=K.mix.pan;
       p.kit[pcOf(S.prepFocus)]=np; flash('☆ pad '+NN[pcOf(S.prepFocus)]+': '+np.name);}
@@ -18876,13 +19059,15 @@ function walkStrip(d){
     if(M.id==='osc'&&isWtCh(S.editSnd))return WTF;
     return M.slot?paramsFor(mi,modHolder(pre,M.id)[M.id][si]):[0];};
   const order=(mi,si)=>{const a=specs(mi,si);
-    return a[0]!==0&&window.STUDIO&&STUDIO.order?STUDIO.order(a,MODULES[mi]):a.map((x,i)=>i);};
+    if(a[0]===0||!window.STUDIO||!STUDIO.order)return a.map((x,i)=>i);
+    const o=STUDIO.order(a,MODULES[mi]), ch=choicesOf(a,MODULES[mi]), dl=o.filter(i=>!ch.includes(i));
+    return dl.length||MODULES[mi].prs?dl:o;};          // the choices are on ⌥'s keys, not in the way
   const racked=mi=>!!MODULES[mi].slot&&!flatView(mi)&&!(bare&&MODULES[mi].id==='osc');
   const open=mi=>racked(mi)?(modHolder(pre,MODULES[mi].id)[MODULES[mi].id]||[]).map((x,i)=>MODULES[mi].abbr(x)!=='···'?i:-1).filter(i=>i>=0):[];
   const put=(mi,si,px)=>{S.curMod=mi; if(racked(mi))S.curSlot=si; if(flatView(mi))S.curParam=px; else S.slotParam=px;};
   const mi=S.curMod, si=S.curSlot, ord=order(mi,si), live=open(mi);
   const cur=flatView(mi)?S.curParam:S.slotParam;
-  const at=cur>=specs(mi,si).length?ord.length:Math.max(0,ord.indexOf(cur));   // past the end is the '+'
+  const i0=ord.indexOf(cur), at=cur>=specs(mi,si).length?ord.length:i0>=0?i0:d>0?-1:0;   // past the end is the '+'; off a choice, onto the first dial
   const to=at+d, plus=mi2=>open(mi2).length>0&&freeSlotHere(pre,mi2)!=null;
   if(to>=0&&to<ord.length)return put(mi,si,ord[to]);
   if(racked(mi)&&live.includes(si)){
@@ -18894,7 +19079,7 @@ function walkStrip(d){
   const seq=window.STUDIO&&STUDIO.racks?STUDIO.racks():MODULES.map((M,i)=>i);
   let m2=mi,g=0;
   do{m2=seq[fmod(seq.indexOf(m2)+d,seq.length)]; g++;}
-  while((!MODULES[m2].id||waits(m2)||(MODULES[m2].id==='vox'&&!voxShown(S.editSnd)))&&g<MODULES.length);
+  while((!MODULES[m2].id||waits(m2)||(MODULES[m2].prs&&!order(m2,0).length)||(MODULES[m2].id==='vox'&&!voxShown(S.editSnd)))&&g<MODULES.length);
   const l2=open(m2), s2=l2.length?(d>0?l2[0]:l2[l2.length-1]):0, o2=order(m2,s2);
   put(m2,s2,d>0?o2[0]:plus(m2)&&racked(m2)?specs(m2,s2).length:o2[o2.length-1]);
 }
@@ -20105,7 +20290,7 @@ const HE={
       }
       const held = (KM.shl||KM.shlLatch) ? {k:'ShiftLeft',set:LEDGBL,c:LEDC.gbl,t:KM.shlLatch?'GL':'G'}
                  : HOLD.t   ? {k:'MetaLeft',   set:LEDTOOL, c:LEDC.tool,  t:'T'}
-                 : altOf({}) ? {k:'ControlLeft',set:LEDSCOPE,c:LEDC.scope,t:KM.altLatch?'CL':'C'}
+                 : altOf({}) ? {k:'AltLeft',set:LEDSCOPE,c:LEDC.scope,t:KM.altLatch?'CL':'C'}
                  : null;
       if(held){
         set(held.k,held.c,1);
@@ -23704,6 +23889,7 @@ const ARRP=[
 const focusCh=()=>S.mSel?0:(S.layer>=2?S.editSnd:S.curPreset);
 /* the param the cursor was on, per channel+rack+slot */
 const PSLOT={};
+const soundsShut=()=>{HOLD.i=false; HOLD.iUsed=false; HOLD.iStay=false; dirty=true;};
 const pslotKey=(pi,mi,si)=>pi+'|'+(MODULES[mi]&&MODULES[mi].id)+'|'+si;
 /* leave the current slot remembering where the cursor was, land on the next
    one where it was LAST EDITED — every jump route goes through here so the
@@ -23715,6 +23901,7 @@ function gotoSlot(si){
   const sl=modHolder(S.presets[S.editSnd],MODULES[S.curMod].id)[MODULES[S.curMod].id][si];
   const n=paramsFor(S.curMod,sl).length;
   if(back!=null&&back<n)S.slotParam=back;
+  if(!S.mSel)landDial();           // a choice is never where you land
 }
 const curHolder=()=>S.patterns[S.editPat];
 const curLoop=()=>S.patterns[S.editPat].lanes[focusCh()];
@@ -23982,9 +24169,10 @@ function landSlot(same){
   const ok=(mi,si)=>{const M=MODULES[mi];
     if(!M||!M.id||M.prs||(M.id==='vox'&&!voxShown(S.editSnd))||(bare&&M.id!=='osc'&&M.id!=='fx'))return false;
     return !M.slot||flatView(mi)||(bare&&M.id==='osc')||!!(modHolder(pre,M.id)[M.id]||[])[si]&&live(mi,si);};
-  if(same&&ok(S.curMod,S.curSlot)){if(flatView(S.curMod))S.slotParam=0;return;}
+  if(same&&ok(S.curMod,S.curSlot)){if(flatView(S.curMod))S.slotParam=0; landDial(); return;}
   S.curMod=oi; S.curSlot=0; S.curParam=0; S.slotParam=0;
   if(MODULES[oi].slot&&!flatView(oi)&&!bare){const n=(modHolder(pre,'osc').osc||[]).findIndex((x,i)=>live(oi,i)); if(n>=0)S.curSlot=n;}
+  landDial(true);
 }
 function diveIn(){
   if(S.layer===3&&MODULES[S.curMod].prs){      // explorer: enter = keep what's loaded
@@ -24022,7 +24210,7 @@ function diveIn(){
       const specs=paramsFor(S.curMod,modHolder(pre2,M.id)[M.id][S.curSlot]);
       if((S.slotParam|0)>=specs.length){ addSlotHere(); dirty=true; return; }
     }
-    if(M.prs){
+    if(M.prs&&!window.STUDIO){
       const p=S.presets[S.editSnd], pool=libAll().filter(en=>en.cat===(p.cat||'misc'));
       S.libSel=Math.max(0,pool.findIndex(en=>en.name===p.name));
       S.libStash={name:p.name,cat:p.cat||'misc',data:presetData(p)};  // browsing is audition-only
@@ -24205,7 +24393,7 @@ const LEDTOOL=['KeyC','KeyX','KeyV','KeyZ','KeyS','KeyN','KeyL','KeyE','KeyI',
 const LEDSCOPE=['KeyA','KeyU','KeyD','KeyE','KeyF','KeyL','KeyK','Slash','KeyR',
   'KeyG','KeyS','KeyP','KeyC','KeyQ','KeyB','KeyO','KeyX','Semicolon','Quote',
   /* -/= add and remove a slot inside the held scope, so they belong to it */
-  'Minus','Equal'];
+  'Minus','Equal','BracketLeft','BracketRight','Comma','Period'];
 /* ← is AltRight and ↓ is ContextMenu on this board; ↑ is ControlRight and → is
    the fn slot. Half brightness on the two that go back. */
 const LEDDIM={ContextMenu:0.5};
@@ -24220,10 +24408,8 @@ const LEDROLE={Tab:'red',Backspace:'red',
   CapsLock:'white',   // modcap: where captured knob moves live
   /* the scope key wears its own HELD colour at rest, so the key you reach for
      and the layer it opens are the same thing to look at */
-  ControlLeft:'scope',
-  /* latch and dice are the two that change what the NEXT press means rather
-     than doing anything themselves — one hue for "this arms something" */
-  AltLeft:'pink', Slash:'pink'};
+  AltLeft:'scope',
+  Slash:'pink'};
 const RY_DEFAULT_SLOTS={71:'ArrowRight'};
 /* A CLUSTER ARROW IS A REAL PRESS. The dial and the repeat are gated on
    e.isTrusted — to keep AREP's own synthetic repeats from re-driving
@@ -24251,7 +24437,7 @@ const arrowAlias=(e,kind)=>{
 function escapeAction(e){
   /* whatever else escape does, it lets go of a scope first — a latched one
      has no other way out if you have forgotten it is open */
-  if(HOLD.i){HOLD.i=false; HOLD.iUsed=false; flash('instrument scope closed'); dirty=true; return;}
+  if(HOLD.i){soundsShut(); flash('instrument scope closed'); return;}
   if(HE.cancelCalib())return;
   if(HE.cancelLearn())return;
   if(CHSEL.size){CHSEL.clear(); flash('channel selection cleared'); dirty=true; return;}
@@ -24273,6 +24459,11 @@ function escapeAction(e){
   dirty=true;
 }
 const onKeyDown=e=>{
+  /* LEFT ⌃ IS THE MAC'S (Gad, 2026-12-16). Not swallowed, not answered. */
+  if(e.code==='ControlLeft'){MACCTRL=true; return;}
+  if(MACCTRL){if(e.ctrlKey)return; MACCTRL=false;}
+  /* a lost key-up of ⌥ would leave every letter opening a part */
+  if(e.isTrusted&&KM.scpAlt&&!e.altKey&&!SCOPEKEY(e.code))scopeUp();
   if(e.code==='MetaRight')KM.metaR=true;      // the ⌘ that is still a ⌘
   if(e.isTrusted){MODS.shift=e.shiftKey; MODS.alt=e.altKey; MODS.ctrl=e.ctrlKey; MODS.meta=e.metaKey;
     /* A LOST SHIFT KEY-UP LATCHES EVERYTHING YOU PLAY. Left shift is the latch,
@@ -24414,7 +24605,7 @@ const onKeyDown=e=>{
      it, and it lapses on its own so it can never be left stuck. A real control
      key still behaves like a hold — it re-arms on every repeat and clears on
      its own key-up — so nothing changes for a board that sends one. */
-  if(SCOPEKEY(e.code)&&!e.repeat){KM.scp=true; if(e.code==='NumLock')e.preventDefault();}
+  if(SCOPEKEY(e.code)){e.preventDefault(); if(!e.repeat){KM.scp=true; KM.scpAlt=e.code==='AltLeft'; dirty=true;}}   // ⌥ alone opens the menu bar on a PC
   if(TOOLKEY(e.code)){KM.tl=true; armTools(e.code);}   // it is a screenshot on some setups
   if(LATCHKEY(e.code)&&!altOf(e)){const fresh=!KM.sl; KM.sl=true;
     e.preventDefault();
@@ -24479,7 +24670,7 @@ const onKeyDown=e=>{
      the nudge lands where a played note would have. */
   /* ⌘⌥⇧K — every modifier on the board, because folding four channels into one
      rewrites four channels and should be hard to do by accident */
-  if(cmdOf(e)&&e.altKey&&e.shiftKey&&e.code==='KeyK'&&!e.repeat&&S.layer>=1){
+  if((cmdOf(e)||KM.tl)&&(e.altKey||KM.scp)&&e.shiftKey&&e.code==='KeyK'&&!e.repeat&&S.layer>=1){
     e.preventDefault(); mergeToKit(); return;
   }
 
@@ -24525,7 +24716,7 @@ const onKeyDown=e=>{
      reason the clip branch is: the letters it uses are already spoken for
      further down, and while one is held the digits and arrows belong to it
      rather than to mute, the step cursor or the channel row. */
-  if(e.code==='Slash'&&altOf(e)&&!e.repeat&&S.layer>=2&&!e.metaKey
+  if(e.code==='Slash'&&altOf(e)&&!rs(e)&&!e.repeat&&S.layer>=2&&!e.metaKey
      &&!ALTSUS.size&&!HOLD.opt&&!MODPICK){
     e.preventDefault(); rollSlot(); return;
   }
@@ -24543,7 +24734,7 @@ const onKeyDown=e=>{
      whether the letter is down or not, because holding a letter to change slot
      is the thing Gad specifically did not want. Same for the arrows, -/= and
      [ ]: none of them ever depended on the letter. */
-  if(OPTRACK[e.code]&&altOf(e)&&!e.repeat&&S.layer>=1&&!e.metaKey
+  if(OPTRACK[e.code]&&altOf(e)&&!(e.code==='Slash'&&rs(e))&&!e.repeat&&S.layer>=1&&!e.metaKey
      &&(!ALTSUS.size||(HOLD.opt&&ALTSUS.has(HOLD.opt.c)))
      &&!(HOLD.opt&&HOLD.opt.nav&&!ALTSUS.has(HOLD.opt.c)
          &&OPTRACK[HOLD.opt.c]&&OPTRACK[HOLD.opt.c].mag
@@ -24563,6 +24754,7 @@ const onKeyDown=e=>{
       dirty=true; return;
     }
     const ch=focusCh(), key=optKey(ch,c), T2=OPTRACK[c];
+    soundsShut();                                // a part, not the list of sounds
     if(T2.nav){
       const pre=S.presets[ch], rk=modHolder(pre,T2.id)[T2.id];
       let list=T2.find(rk);
@@ -24604,6 +24796,7 @@ const onKeyDown=e=>{
       HOLD.opt={c,ch,key,nav:1,si:list[0],fld:magKey(T2.mag&&T2.mag.pri,rk[list[0]])};
       HOLD.optUsed=false; HOLD.optLatch=KM.sl;
       if(KM.sl)LATCH.used=true;
+      scopeOpens();
       if(S.layer>=2){
         S.editSnd=ch;
         S.curMod=MODULES.findIndex(M2=>M2&&M2.id===T2.id);
@@ -24639,12 +24832,15 @@ const onKeyDown=e=>{
       /* NAVIGATION, NOT A VISIT. The cursor stays where the letter took it
          after the scope closes — opening a rack by key is how you get around,
          not just how you set things. */
+      scopeOpens();
       if(S.layer>=2){
         const rk=modHolder(S.presets[ch],T2.id)[T2.id];
         const si2=rk.findIndex(x=>x===sl);
         if(si2>=0){
           S.curMod=MODULES.findIndex(M2=>M2&&M2.id===T2.id);
           gotoSlot(si2);
+          const px=paramsFor(S.curMod,sl).findIndex(x=>x&&x.key===T2.dial.p);
+          S.slotParam=Math.max(0,px);                    // on the dial this letter turns
         }
       }
       flash(T2.name+(had?' ch ':' on ch ')+ch+' — '+T2.dial.lbl(Math.round(sl[T2.dial.p]))+
@@ -24771,13 +24967,14 @@ const onKeyDown=e=>{
         HOLD.optUsed=true; e.preventDefault(); return;
       }
       if(e.code==='ArrowUp'||e.code==='ArrowDown'){
-        const nv=fmod(Math.round(sl[D.p])+(e.code==='ArrowDown'?1:-1),D.n());
-        say(D.lbl(nv),D.p,nv); return;                   // down = finer, the way the list reads
+        const nv=fmod(Math.round(sl[D.p])+(e.code===(D.up?'ArrowUp':'ArrowDown')?1:-1),D.n());
+        say(D.lbl(nv),D.p,nv); return;                   // down = finer, the way the list reads; a COUNT goes up with ↑
       }
       if((e.code==='ArrowLeft'||e.code==='ArrowRight')&&M){
         const nv=fmod(Math.round(sl[M.p])+(e.code==='ArrowRight'?1:-1),M.n());
         say(M.lbl(nv),M.p,nv); return;
       }
+      if(e.code==='ArrowLeft'||e.code==='ArrowRight'){e.preventDefault(); return;}   // nothing there: not a walk off the part it is holding
       /* ONLY WHILE THE KEY IS ACTUALLY DOWN. A latched scope keeps the digits
          and the arrows, which is the point of latching it — but it must not
          keep ⌫ as well: leave one latched and every erase, param reset and
@@ -24993,7 +25190,7 @@ const onKeyDown=e=>{
         dirty=true; dirtySave=true; return;
       }
       HOLD.tab=true; HOLD.tabAt=performance.now(); HOLD.tabUsed=false; HOLD.tabBeat=gridNow();
-      HOLD.tabLatch=KM.sl;                     // may still become true at latch-down
+      HOLD.tabLatch=KM.sl||altOf(e);           // ⌥+tab leaves it running; tab ends it
       if(KM.sl)LATCH.used=true;
       /* TAB MEANS ONE THING, and which part of it you get is decided by what
          your hand does: tap = take what you just played, hold = record while
@@ -25105,6 +25302,8 @@ const onKeyDown=e=>{
      latch and could not carry a chord. A held rack-letter scope keeps its own
      =/- (add/remove an INSTANCE of that letter), which is why this waits for
      no scope to be open. */
+  if(altOf(e)&&!cmdOf(e)&&!e.mouse&&S.layer>=2&&!HOLD.opt&&!ALTSUS.size&&!HOLD.tab&&!HOLD.n&&!HOLD.v&&!HOLD.r&&!DPICK
+     &&!(AUD.hold&&AUD.hold.sl!=null)&&partKey(c,e))return;
   if((c==='Equal'||c==='Minus')&&altOf(e)&&!e.metaKey&&S.layer>=2&&!e.repeat
      &&!HOLD.opt&&!ALTSUS.size){
     e.preventDefault();
@@ -25317,6 +25516,7 @@ const onKeyDown=e=>{
     }
     return;
   }
+  if(c==='Enter'&&HOLD.i){e.preventDefault(); if(!e.repeat)soundsShut(); return;}   // keep the one that is lit
   if(c==='Enter'){e.preventDefault(); if(!e.repeat)diveIn(); return;}
   if(c==='Escape'){e.preventDefault();
     if(e.repeat)return;
@@ -25373,7 +25573,10 @@ const onKeyDown=e=>{
      opened it, so letting go of one does not close the other's hold. */
   if(SOUNDKEY(c)&&S.layer>0&&!e.repeat&&!e.metaKey&&!altOf(e)){
     e.preventDefault(); if(S.mSel){flash('the master has no sound of its own: pick a channel first'); return;}
-    HOLD.i=c; HOLD.iUsed=false; return;}
+    /* the way out is the key you came in on, and it lets go on the way UP: held
+       down again it is the same list, with the same pairs */
+    if(HOLD.i&&HOLD.iStay){HOLD.i=c; HOLD.iStay=false; HOLD.iAt=-1e9; return;}
+    HOLD.i=c; HOLD.iUsed=false; HOLD.iStay=false; HOLD.iAt=performance.now(); HOLD.iCol='prst'; dirty=true; return;}
   /* THE DICE FIRE ON THE PRESS (Gad, 2026-08-30: "the roll clicking should
      activate on pressing / not on key release - also for modifiers+roll").
      Everything the release used to read is already true at press time: the
@@ -25381,12 +25584,12 @@ const onKeyDown=e=>{
      The one thing press time cannot know is whether an ARROW is coming — /+↑↓
      is the wildness dial — so reaching for wildness now rolls once on the way
      in. That is the cost of the ask, and it is the whole cost. */
-  if(c==='Slash'&&!altOf(e)){e.preventDefault();
+  if(c==='Slash'&&(!altOf(e)||rs(e))){e.preventDefault();   // right ⇧ and ⌥ together: the wild one
     if(!e.repeat){HOLD.r=true; HOLD.rUsed=false; 
       /* ⇧⌥/ IS WILD, and ⌥ is also the latch: with right shift down the chord is
          the wild card and nothing latches — not the roll, not the shift. An
          auto-roll of new notes is ⇧/ with ⌥ reached for after. */
-      const wild9=rs(e)&&e.altKey, lt9=KM.sl&&!wild9;
+      const wild9=rs(e)&&(e.altKey||altOf(e)), lt9=KM.sl&&!wild9;
       if(KM.sl)LATCH.used=true;
       HOLD.rLatch=lt9; HOLD.rDid=lt9?'latch':'roll'; rollKey(e,lt9);
       if(wild9&&KM.sl)KM.srLatch=false;}
@@ -25959,16 +26162,25 @@ const onKeyDown=e=>{
       HOLD.vUsed=true; dirty=true; dirtySave=true; return;
     }
     if(HOLD.i){                                    // INST: which sound this channel IS
-      const what=vert&&rs(e)?'engine':vert?'prst':rs(e)?'model':'type';
+      /* TWO LISTS, SIDE BY SIDE (Gad, 2026-12-16: "navigating with arrows is a
+         real pain cause the engine type uses arrows, and the arrow action is
+         flipped"). ↓ is the next one DOWN, because it is a list on a screen;
+         ←→ goes between the kinds and the sounds. The engines are , and . */
+      const st9=!!window.STUDIO;
+      if(st9&&!vert){if(!e.repeat)HOLD.iCol=c==='ArrowLeft'?'type':'prst'; HOLD.iUsed=true; dirty=true; return;}
+      const dI2=st9?-dv:dv;
+      const what=st9?(HOLD.iCol==='type'?'type':'prst'):vert&&rs(e)?'engine':vert?'prst':rs(e)?'model':'type';
+      if(st9&&what==='type'&&isKit(S.presets[focusCh()])){     // a kit's left list is its drums
+        focusPad((S.prepFocus==null?(dI2>0?-1:12):pcOf(S.prepFocus))+dI2); HOLD.iUsed=true; return;}
       const tgI=chTargets();
       if(tgI.length>1){
         /* instAction works on the focused channel, so walk the cursor across
            the selection and put it back — one gesture, every channel moved */
         const keep=S.curPreset, keepE=S.editSnd;
-        tgI.forEach(i=>{S.curPreset=i; S.editSnd=i; instAction(what,dv);});
+        tgI.forEach(i=>{S.curPreset=i; S.editSnd=i; instAction(what,dI2);});
         S.curPreset=keep; S.editSnd=keepE;
-        chSay(what+' '+(dv>0?'+':'−')+'1',tgI.length);
-      }else instAction(what,dv);
+        chSay(what+' '+(dI2>0?'+':'−')+'1',tgI.length);
+      }else instAction(what,dI2);
       HOLD.iUsed=true; return;
     }
     if(HOLD.n){                                    // NOTES: the pitch of what this channel plays
@@ -26115,7 +26327,8 @@ const onKeyDown=e=>{
       const nP=FX_P(slM).length+1+(S.master.some(x=>!x.typ)?1:0);
       if(rs(e)){const live=masterLive();
         if(live.length){const at=live.indexOf(S.mSlot||0);
-          S.mSlot=live[fmod((at<0?0:at)+d,live.length)]; S.mParam=0;}}
+          S.mSlot=live[fmod((at<0?0:at)+d,live.length)]; S.mParam=0; landDial();}}
+      else if(window.STUDIO)masterWalk(d);            // its dials, the next effect's, then the '+'
       else S.mParam=clamp((S.mParam||0)+d,0,nP-1);
       dirty=true; return;
     }
@@ -26141,15 +26354,7 @@ const onKeyDown=e=>{
            you move through is the chain itself, in the order it runs. Landing
            on '+' selects the first free slot in that section, so opening a new
            one is the same key as reaching the end of the row. */
-        let chips=chipList(pre2);
-        /* the studio strip runs in the racks' own order, with Voice a tile */
-        if(window.STUDIO){const vx=MODULES.findIndex(M=>M&&M.id==='vox');
-          if(vx>=0&&voxShown(S.editSnd))chips.push({mi:vx,si:-1,M:MODULES[vx]});
-          chips=chips.sort((a,b)=>a.mi-b.mi||a.si-b.si);}
-        if(chips.length){
-          gotoChip(chips[fmod(chipIndex(chips)+d,chips.length)]);
-          S.curParam=0;
-        }
+        stepPart(d);
       }else{
         walkStrip(d);
       }
@@ -27393,6 +27598,7 @@ function endAudHold(c){
 }
 const onKeyUp=e=>{
   if(e.code==='MetaRight')KM.metaR=true;      // the ⌘ that is still a ⌘
+  if(e.code==='ControlLeft'){MACCTRL=false; return;}
   if(e.code==='MetaRight'||!e.metaKey)KM.metaR=false;
   if(e.isTrusted){MODS.shift=e.shiftKey; MODS.alt=e.altKey; MODS.ctrl=e.ctrlKey; MODS.meta=e.metaKey;
     /* this dropped the LATCH on any key-up without shift, from when latch was
@@ -27442,7 +27648,7 @@ const onKeyUp=e=>{
   }
   syncCaps(e);   // macOS reports caps going OFF on the keyup
   kbHeld.delete(c);
-  if(((e.metaKey&&KM.tl)||e.ctrlKey||(KM.sr&&e.shiftKey))&&scopeHeldOn(c)){ALTSUS.add(c); return;}
+  if(((e.metaKey&&KM.tl)||KM.scp||(KM.sr&&e.shiftKey))&&scopeHeldOn(c)){ALTSUS.add(c); return;}
   if(MICKEY(c)){
     /* the mic's release: chord use closes it, a clean tap latches (if the
        left shift said so) or closes, a tap on a latched mic unlatches */
@@ -27485,6 +27691,9 @@ const onKeyUp=e=>{
     if(!used&&S.layer>0){EXP.bump(rs(e)?0.2:0.05);
       flash('vel '+Math.round(clamp(CFG.kvel??0.9,0.02,1)*127));}
     return;}
+  /* A TAP LEAVES THE SOUNDS OPEN, hold it and they go when you let go. Open, the
+     arrows and the digits are the list's and the letters still play */
+  if(SOUNDKEY(c)&&HOLD.i===c&&window.STUDIO&&!HOLD.iUsed&&performance.now()-HOLD.iAt<300){HOLD.iStay=true; dirty=true; return;}
   if(SOUNDKEY(c)&&HOLD.i===c){
     HOLD.i=false; HOLD.iUsed=false; return;}
   if(c==='Slash'&&HOLD.r){
@@ -27540,10 +27749,7 @@ const onKeyUp=e=>{
      learned is treated as a possible one-shot, because that is the case that
      was silently broken: a key whose down edge never arrives, or arrives and
      departs in the same instant. */
-  if(SCOPEKEY(c)){KM.scp=false;
-    /* a scope riding on the modifier ends with it, exactly as it did on ⌥ */
-    for(const k of [...ALTSUS]){ALTSUS.delete(k);
-      document.dispatchEvent(new KeyboardEvent('keyup',{code:k,bubbles:true}));}}
+  if(SCOPEKEY(c))scopeUp();
   /* AND IT CLOSES THE SCOPES IT WAS HOLDING (Gad, 2026-08-20: "quantize button
      is sticky, when i turn it on and then let go of tools modifier, pressing
      the numbers changes the q rate"). Releasing q while the tools key is still
@@ -27555,7 +27761,7 @@ const onKeyUp=e=>{
      ones no OTHER modifier is still holding, or reaching across for the scope
      key would drop what it is holding. */
   if(TOOLKEY(c)){KM.tl=false; disarmTools();   // TOOLKEY is left ⌥ alone now: a real hold, cleared on its own up
-    if(!MODS.ctrl&&!e.ctrlKey&&!(KM.sr&&(MODS.shift||e.shiftKey)))
+    if(!KM.scp&&!(KM.sr&&(MODS.shift||e.shiftKey)))
       for(const k of [...ALTSUS]){ALTSUS.delete(k);
         document.dispatchEvent(new KeyboardEvent('keyup',{code:k,bubbles:true}));}}
   if(c==='BracketLeft')BRK.l=false;
@@ -27572,7 +27778,7 @@ const onKeyUp=e=>{
        direct form of "shift breaks the magnet", measured as the scope going to
        null with ⌥ never released. If ⌥ is still down it is still holding
        them, and they stay. */
-    if(!MODS.meta&&!e.metaKey&&!MODS.ctrl&&!e.ctrlKey)   // ⌃ and ⌘ are what hold them now
+    if(!MODS.meta&&!e.metaKey&&!KM.scp)   // ⌥ and ⌘ are what hold them now
       for(const k of [...ALTSUS]){ALTSUS.delete(k);
         document.dispatchEvent(new KeyboardEvent('keyup',{code:k,bubbles:true}));}
     return;}
@@ -27934,7 +28140,7 @@ window.addEventListener('blur',()=>{
   MIC._down=false; MIC._used=false; MIC._latch=false; MIC._unlatch=false;
   if(MIC.on&&!MIC.latched)micOff();
   if(engine.audRec)engine.audRecStop();
-  KM.sl=false; KM.sr=false; KM.tl=false; KDOWN.clear(); disarmTools(); LATCH.used=false; HOLD.tab=false; HOLD.m=false; kbHeld.clear();
+  KM.sl=false; KM.sr=false; KM.tl=false; KM.scp=false; KM.scpAlt=false; MACCTRL=false; ALTSUS.clear(); HOLD.iStay=false; KDOWN.clear(); disarmTools(); LATCH.used=false; HOLD.tab=false; HOLD.m=false; kbHeld.clear();
   SUS.clear(); noteLatch.clear();
   HE.reset();          // analog keys too: a stroke interrupted by a blur owns nothing
   HOLD.c=false; HOLD.n=false; HOLD.r=false; HOLD.rDid=null; HOLD.i=false; HOLD.v=false; HOLD.q=false; HOLD.sc=false; HOLD.dig=-1;
@@ -28306,6 +28512,7 @@ let _smpQuota=false;
    an autosave that quietly saves less than you think is worse than one that
    fails loudly. The linked FILE has no such limit and still gets everything. */
 function saveNow(withBackup){
+  slotKeep();
   if(!dirtySave)return false;
   dirtySave=false;
   try{localStorage.setItem(LS,serialize());_smpQuota=false;}
@@ -28598,7 +28805,9 @@ document.addEventListener('drop',e=>{
      setTimeout(()=>flash('previous session could not be loaded — esc, then b, to get it back'),300);
    }
    demoContent();
- }else setTimeout(()=>bakPush('opened',true),400);   // the ring starts full, not empty
+ }else{
+   const at=parseInt(localStorage.getItem('ten-slot'),10); if(at>=0&&at<10&&sessAll()[at])S.setSlot=at;
+   setTimeout(()=>bakPush('opened',true),400);}   // the ring starts full, not empty
 }
 libInit();
 /* the analog board, if this origin was already granted one — silent when there
@@ -28636,9 +28845,9 @@ function mouseFocus(kind,i){
   else if(kind==='mst'||kind==='mpr')S.mParam=i;
   /* the explorer's own row, likewise emitted and likewise dead */
   else if(kind==='exp'){ if(PICK)PICK.sel=i; }
-  else if(kind==='sl'){S.curSlot=i; S.slotParam=0;}
-  else if(kind==='mod'){S.curMod=i; S.curParam=0; S.slotParam=0; S.curSlot=0;}
-  else if(kind==='msl'){S.mSlot=i; S.mDj=null; S.mParam=0;}
+  else if(kind==='sl'){S.curSlot=i; S.slotParam=0; landDial();}
+  else if(kind==='mod'){S.curMod=i; S.curParam=0; S.slotParam=0; S.curSlot=0; landDial();}
+  else if(kind==='msl'){S.mSlot=i; S.mDj=null; S.mParam=0; landDial();}
   else if(kind==='dj'){S.mDj=i; S.mParam=0;}
   /* A SETTINGS SECTION IS CLICKABLE. The headers have emitted data-h="sgrp:n"
      all along and nothing here answered to it, so clicking a section did
@@ -28703,7 +28912,7 @@ function masterNudge(df){
 }
 function mouseArrow(code,o){
   onKeyDown({code,key:code,shiftKey:false,altKey:false,metaKey:false,ctrlKey:false,
-    repeat:false,preventDefault(){},...o});
+    repeat:false,mouse:true,preventDefault(){},...o});
 }
 function mouseBump(dir,shift,alt){
   /* TAB HELD MAKES THE ARROWS THE LOOP'S LENGTH, and a dial under the mouse is
@@ -29070,7 +29279,7 @@ function chipIndex(chips){
   const i=chips.findIndex(c=>c.mi===S.curMod&&(c.si===S.curSlot||c.si===-1));
   return i<0?0:i;
 }
-function gotoChip(c){ if(!c)return; S.curMod=c.mi; if(c.si>=0)S.curSlot=c.si; S.slotParam=0; }
+function gotoChip(c){ if(!c)return; S.curMod=c.mi; if(c.si>=0)S.curSlot=c.si; S.slotParam=0; landDial(); }
 /* one label row over one row of cells — the shape a param row already uses */
 /* Every rack gets the SAME share of the row, and its open slots split that
    share evenly. So a rack's position never moves as you add to it — only the
@@ -29222,6 +29431,7 @@ function openSlotHere(){
   const want=Math.min(S.curSlot+1,rack.length-1);
   if(si>want){const moved=rack.splice(si,1)[0]; rack.splice(want,0,moved);}
   S.curSlot=si>want?want:si; S.slotParam=0;
+  landDial();
   engine.rebuildRack(S.editSnd);
   flash('new '+MODULES[S.curMod].name.toLowerCase()+' slot — ↑↓ picks what it is');
   dirty=true; dirtySave=true; return true;
@@ -29294,10 +29504,18 @@ function removeSlotHere(){
    studio draws them in and the order its arrows walk: the chain, then the sends. */
 /* the first time you open it, it opens on what is ON the mix, not on a send */
 let MLANDED=false;
-function masterLand(){ if(MLANDED||!window.STUDIO)return; MLANDED=true; const l=masterLive(); if(l.length)S.mSlot=l[0]; }
+function masterLand(){ if(MLANDED||!window.STUDIO)return; MLANDED=true; const l=masterLive(); if(l.length)S.mSlot=l[0]; landDial(); }
 const masterLive=()=>{const a=S.master.map((x,k)=>x.typ?k:-1).filter(k=>k>=0), snd=k=>Math.round(S.master[k].rt)===1;
   return window.STUDIO?a.filter(k=>!snd(k)).concat(a.filter(snd)):a;};
 /* a new one is the kind of the one you are on, unless the + says which */
+function masterWalk(d){
+  const M=FXMOD(), sp=masterSpecs(S.master[S.mSlot||0]), o=dialsOf(sp,M), l=masterLive(), k=l.indexOf(S.mSlot||0);
+  const on=(S.mParam|0)>=sp.length, i=o.indexOf(S.mParam|0), to=on?o.length+(d<0?-1:1):i<0?(d>0?0:-1):i+d;
+  if(to>=0&&to<o.length){S.mParam=o[to]; return;}
+  if(on)return;
+  if(k>=0&&l[k+d]!=null){S.mSlot=l[k+d]; const o2=dialsOf(masterSpecs(S.master[S.mSlot]),M); S.mParam=o2.length?(d>0?o2[0]:o2[o2.length-1]):0; return;}
+  if(d>0&&S.master.some(x=>!x.typ))S.mParam=sp.length;
+}
 function masterAdd(rt){
   const free=S.master.findIndex(x=>!x.typ);
   if(free<0){flash('master rack is full');return false;}
@@ -30988,7 +31206,7 @@ function renderHelp(L){
     ['0 then enter','the master rack: ⇧←→ its inserts, ←→ their params, ↑↓ to change'],
     ['(on the master) a-;','the dj pads. HOLD one and the rack below shows that pad’s own effect, so ←→ and ↑↓ edit it — latch the pad to keep it there while you work'],
     ['←→','pick a channel (on the desk) · walk params, spilling into the next rack (in a channel)'],
-    ['←→ (in a channel)','params, flowing into the next slot at the ends · ⌃←→ jumps the slot · ⇧←→ changes CHANNEL, same as on the desk'],
+    ['←→ (in a channel)','params, flowing into the next slot at the ends · ⌥←→ jumps the slot · ⇧←→ changes CHANNEL, same as on the desk'],
     ['↑↓','on the desk: walk the step cursor down the grid · in a channel: change the focused value'],
     ['⇧p','PATTERN EDIT on/off — letters place steps instead of playing. It moved off CAPS LOCK: a latching OS key is the wrong shape for a mode you flick in and out of'],
 
@@ -31003,29 +31221,29 @@ function renderHelp(L){
     ['every letter','a note, and nothing else — ever, in every view. FULL (the default): all 26 letters low to high, bottom row first; a scale on = one key per scale degree, so nothing repeats. PIANO: home row white keys, row above black'],
     [', / .','keyboard register, down / up — one global octave'],
     ['- / =','channel VOLUME down / up (⇧ = coarse) — on the selection when there is one'],
-    ['[ / ]','channel PAN left / right (⇧ = coarse · ⌃ = fine) — same selection rule'],
-    ['⌃- / ⌃=','remove / add a rack slot at the cursor'],
+    ['[ / ]','channel PAN left / right (⇧ = coarse · ⌥ = fine) — same selection rule'],
+    ['⌥⇧- / ⌥⇧=','remove / add a rack slot at the cursor'],
     ['⌘- / ⌘=','same, from anywhere — kept as the two-hand spelling'],
-    ['⌃\`','next automated knob (⇧⌃\` = previous) — CAPS LOCK shows and hides the curves'],
-    ['⌃m','MOD: route one from the param you are on — first free slot, a source aimed here, cursor lands on amt'],
-    ['⌃ holds the scope','open any ⌃ scope, let the letter go with ⌃ still down, and it behaves as if the letter were held. Most letters still PLAY, so you dial with one hand and hear it with the other — but the ~15 SCOPE letters switch scope instead, so ⌃ + tap e then tap f walks from the env to the filter without ever letting go of ⌃'],
-    ['⌃a','the ARP: digits / ↑↓ / - = walk the rate · ←→ mode (order = the sequence you played) · , . octaves · ⌫ removes it. Opening it walks the strip to its slot; closing walks back'],
-    ['⌃u','the EUC gate: sixteen 16th steps, digits / ↑↓ / - = set how many hit. It fires only on notes you are HOLDING, and each note\u2019s pattern starts where that note started'],
-    ['⌃d','go to the DELAY — made if the rack has none. The cursor lands on it, so ↑↓ and ←→ edit it directly; digits jump between several; ⌫ removes it'],
-    ['⌃e','go to the ENVELOPES. a / d / s / r jump to attack, decay, sustain, release by their own letters; digits jump between envelopes; ⌫ removes one'],
-    ['⌃f ⌃l ⌃k ⌃/','the same grammar for the FILTER, the LFOs, KEYTRACK and RANDOM mods — the letter takes you there, making one if the rack has none'],
+    ['⌥\`','next automated knob (⇧⌥\` = previous) — CAPS LOCK shows and hides the curves'],
+    ['⌥m','MOD: route one from the param you are on — first free slot, a source aimed here, cursor lands on amt'],
+    ['⌥ holds the scope','open any ⌥ scope, let the letter go with ⌥ still down, and it behaves as if the letter were held. Most letters still PLAY, so you dial with one hand and hear it with the other — but the ~15 SCOPE letters switch scope instead, so ⌥ + tap e then tap f walks from the env to the filter without ever letting go of ⌥'],
+    ['⌥a','the ARP: digits / ↑↓ / - = walk the rate · ←→ mode (order = the sequence you played) · , . octaves · ⌫ removes it. Opening it walks the strip to its slot; closing walks back'],
+    ['⌥u','the EUC gate: sixteen 16th steps, digits / ↑↓ / - = set how many hit. It fires only on notes you are HOLDING, and each note\u2019s pattern starts where that note started'],
+    ['⌥d','go to the DELAY — made if the rack has none. The cursor lands on it, so ↑↓ and ←→ edit it directly; digits jump between several; ⌫ removes it'],
+    ['⌥e','go to the ENVELOPES. a / d / s / r jump to attack, decay, sustain, release by their own letters; digits jump between envelopes; ⌫ removes one'],
+    ['⌥f ⌥l ⌥k ⌥/','the same grammar for the FILTER, the LFOs, KEYTRACK and RANDOM mods — the letter takes you there, making one if the rack has none'],
     ['scope + ⇧= / ⇧-','while any rack letter is held, ⇧= ADDS another instance and ⇧- removes one — either shift, because -/= alone is the scope’s AMOUNT now. ⌫ also removes the one you are on, a digit past the last one makes another, and ⌘= / ⌘- do it from the cursor without a scope'],
-    ['⌃r ⌃g ⌃s ⌃x','…and for the fx: REVERB, GRAIN, SATURATION (drive, née dist), or ⌃x for the fx rack itself. Digits jump instances, ⌫ removes, the strip edits'],
-    ['audio: letters','JUMP POINTS: the clip divides into 16ths of the loop and the letters, in note order, each hold one. Held = play from that cue; released = the cycle resumes in phase. While held: - = nudge the cue, ⇧- ⇧= pitch, ⌃- ⌃= volume, ⌃⇧- ⌃⇧= pan, ⌫ puts it back to new — each cue is its own little take'],
+    ['⌥r ⌥g ⌥s ⌥x','…and for the fx: REVERB, GRAIN, SATURATION (drive, née dist), or ⌥x for the fx rack itself. Digits jump instances, ⌫ removes, the strip edits'],
+    ['audio: letters','JUMP POINTS: the clip divides into 16ths of the loop and the letters, in note order, each hold one. Held = play from that cue; released = the cycle resumes in phase. While held: - = nudge the cue, ⇧- ⇧= pitch, ⌥- ⌥= volume, ⌥⇧- ⌥⇧= pan, ⌫ puts it back to new — each cue is its own little take'],
     ['engine (PRST row)','a channel IS one of six engines — Kit · Synth · Wavetable · Procedural · Audio · Grain — cycled on the first field of the preset page. Wavetable is the synth rack with op 1 committed to the table; leaving it hands the op its old wave back'],
     ['granular (⌥-drop)','⌥-DROP an audio file onto a channel and it becomes a GRANULAR cloud: letters play it at pitch, pos/spray choose where grains come from, size/dens how much cloud, jit/shape/rev/width how loose, scan 0 = FREEZE. pos, size, dens and pitch are live mod destinations'],
     ['wavetable engine','each table is a STACK OF FRAMES and pos sweeps them; two tables, morph blends, fold wraps — gently at first, it is squared. pos a, pos b, morph and fold are live mod destinations, band-limited whatever you do. Six dials, nothing else'],
     ['audio: params','pitch has FREE (tape: speed and pitch together) and SYNC (timing kept, pitch alone via the shifter) · chan picks stereo/left/right · start/end crop · input picks mic or resample · rec obeys ⇧o overdub/overwrite'],
-    ['⌃p ⌃c','PHASE (chorus·flanger·phaser·trem) and COMP (comp·limit·clip·duck) — each family is ONE effect with a `kind`, the way filt holds its filters'],
-    ['⌃d (delay)','the DELAY is a family now: delay · dub · tape echo · resonator · wobble · roll — the kinds differ in what lives in the feedback loop'],
-    ['⌃q','QUALITY: what the signal loses — phone · lowbit · amp · lofi. amt is how much, tone is where the ceiling sits'],
-    ['⌃b','BUFFER: the last moments of the channel replayed wrong on purpose — repeat · reverse · chop · shuffle · stop. size is the slice'],
-    ['slot memory','every slot remembers the param you last touched, and every JUMP back (digits, ⌃←→, the letter scopes) lands there'],
+    ['⌥p ⌥c','PHASE (chorus·flanger·phaser·trem) and COMP (comp·limit·clip·duck) — each family is ONE effect with a `kind`, the way filt holds its filters'],
+    ['⌥d (delay)','the DELAY is a family now: delay · dub · tape echo · resonator · wobble · roll — the kinds differ in what lives in the feedback loop'],
+    ['⌥q','QUALITY: what the signal loses — phone · lowbit · amp · lofi. amt is how much, tone is where the ceiling sits'],
+    ['⌥b','BUFFER: the last moments of the channel replayed wrong on purpose — repeat · reverse · chop · shuffle · stop. size is the slice'],
+    ['slot memory','every slot remembers the param you last touched, and every JUMP back (digits, ⌥←→, the letter scopes) lands there'],
     ['rtc (PLAY rack)','the RATCHET: one note becomes a burst of itself — ×2..×8 equal sub-hits, fading if you ask. Sequenced notes divide their own footprint; a LIVE held note repeats at that division of the beat, phase from where you pressed it'],
     ['⇧o (left)','OVERDUB vs OVERWRITE. Overwrite only means anything while RECORDING — just playing over a lane no longer punches holes in it'],
     ['⇧s (left)','THE SCALE, held: ←→ walks the scales, ↑↓ moves the key a semitone. Tapped: scale on/off'],
@@ -31041,11 +31259,11 @@ function renderHelp(L){
     ['','each one means exactly one thing, which is the whole point of the arrangement'],
     ['` (the LATCH key)','LATCH — notes, scopes, rec, mute/solo. A control sticks if latch was down at any point while you held it; tapped alone it releases everything. ScrollLock, Pause and Insert do it too, so a board with no reachable ` can remap a dead key onto one'],
     ['latch + a note','the note keeps sounding after the key comes up. Press it again, or tap latch alone, to let it go'],
-    ['LEFT shift','GLOBAL — the instrument-wide settings, and it SILENCES the keyboard while it is down, the way ⌃ and ⌘ do, because every letter under it is a candidate for one: ⇧q quantize · ⇧o overdub · ⇧b tap tempo · ⇧m click · ⇧s scale · ⇧p pattern edit · ⇧c the patch as JSON · ⇧esc settings'],
+    ['LEFT shift','GLOBAL — the instrument-wide settings, and it SILENCES the keyboard while it is down, the way ⌥ and ⌘ do, because every letter under it is a candidate for one: ⇧q quantize · ⇧o overdub · ⇧b tap tempo · ⇧m click · ⇧s scale · ⇧p pattern edit · ⇧c the patch as JSON · ⇧esc settings'],
     ['RIGHT shift','NAVIGATION and DIALS only — loop lengths, the coarse step, walking a rack, picking channels out'],
     ['⌘ (left command)','TOOLS: c x v copy cut paste (⇧ the whole patch) · z undo (⇧z redo) · s save (⇧s asks where) · l load · e export · i import · k scale · o overdub · b tap tempo · j patch as text. Hold it with the arrows for the fine step. q, m and n belong to the Mac: quantize and click are left ⇧q and ⇧m'],
-    ['⌥ (left option)','LATCH: hold it and play, and the notes stay on. Over tab, a scope, a pad, mute or solo it keeps that held. Tap it alone to let everything go'],
-    ['⌃ (left control)','THE CHANNEL’S SCOPES — every rack letter below. NumLock does it too, and `scope key` in settings learns whichever key that position on your board actually sends'],
+    ['latch','is on no key since 2026-12-16 (LATCHKEY in the source brings it back). ⌥ + tab still leaves recording on, and left ⌃ belongs to the Mac'],
+    ['⌥ (left option)','THE CHANNEL’S SCOPES — every rack letter below. NumLock does it too, and `scope key` in settings learns whichever key that position on your board actually sends'],
     ['⇧q (left)','TAP: live quantize on/off — what you hear is exactly what records. HOLD: the quantize scope — digits set the grid and S SNAPS the recorded notes to it (post-rec quantize), without touching the on/off. Q on = you hear the grid; Q off = you hear your fingers'],
     ['esc (held) / RIGHT ⌃','THE MIC, and escape tells the two apart by the clock: a TAP escapes, a HOLD past 200ms opens the mic while you lean on it. The latch key latches it; a chord marks the hold used and closes it on release. While it is on a 32s ring hears everything — tab on an audio channel grabs the last loop-length of air, already aligned. fn works too on boards that send it'],
     ['⇧b','tap tempo — left shift, with the rest of the instrument-wide settings'],
@@ -31065,8 +31283,8 @@ function renderHelp(L){
     ['hold tab (in a channel)','also arms AUTOMATION: knobs you move while it is held are written to the channel’s mod loop. The Auto block under the rack shows what is recorded and says ● while it is arming'],
     ['CAPS LOCK','MODCAP — SEE THE AUTOMATION. Every recorded knob drawn over the notes in its own column, value across, time down, on the same clock as the part. It is a staircase because playback is one: a point sets the value and it stays until the next. The notes go dim underneath, and every other channel’s automation draws faint so you can see who else is moving without going to look'],
     ['','caps + tab ARMS THE CAPTURE on the focused channel, from any layer'],
-    ['⌃\`','walk between the automated knobs on this channel (⇧⌃\` back) — and it takes you to the parameter, so your arrows are already on the thing you are looking at'],
-    ['⌃⌫ (with caps on)','clear THIS knob’s automation. Without the overlay ⌃⌫ still clears the whole rack’s, and ⌃⇧⌫ the whole channel’s'],
+    ['⌥\`','walk between the automated knobs on this channel (⇧⌥\` back) — and it takes you to the parameter, so your arrows are already on the thing you are looking at'],
+    ['⌥⌫ (with caps on)','clear THIS knob’s automation. Without the overlay ⌥⌫ still clears the whole rack’s, and ⌥⇧⌫ the whole channel’s'],
     ['','a point that can no longer find its parameter — the slot was emptied, the effect changed type — is KEPT and skipped, never applied to the wrong knob. Put the slot back and the automation comes back with it'],
     ['hold ⇧q (left)','QUANTIZE: 1-8 set THE grid — one grid for the whole instrument — 1 beats · 2 8ths · 3 8th triplets · 4 16ths · 5 dotted 8ths · 6 16th triplets · 7 sevenths · 8 32nds'],
     ['hold ⇧q + 0','quantize OFF — notes land exactly where you played them. Picking a grid turns it back on, because asking for a grid is asking to be on it'],
@@ -31076,7 +31294,7 @@ function renderHelp(L){
     ['hold ⇧q + s','SNAP what is already recorded to the grid — the old ⇧Q, moved in with its family'],
     ['hold ⇧q + m','MONITOR: grid or live. On grid you hear yourself snapped to the beat — the feel of the thing, but a roll faster than the grid puts two hits on one step and a mono channel can only sound one, so notes thin out. On live you hear every hit as you played it and the grid still owns what records. Play rolls on live, or give the channel a finer grid'],
     ['tap ⇧q','toggle quantize. Only the TAP toggles: choosing a grid leaves the switch alone'],
-    ['hold ⇧m (left shift)','TEMPO: ↑↓ bpm · tap = click on/off · ⇧b taps = tap tempo. LEFT SHIFT is the INSTRUMENT layer — settings you set and then live inside; ⌃ stays the channel\u2019s'],
+    ['hold ⇧m (left shift)','TEMPO: ↑↓ bpm · tap = click on/off · ⇧b taps = tap tempo. LEFT SHIFT is the INSTRUMENT layer — settings you set and then live inside; ⌥ stays the channel\u2019s'],
     ['hold c','CHANNEL: ↑↓ volume (⇧ fine) · ←→ pan · c+⌫ resets both'],
     ['hold v','VELOCITY: ↑↓ this channel’s offset · ⇧↑↓ the keyboard’s own velocity'],
     ['hold n','NOTES: ↑↓ octave · ←→ semitone — one number, ±36 semitones · n+⌫ clears the lane'],
@@ -31094,11 +31312,11 @@ function renderHelp(L){
     ['⌘D','duplicate: the loop doubles AND what was in it plays twice, so you have a second bar to vary'],
 
     ['— control grabs a rack —',''],
-    ['⌃a','ARPEGGIATOR on this channel. While held: 1-9/0 or ↑↓ the rate · ←→ the mode (up/down/updn/rand/chord — chord fires the whole voicing on every step) · +/- octaves, and a NEGATIVE count stacks them downward'],
-    ['','the arp itself is an edit, not a momentary: it goes on and stays on. Letting ⌃a go only ends the editing'],
-    ['⌃a + ⌫','take it back off again'],
-    ['latch + ⌃a','LATCH HOLDS THE SCOPE, not the effect: the keyboard stays pointed at the arp with your hand off it, so you can play with both hands while the digits and arrows keep changing its rate and mode underneath. With REC armed those changes record into the channel\u2019s mod loop'],
-    ['','⌃a again, or a tap of latch, gives the digits back to the channels. The header shows ⟳ arp ch N while it has them'],
+    ['⌥a','ARPEGGIATOR on this channel. While held: 1-9/0 or ↑↓ the rate · ←→ the mode (up/down/updn/rand/chord — chord fires the whole voicing on every step) · +/- octaves, and a NEGATIVE count stacks them downward'],
+    ['','the arp itself is an edit, not a momentary: it goes on and stays on. Letting ⌥a go only ends the editing'],
+    ['⌥a + ⌫','take it back off again'],
+    ['latch + ⌥a','LATCH HOLDS THE SCOPE, not the effect: the keyboard stays pointed at the arp with your hand off it, so you can play with both hands while the digits and arrows keep changing its rate and mode underneath. With REC armed those changes record into the channel\u2019s mod loop'],
+    ['','⌥a again, or a tap of latch, gives the digits back to the channels. The header shows ⟳ arp ch N while it has them'],
 
     ['— clearing —',''],
     ['⌫ (tap)','in a channel: reset the focused param · on the desk while playing: hold to silence the lane'],
@@ -31106,7 +31324,7 @@ function renderHelp(L){
     ['hold ⇧⌫','every channel at once, all the way back: no notes, one bar, listening, 16ths'],
     ['hold 1-9 + ⌫','clear that channel’s lane without leaving the one you are on'],
     ['n + ⌫','the same, for the channel you are on'],
-    ['⌃⌫ (in a channel)','clear this rack’s AUTOMATION · ⌃⇧⌫ clears every point on the channel'],
+    ['⌥⌫ (in a channel)','clear this rack’s AUTOMATION · ⌥⇧⌫ clears every point on the channel'],
     ['⌘Z / ⌘⇧Z','undo / redo — takes, clears, tweaks, preset loads, rolls, slot changes. left ⌘ does it from the tools layer'],
 
     ['— racks —',''],
