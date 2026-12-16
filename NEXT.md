@@ -1,4 +1,19 @@
-# WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — 2026-12-14 (branch web-daw)
+# WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
+
+## 2026-12-16 — THE STUDIO IS LIVE
+
+Gad: "can push this live? i think its undeniably light years better than our legacy version".
+studio-redesign fast-forwarded into main. Main before it was `dfca1b0`, and the old face is
+still at `?ui=old`. SAVEV and LIBV did not change.
+
+- **Found on the way out, with a set made on the live build and loaded here:** d8614e1
+  filled a master slot's missing p4..p8 from mkFx(), and those are not what the engine
+  plays for a missing value. Every old set with one of these on the master would have
+  changed: sat −12dB going in, an EQ bell flat → −7dB, wob 3.25 → 0.25Hz, comp release
+  130 → 101ms. Nothing is filled now; the dub delay's read has its own `??`, and the strip
+  reads the master through `specVal`. All 31 types built on both builds: same values, dub
+  works (it throws on the build before), 7 types have extra gains of 1 for the live swap.
+- A master effect already opened on studio-redesign 14–16 Dec keeps the filled numbers.
 
 ## 2026-12-16, night 14 — the strip is a channel strip
 

@@ -139,7 +139,8 @@ function model() {
       g.cards.push({ key: 'm' + si, master: true, mi: -1, si, rid: 'fx', slot: sl, kind: 'mpr', pi: 0,
         title: sl && sl.typ ? XTYPES[sl.typ] : 'empty', rm: !!(sl && sl.typ),
         on: S.layer >= 2 && si === cur, foc: S.mParam | 0,
-        dials: specs.map(sp => dOf(sp, (sp.get ? sp.get(sl) : sl[sp.key]) ?? 0)) });
+        /* specVal: an old set's master slot has no p4..p8, and 0 is not what the engine plays */
+        dials: specs.map(sp => dOf(sp, specVal(sl, sp, 'fx', si))) });
     });
     out.groups.push(g);
     return out;

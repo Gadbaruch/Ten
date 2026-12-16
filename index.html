@@ -1529,7 +1529,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-15.2304';
+const BUILD='2026-12-16.0715';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -9662,12 +9662,12 @@ class Engine{
   }
   /* one FX unit; shared by channel racks, send slots and master inserts */
   fxUnit(fx,cur,keep,owner,sendMode,liveMap,slotI){
-    /* A MASTER SLOT IS STORED WITHOUT p4..p8 (it predates them), and the dub
-       delay reads p5: 900+undefined*1500 is NaN, the AudioParam throws, and
-       rebuildMaster dies half-built — so ↑ on a master delay's type stopped at
-       dub and never reached tape/res/wob/roll. Fill what is missing from the
-       one default every slot is born from. */
-    {const D=mkFx(); for(const k in D) if(k!=='typ'&&typeof fx[k]!=='number') fx[k]=D[k];}
+    /* A MASTER SLOT IS STORED WITHOUT p4..p8 (it predates them), so every read
+       below carries its own `??`. The dub delay's did not: 900+undefined*1500
+       is NaN, the AudioParam throws and rebuildMaster dies half-built.
+       DO NOT FILL THE SLOT FROM mkFx() INSTEAD. That was tried, and the
+       factory's numbers are not the fallbacks: it turned an old set's master
+       saturator down 12dB going in and its EQ bell from flat to -7dB. */
     const ac=AC, t=XTYPES[fx.typ];
     if(t==='send')return cur;                      // routing handled by the caller
     const out=keep(ac.createGain());
@@ -9695,7 +9695,7 @@ class Engine{
       let loopIn=fb;
       if(t==='dub'||t==='tec'){
         const lp=keep(ac.createBiquadFilter()); lp.type='lowpass';
-        lp.frequency.value=t==='dub'?900+fx.p5*1500:3200; lp.Q.value=0.5;
+        lp.frequency.value=t==='dub'?900+(fx.p5??0)*1500:3200; lp.Q.value=0.5;
         const shp=keep(ac.createWaveShaper());
         {const c2=new Float32Array(257);
          for(let i2=0;i2<257;i2++){const x=i2/128-1;c2[i2]=Math.tanh(x*1.6)/Math.tanh(1.6);}
@@ -11208,7 +11208,7 @@ class Engine{
           if(f.type!==ty){f.type=ty; f.frequency.value=f2;}
           else f.frequency.setTargetAtTime(f2,n,0.04);
         }
-        if(L.dlp)L.dlp.frequency.setTargetAtTime(900+fx.p5*1500,n,0.04);
+        if(L.dlp)L.dlp.frequency.setTargetAtTime(900+(fx.p5??0)*1500,n,0.04);
         if(L.wbo){L.wbo.frequency.setTargetAtTime(0.25+(fx.p5??0.5)*6,n,0.04); L.wbg.gain.setTargetAtTime(0.002+(fx.p5??0.5)*0.01,n,0.04);}
         return true;
       }
