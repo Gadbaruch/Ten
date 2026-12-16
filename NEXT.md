@@ -9,7 +9,13 @@ lane was empty; with a beat in the set it landed wherever the silent free grid w
 phrase at 0 1 2 2.5 3, real keys: 0.46.. on the build before, 0.95.. on the next try; now
 0 1 2 2.5 3, and the loop starts. `retroFree` asks; `STOPAT` is the beat the last run
 stopped on, so jam → stop → tab keeps its place against the beat. tab+N counts from the
-same 1. With the transport RUNNING nothing changed: the beat is the reference.
+same 1. RUNNING OVER AN EMPTY SET is the same case (Gad: "when loop is running and everything empty
+it should understand the one, and retrigger the loops… im pretty sure we had this"; we did,
+until 9b9196c): the first note is the 1 and everything restarts on it. `setSilent` decides:
+no note in ANY lane, your own included, and no audio loop you chose. The loop a new set
+gives Cloud does not count and restarts too (`stockMark`, `au.stock`, an extra field, no
+format change). With anything to play to, the beat is still the reference.
+With a set length the 1 is where the PHRASE began, not where the window opens (`retroOne`).
 A stopped take beside other lanes goes on top of what its lane holds, as a running one does.
 
 **THE MASTER DREW ITS SENDS AS ITS CHAIN.** Gad: "the master channel doesnt show the master

@@ -1529,7 +1529,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-16.1434';
+const BUILD='2026-12-16.1448';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -6850,7 +6850,7 @@ function setBpm(v){
 /* beat 0 is now, and whatever the arp pool holds comes across to the new clock.
    play() and a take kept while stopped both start this way. */
 function clockZero(){
-  const _pt=(()=>{const t0=G.t0,b0=G.b0,sp=spb();
+  const _pt=(()=>{const t0=T.playing?T.startTime:G.t0,b0=T.playing?T.startBeat:G.b0,sp=spb();   // whichever clock was running
     const toT=b=>t0+(b-b0)*sp;
     return engine.arpPool.map(pool=>pool.map(en=>({en,
       u:en.until===Infinity?Infinity:toT(en.until),
@@ -14539,7 +14539,7 @@ function defaultKit(){
     setPresetData(pi,name,cat,presetData(np));
     mixChannel(pi);
     engine.rebuildRack(pi); engine.refresh(pi);
-    if(pi===CLOUDCH){setEngine(pi,'gran'); seedCloud(true);}
+    if(pi===CLOUDCH){setEngine(pi,'gran'); seedCloud(true); stockMark();}
   });
 }
 function newSet(){
@@ -20837,7 +20837,7 @@ function seedCloud(any){
   let did=false;
   for(const i of CHANS()){
     if(!isGranCh(i)||engine.audBuf[i]||(engine.granBuf||[])[i])continue;
-    engine.setChanBuf(i,src.buf,src.name); did=true;
+    engine.setChanBuf(i,src.buf,src.name); did=true; if(i===CLOUDCH)stockMark();
   }
   if(did)dirty=true;
   return did;
@@ -23367,8 +23367,54 @@ const RETRO={end:{}};        // where each channel's last take's window ended
    Not when the phrase began BEFORE the stop: that one was played against the
    set, and keeps its place in it. */
 let STOPAT=-1e9;                       // the beat the last run stopped on
+/* …AND RUNNING OVER NOTHING IS THE SAME CASE (Gad, 2026-12-16: "also when loop is
+   running and everything empty it should understand the one, and retrigger the
+   loops to match… im pretty sure we had this"). We did, until 9b9196c. With no
+   note in any lane the playhead is a line on a screen, not something to play to.
+   EVERY lane, this one too: once your own loop is going it IS the beat. An audio
+   loop has no notes but you can hear it, so it counts as well, unless it is the
+   one every new set arrives with on Cloud: nobody chose that, and a new set is
+   the emptiest there is. That one starts over with the 1. */
+/* the loop Cloud was GIVEN, by name, kept with the channel so it survives a reload.
+   Pick, drop, roll or record another and the name no longer matches. A set from
+   before this has no mark: there, a factory loop on Cloud is taken as given. */
+function stockMark(){const p=S.presets[CLOUDCH],nm=engine.audName[CLOUDCH]; if(p&&p.au&&nm)p.au.stock=nm;}
+function stockLoop(i){
+  if(i!==CLOUDCH)return false;
+  const nm=engine.audName[i], st=(S.presets[i].au||{}).stock;
+  return st!==undefined?st===nm:POOL.some(p=>p.name===nm&&p.src&&p.src.k==='f');
+}
+function setSilent(){
+  const bare=p=>p.lanes.every(l=>!l.events.length);
+  return bare(S.patterns[S.editPat])&&bare(S.patterns[actAt(posNow()).pat])&&
+    !CHANS().some(i=>isAudioCh(i)&&engine.audBuf[i]&&autoCur(S.presets[i])&&!S.patterns[S.editPat].lanes[i].mute&&
+      !stockLoop(i));
+}
+/* WHICH NOTE IS THE 1. The take is the last L beats of the phrase, and the 1 is
+   where the PHRASE began: jam five times round a set length and the window opens
+   mid-phrase, so its first note is not it. Walks back to a bar of silence. */
+function retroOne(ns,L,G9){
+  if(!ns.length)return null;
+  const z=ns[ns.length-1], endT=z.t+Math.min(z.dur||0.25,0.5);
+  const seg=G9?ns.filter(n=>n.t>=G9.start-1e-9):ns.filter(n=>n.t>endT-L-1e-9);
+  if(!seg.length)return null;
+  let i=ns.indexOf(seg[0]);
+  if(!G9)while(i>0&&ns[i].t-(ns[i-1].t+(ns[i-1].dur||0))<RETROGAP)i--;
+  const t0=ns[i].t;
+  return {seg,t0,end:Math.max(1,Math.ceil((z.t-t0+1e-6)/L))*L};
+}
+/* the clock starts again with beat t0 as its 0, and the memory comes with it */
+function retroClock(pi,t0,end){
+  for(let li=0;li<10;li++)retroBuf[li]=retroBuf[li].map(n2=>({...n2,t:n2.t-t0}));
+  for(const k in rPend)if(rPend[k]&&Number.isFinite(rPend[k].ts))rPend[k].ts-=t0;   // a key still down
+  for(const k2 in RETRO.end)delete RETRO.end[k2];
+  RETRO.end[pi]=end;
+  if(T.playing)for(const i of CHANS())if(isAudioCh(i))engine.audStop(i);   // it comes back in at beat 0
+  clockZero();
+  acts=[{pat:S.editPat,start:-1e9,anchor:0}];
+}
 function retroFree(pi,lane){
-  if(T.playing)return false;
+  if(T.playing)return setSilent();
   if(S.patterns[S.editPat].lanes.every(l=>l===lane||!l.events.length))return true;
   const g=retroGuess(pi,true); return !!g&&g.start>STOPAT+1e-6;
 }
@@ -23400,7 +23446,8 @@ function retroBars(bars){
   const stored=RETRO.end[pi];
   if(stored!=null&&lastT<=stored+0.5)endB=stored;
   /* stopped, the bars are counted from the phrase's own 1 — its last N of them */
-  if(retroFree(pi,lane)){const g=retroGuess(pi,true); if(g&&g.start>STOPAT+1e-6)endB=g.start+Math.max(g.bars,bars)*4;}
+  const free9=retroFree(pi,lane), g9=free9?retroGuess(pi,true):null, own9=!!g9&&(T.playing||g9.start>STOPAT+1e-6);
+  if(own9)endB=g9.start+Math.max(g9.bars,bars)*4;
   const from=endB-L;
   const seg=retroBuf[pi].filter(n=>n.t>from-1e-9&&n.t<=endB+1e-9);
   RETRO.end[pi]=endB;
@@ -23418,6 +23465,7 @@ function retroBars(bars){
     ...(n.pk!==undefined?{pk:n.pk}:{}),
     ...(n.fz!==undefined?{fz:n.fz}:{})}));   // cue/pitch/freeze jams all reveal like note jams
   markRecorded(lane);
+  if(own9&&T.playing&&seg.length)retroClock(pi,from,L);      // running over nothing: the loop starts on the 1
   /* the buffer SURVIVES: that is the whole reveal — tap took one bar, tab+4
      re-cuts the same jam four bars wide, and the bar you already had stays
      exactly where it was because both cuts share the anchor */
@@ -23509,25 +23557,24 @@ function retroCapture(){
      was using the Looper's own construction default instead of the one bar
      count in settings that exists precisely to answer this. */
   /* the gap walk only where there is no clock to be true to — see retroGuess */
-  const G9=lane.auto?retroGuess(pi,!T.playing):null;   // …and now it LISTENS instead
+  const free9=retroFree(pi,lane), G9=lane.auto?retroGuess(pi,free9||!T.playing):null;   // …and now it LISTENS instead
   if(lane.auto){lane.unit='B'; lane.count=G9?G9.bars:DEFLENS[CFG.defLen];}
   const L=lane.len||4, nowB=gridNow(), anc=editAnchor();
-  const patEmpty=S.patterns[S.editPat].lanes.every(l=>l===lane||!l.events.length), free9=retroFree(pi,lane);
+  const patEmpty=S.patterns[S.editPat].lanes.every(l=>l===lane||!l.events.length);
   pushUndo('retro');
   lane.auto=false; delete lane._cap;
   if(free9){
-    /* nothing running: there is no anchor to be true to, so the take aligns
+    /* nothing to hear: there is no anchor to be true to, so the take aligns
        to ITSELF — the window ends at your last note, its first note is the
        ONE, and the transport starts there */
-    const recent=retroBuf[pi].filter(n=>n.t>nowB-64&&(patEmpty||n.t>STOPAT+1e-6)).sort((a,b)=>a.t-b.t);
+    const recent=retroBuf[pi].filter(n=>n.t>nowB-64&&(patEmpty||T.playing||n.t>STOPAT+1e-6)).sort((a,b)=>a.t-b.t);
     if(!recent.length){flash('retro: play something first, then tab');return;}
-    const endT=recent[recent.length-1].t+Math.min(recent[recent.length-1].dur||0.25,0.5);
     /* GUESSED: the punch-in IS the one, so the window starts there rather than
        L behind the last note — which is the same thing when the guess is right
        and keeps the phrase whole when it had to round the length up. */
-    const seg=G9?recent.filter(n=>n.t>=G9.start-1e-9):recent.filter(n=>n.t>endT-L-1e-9);
-    if(!seg.length){flash('retro: play something first, then tab');return;}
-    const t0=G9?G9.start:seg[0].t;
+    const one=retroOne(recent,L,G9);
+    if(!one){flash('retro: play something first, then tab');return;}
+    const {seg,t0}=one;
     /* alone in the set the take IS the lane; beside others it goes in on top of
        what this lane already holds, as a take against a running beat does */
     if(!patEmpty)for(const n of seg){const t9=fmod(n.t-t0,L); lane.clear(ev=>ev.midi===n.midi&&ev.cue===n.cue&&Math.abs(ev.t-t9)<1e-6);}
@@ -23542,11 +23589,7 @@ function retroCapture(){
        longer mean anything, finds none, and hands back an empty loop (the
        reveal-clears-the-loop bug, second sighting). Rebase EVERY lane's
        memory onto the new clock and anchor this take's window end at L. */
-    for(let li=0;li<10;li++)retroBuf[li]=retroBuf[li].map(n2=>({...n2,t:n2.t-t0}));
-    for(const k2 in RETRO.end)delete RETRO.end[k2];
-    RETRO.end[pi]=L;
-    clockZero();
-    acts=[{pat:S.editPat,start:-1e9,anchor:0}];
+    retroClock(pi,t0,one.end);
     flash('◉ retro: '+fmtLen(lane)+(G9?' (heard)':'')+' · '+seg.length+
       ' notes · first note = the 1 — tab+digits widens the window');
     dirty=true; dirtySave=true; return;
