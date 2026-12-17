@@ -194,7 +194,7 @@ otherwise, this wins:**
               sound on that part and it STAYS OPEN. With a sound open and no
               letter held, ⌥ is about THE PART YOU ARE ON (`partKey`):
                 [ ] type    ; ' and , . the next two choices (mode, destination)
-                -/= amount  ⇧ -/= remove, add    ←→ the part beside it
+                -/= remove, add a part           ←→ the part beside it
                 ↑↓ which two choices, when there are more    return: where to
               ⌥ + tab leaves recording on, tab ends it.
     LEFT ⌃    THE MAC'S. Not answered, not swallowed (`MACCTRL`).
@@ -353,6 +353,11 @@ One line per item, and each line says:
 Order it by what is most likely to be wrong, not by what was hardest to build.
 
 ## Scope
+
+**ASK BEFORE TAKING A KEY THAT ALREADY DOES SOMETHING** (Gad, 2026-12-17: "please
+tell me next time before you make a change that conflicts with an existing
+mapping"). Even when he named the key himself: say what it does today and what
+would move, and wait. `node tools/features.js` and FEATURES.md say what is taken.
 
 Ship exactly what was asked, and say plainly what it breaks. Do not widen a
 request because the wider version seems better — raise it and let Gad choose.

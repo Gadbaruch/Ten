@@ -7,8 +7,7 @@ param/strip open… when i open a slot i want to have it land on the params… m
 scope is pressed for amount/mix and [] for slot type… the presets… the arrow action is
 flipped". And: "can you also make sure save work?" The scheme is in CLAUDE.md, THE FOUR MODIFIERS.
 
-- **What it costs:** no held notes, no latched pads or mutes (latch is on no key); ⌥ = and
-  ⌥ - no longer add and remove (⌥⇧ does); ⌥ with the arrows is no longer a fine step (⌘ is);
+- **What it costs:** no held notes, no latched pads or mutes (latch is on no key); ⌥ with the arrows is no longer a fine step (⌘ is);
   ⌫ on a part resets the dial you are on, since you no longer land on the type.
 - **Checked with keys on a copy:** 60 steps of → on a synth, 45 on procedural and audio: never
   on a choice. Probes: mods 45/45, ui 75/75, strip 69/69, teach 33/33, moves 22/22, features

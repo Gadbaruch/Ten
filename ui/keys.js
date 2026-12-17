@@ -222,13 +222,13 @@ function layerNow() {
   if (HOLD.r) return { id: 'dice', desk: true, keep: true, out: { Slash: ['dice', 'let go: roll', 'lay now'], ArrowUD: ['wild', (CFG.wild ?? 35) + '%', 'lay now'] }, hue: '#A88BFF', line: 'let go to roll      ↑↓ how wild: ' + (CFG.wild ?? 35) + '%' };
   if (KM.metaR && S.layer >= 2 && !S.mSel) return { id: 'note', desk: true, keep: true, out: { ArrowUD: ['this note', 'and no other', 'lay now'] }, hue: HUE[S.editSnd], line: 'the lit dial, for the last note you played only      ↑↓' };
   if (KM.tl && KM.scp && KM.shl) return { id: 'tools', desk: true, dead: 'Minus Equal BracketLeft BracketRight Backquote Backslash Comma Period', out: CHSEL.size > 1 ? { KeyK: ['one kit', 'of these', 'lay now'] } : {}, hue: '#FFB547', line: CHSEL.size > 1 ? 'K makes these ' + CHSEL.size + ' channels one kit' : 'pick channels first: right ⇧ and their digits' };
-  if (KM.scp) { const out = racks({}), deep = S.layer >= 2, P = deep ? safe9(() => partHere()) : null, grow = KM.shl || KM.sr; let line = 'hold a letter to open that part of ch ' + S.curPreset + (deep ? '' : ': it stays open');
+  if (KM.scp) { const out = racks({}), deep = S.layer >= 2, P = deep ? safe9(() => partHere()) : null; let line = 'hold a letter to open that part of ch ' + S.curPreset + (deep ? '' : ': it stays open');
     if (deep) {
       const rid = P && P.M.id, nm = i => P && i >= 0 ? W().param(P.specs[i].lbl, rid) : '', pair = (a, b, i, x, y) => { const w = nm(i); if (w) { out[a] = [w, x, 'lay now']; out[b] = [w, y, 'lay now']; } };
       if (P) { pair('BracketLeft', 'BracketRight', P.typ, 'previous', 'next'); pair('Semicolon', 'Quote', P.a, 'previous', 'next'); pair('Comma', 'Period', P.b, 'previous', 'next');
-        if (!grow) pair('Minus', 'Equal', P.amt, 'less', 'more'); if (P.more) out.ArrowUD = ['choices', 'the others', 'lay'];
-        line = 'this part:   ' + [[P.typ, '[ ]'], [P.a, "; '"], [P.b, ', .'], [P.amt, '- =']].filter(x => x[0] >= 0).map(x => x[1] + ' ' + nm(x[0])).join('   ') + '   ←→ the next part'; if (rid === 'mod' && !S.mSel) out.Enter = ['where to', 'the list', 'lay']; }
-      if (grow) { out.Equal = ['add', 'a part', 'lay now']; out.Minus = ['remove', 'this part', 'lay now']; line = '= adds a part      - removes this one'; }
+        if (P.more) out.ArrowUD = ['choices', 'the others', 'lay'];
+        line = 'this part:   ' + [[P.typ, '[ ]'], [P.a, "; '"], [P.b, ', .']].filter(x => x[0] >= 0).map(x => x[1] + ' ' + nm(x[0])).join('   ') + '   ←→ the next part'; if (rid === 'mod' && !S.mSel) out.Enter = ['where to', 'the list', 'lay']; }
+      out.Equal = ['add', 'a part', 'lay']; out.Minus = ['remove', 'this part', 'lay']; line += '   = adds, - removes';
       out.ArrowLeft = ['part', 'previous', 'lay']; out.ArrowRight = ['part', 'next', 'lay']; out.Slash = ['dice', 'this part', 'lay'];
       if (hasMoves()) { out.Backspace = ['clear', 'its moves', 'lay']; if (autoOn()) out.Backquote = ['next', 'moving dial', 'lay']; }
     }

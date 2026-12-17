@@ -1529,7 +1529,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-16.2205';
+const BUILD='2026-12-17.0808';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -4123,7 +4123,7 @@ function landDial(force){
 }
 /* ⌥ ON ITS OWN, WITH A SOUND OPEN: THE PART YOU ARE ON.
      [ ]   what it is           ; '  , .  its next two choices (mode, where it goes)
-     -/=   its amount or mix    ⇧ -/=     add a part, remove this one
+     -/=   remove this part, add one
      ←→    the part beside it   ↑↓        the other choices, when there are more
      return, on a modulator: the whole list of places it can go
    Each turn goes through the arrow's own handler with the cursor lent to it, so
@@ -4183,9 +4183,10 @@ function partKey(c,e){
   e.preventDefault();
   if(!P){if(isKit(S.presets[S.editSnd])&&!S.mSel)flash('play a drum first: this belongs to one pad'); return true;}
   if(c==='Minus'||c==='Equal'){
-    if(e.shiftKey){if(!e.repeat){if(up)addSlotHere(); else removeSlotHere(); landDial(true);} return true;}
-    if(P.amt<0){flash('this part has no amount'); return true;}
-    partTurn(P,P.amt,up?1:-1); partSay(P.amt); return true;
+    /* ADD AND REMOVE, as they always were (Gad, 2026-12-17: the amount took this
+       pair for a day and it was his already). The amount is an arrow away. */
+    if(!e.repeat){if(up)addSlotHere(); else removeSlotHere(); landDial(true);}
+    return true;
   }
   if(e.repeat)return true;                       // a choice: one press, one step
   if(c==='ArrowUp'||c==='ArrowDown'){
@@ -31222,7 +31223,7 @@ function renderHelp(L){
     [', / .','keyboard register, down / up — one global octave'],
     ['- / =','channel VOLUME down / up (⇧ = coarse) — on the selection when there is one'],
     ['[ / ]','channel PAN left / right (⇧ = coarse · ⌥ = fine) — same selection rule'],
-    ['⌥⇧- / ⌥⇧=','remove / add a rack slot at the cursor'],
+    ['⌥- / ⌥=','remove / add a rack slot at the cursor'],
     ['⌘- / ⌘=','same, from anywhere — kept as the two-hand spelling'],
     ['⌥\`','next automated knob (⇧⌥\` = previous) — CAPS LOCK shows and hides the curves'],
     ['⌥m','MOD: route one from the param you are on — first free slot, a source aimed here, cursor lands on amt'],
