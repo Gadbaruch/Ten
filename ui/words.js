@@ -99,7 +99,7 @@ const TIP = {
 /* ---- the settings: [name, what it does], by the engine's own row name, and the
    few values that are short for something ---- */
 const SETW = {
-  look: ['This look', 'click a picture, or press ↑↓'],
+  look: ['This look', 'click a picture, or press ↑↓'], steps1: ['First steps', 'one key at a time. Press ↑'],
   keys: ['Keyboard layout', 'all letters, or like a piano'], build: ['Version', 'click to look for a newer one'], 'copy patch': ['Copy this sound', 'the channel’s sound as text'],
   dial: ['Arrow keys', 'even steps, or the deeper you press the bigger'], latch: ['Latch', 'hold left ⌥ and play: the notes stay on'], stuck: ['Notes sounding', 'click for a report if one hangs'],
   swing: ['Swing', 'how late the off-beats land'], groove: ['Groove', 'the pattern swing follows'], rec: ['Recording', 'what new notes do to the ones already there'],

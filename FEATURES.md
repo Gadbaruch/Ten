@@ -3,7 +3,7 @@
 Written by `node tools/features.js` from `ui/features.js`. Do not edit by hand.
 The Find window (⌘F) also lists what the engine names itself: the parts of a sound, every setting, the pads and the note tricks.
 
-102 features. 87 by key and mouse, 8 by key only, 7 by mouse only. All of them in Find.
+105 features. 97 by key and mouse, 8 by key only, 0 by mouse only. All of them in Find.
 
 ## Play
 
@@ -32,7 +32,7 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Keep the last 1 to 10 bars | tab + 2 the digit is how many bars | Find, Do it |
 | Replace, layer or duck | left ⇧ + O | click Replace |
 | Erase as it passes | hold tab + ⌫ while the loop plays | **none** |
-| Add, move or remove one note | **none** | double click adds or removes, drag moves |
+| Add, move or change one note | left ⇧ + P ↑↓ to its line, then those | double click adds or removes, drag moves |
 | Place notes by step | left ⇧ + P letters then place, ↑↓ moves | click the lane to move the line |
 | Clear a channel’s notes | 5 + ⌫ the digit is the channel | **none** |
 | Clear this channel | right ⇧ + ⌫ | Find, Do it |
@@ -46,8 +46,8 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Loop twice as long, or half | tab + ↑ or ↓ | + and − by Loop |
 | Loop one step longer, shorter | tab + → or ← | ⇧ click + and − |
 | Double or half speed | tab + = or - | Find, Do it |
-| What the loop counts in | tab + right ⇧ + → or ← | Find, Do it |
-| Slide the notes inside the loop | tab + right ⇧ + ↑ or ↓ | Find, Do it |
+| What the loop counts in | tab + ] or [ | Find, Do it |
+| Slide the notes inside the loop | tab + ' or ; | Find, Do it |
 | Loop back to its default | tab + right ⇧ + ⌫ | Find, Do it |
 
 ## Channels and clips
@@ -63,7 +63,7 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Paste a channel here | left ⌘ + V | click left ⌘, then the key |
 | Copy the whole patch | left ⌘ + left ⇧ + C | Find, Do it |
 | Work on several channels at once | right ⇧ + 3 for each one | ⇧ click their names |
-| Make the selected channels one kit | left ⌘ + left ⌥ + left ⇧ + K | Find, Do it |
+| Make the selected channels one kit | left ⌘ + G | Find, Do it |
 
 ## Sound
 
@@ -73,14 +73,17 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Next or previous preset | \` + ] or [ | ‹ and › by the name |
 | Next kind of sound | \` + ' or ; | pick it in the list |
 | Change the engine | \` + . or , | Synth, Kit, Procedural, Audio |
-| Save this sound as a preset | **none** | save, by the name |
+| Save this sound as a preset | \` + left ⌘ + S with the list of sounds open | save, by the name |
 | Open the sound | return | Edit sound, or double click the channel’s name |
 | Walk the dials and turn them | ↑ turns, ←→ walks. Right ⇧ big steps, ⌘ fine | drag a dial. Double click resets it |
+| Turn the dial you last touched | ↑ or ↓. Right ⇧ big steps, ⌘ fine | click that key |
+| Turn a part with the arrows | hold left ⌥ + D the arrows. D is the delay, every part has its letter | drag a dial |
+| Keep the parts open, hands free | left ⌥ a tap. Again, or esc, ends it | click that key |
 | Change a dial for one note only | right ⌘ + ↑ or ↓ | **none** |
 | Reset a dial | ⌫ | double click it |
 | Change what a part is | left ⌥ + ] or [ | the first menu on the part |
 | Change its mode, or where it goes | left ⌥ + ' or ; and , . for the next one. ↑↓ when there are more | the menus on the part |
-| Go to the next part | left ⌥ + → or ← | click it |
+| Go to the next part | ' or ;. Also ⌥ ←→, from the main screen too | click it |
 | Add a part | left ⌥ + = | the + by each group |
 | Remove a part | left ⌥ + - | remove, on the part |
 | This sound as text | left ⌘ + J | click left ⌘, then the key |
@@ -95,7 +98,7 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Make a dial move by itself | left ⌥ + M then L, E, V, K or / | the + above a dial |
 | Record a dial moving | hold tab and turn the dial | Rec dial, then turn it |
 | Record a dial with the keys alone | left ⌥ + tab ↑↓ turns, tab ends it | Find, Do it |
-| Clear every recorded move | hold ⌫ for a second | Find, Do it |
+| Clear every recorded move | hold ⌫ for a second. From the main screen, while it is stopped | Find, Do it |
 | Clear the moves of this part | left ⌥ + ⌫ | click loop above the dial, then remove |
 | Go to the next recorded dial | left ⌥ + \` with caps lock on | click the red dot on a part |
 
@@ -137,8 +140,8 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Record a take | hold esc + tab on an audio channel | **none** |
 | Play a take from its slices | hold D or any letter | hold the drawn keys |
 | Move or tune one slice | D + = or -. With ⇧ its pitch, with ⌥ its level, ⌫ puts it back | **none** |
-| Bring in an audio file | **none** | drop it on a channel |
-| Turn a file into a cloud of grains | **none** | hold ⌥ and drop it on a channel |
+| Bring in an audio file | left ⌘ + I | drop it on a channel |
+| Turn a file into a cloud of grains | left ⌘ + left ⇧ + I | hold ⌥ and drop it on a channel |
 | Choose the microphone | esc + → or ← | Settings, Microphone |
 | Hear the microphone | esc + ; | Settings, Microphone |
 
@@ -149,7 +152,7 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Save the set | left ⌘ + S | the TEN menu |
 | Save somewhere else | left ⌘ + left ⇧ + S | the TEN menu, save on a slot |
 | Open a set | left ⌘ + L | the TEN menu |
-| Start a new set | **none** | the TEN menu |
+| Start a new set | left ⌘ + N | the TEN menu |
 | Undo | left ⌘ + Z | the TEN menu |
 | Redo | left ⌘ + left ⇧ + Z | the TEN menu |
 | Go back to an earlier moment | left ⌘ + L then B | the TEN menu, Go back |
@@ -163,13 +166,13 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 |---|---|---|
 | Find anything | left ⌘ + F or F1 | Find, at the top |
 | Settings | esc when nothing else is open | Settings, at the top |
-| First steps, one key at a time | **none** | Settings, Show me the first steps |
+| First steps, one key at a time | esc Settings: ←→ to First steps, then ↑ | Settings, Show me the first steps |
 
 ## Settings
 
 | What | Keys | Mouse |
 |---|---|---|
-| Change the look: Plum, Night, Bone, Tape, Bubblegum, Arcade | **none** | Settings, Look |
+| Change the look: Plum, Night, Bone, Tape, Bubblegum, Arcade | esc Settings: ←→ to This look, then ↑↓ | Settings, Look |
 
 ## Finding your way
 

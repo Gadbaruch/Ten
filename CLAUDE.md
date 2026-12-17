@@ -201,6 +201,26 @@ otherwise, this wins:**
     LATCH     on no key. `LATCHKEY=c=>false`; the code is all there.
     FINE STEP ⌘. ⌥ is fine only under the mouse (`e.mouse`).
 
+**THE KEY MAP, 2026-12-17 (Gad: "i like almoast all", the live layer on left ⇧ is
+NOT wanted and was never built). One order everywhere; keep it when adding keys:**
+
+    ↑↓     how much        ←→    which one / its main dial     -/=  fewer, more
+    [ ]    its kind        ; '   the next menu                 , .  the one after
+    ⌫ takes away · / rolls what you are in · return in · esc out · tab keep
+
+- **A held letter** (`magAx`, `magCell`): ↑↓ mix, amount or level; ←→ the main
+  dial; , . the next dial; [ ] and ; ' the menus AS DRAWN; -/= remove and add.
+- **⌥ on the main screen** opens the sound on the part you were on (`partOpen`).
+- **TAP ⌥** (under 300ms, nothing pressed inside it) and the parts stay
+  (`KM.altLatch`). ⌥, esc or ⌘ ends it. A probe that taps ⌥ must end it too.
+- **; and '** with a sound open and nothing held: the part before, after.
+- **↑↓ on the main screen** turns the dial that channel was last turned on
+  (`LASTDIAL`, `atDial`). On an audio channel ↑↓ is still the octave.
+- **Steps**: -/= length, [ ] hardness, ; ' move. **tab**: [ ] unit, ; ' slide.
+- **⌘** S with the sounds open keeps the sound · G one kit · I a set or a sound,
+  ⇧I a cloud · N a new set (⌘⌥N in a browser tab, which keeps ⌘N for itself).
+- On the PIANO layout ; and ' are notes, so none of their jobs exist there.
+
 **CHOICES AND DIALS.** The menus in a part's header are its choices
 (`STUDIO.heads`); arrows never stand on one while the part has a dial. A play
 style is all menus, so only its type counts. A new param that is a menu gets its

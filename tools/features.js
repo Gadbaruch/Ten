@@ -12,9 +12,9 @@ const ids = new Set(FEATS.map(f => f.id));
 /* signature → feature ids, or '-reason' for plumbing that is not a feature */
 const CLAIMS = {
   'MetaRight': '-a second ⌘', 'ArrowRight': 'micdev', 'sh ArrowUp': 'notetweak', 'Equal': 'addslot', 'ArrowRight/ArrowUp': '-the loop says it is at its end', 'ArrowUp': 'looplen', 'Semicolon': 'micmon', 'ArrowLeft/ArrowRight': 'micdev walk', 'Escape': 'back',
-  'dpick Escape': '-the old destination list', 'ArrowUp/ArrowDown': 'walk', 'Backspace': 'silence reset clearmoves rmslot', 'Enter': 'edit', 'ControlLeft': '-the Mac\'s, left alone', 'AltLeft': '-the parts key: what comes after it is the feature', 'ctl+sh Slash': 'diceslot', 'sh Slash': 'dice dicenew dicewild', '` Enter': 'browser', 'ArrowLeft': 'browser',
+  'dpick Escape': '-the old destination list', 'ArrowUp/ArrowDown': 'walk', 'Backspace': 'silence reset clearmoves rmslot', 'Enter': 'edit', 'ControlLeft': '-the Mac\'s, left alone', 'sh Slash': 'dice dicenew dicewild', '` Enter': 'browser', 'ArrowLeft': 'browser',
   'ShiftLeft': 'settings', 'ShiftRight': 'walk', 'cmd KeyS': 'save saveas', 'cmd KeyN': 'newset', 'cmd KeyL': 'open bak', 'cmd+sh KeyK': 'fold', 'sh KeyP': 'steps', 'ms Digit': 'mute solo',
-  'ctl Slash': 'diceslot', 'Backspace/Digit': '-a kit asks for a drum first', 'Digit': 'channel', 'Equal/Minus': 'addslot rmslot', 'Comma/Period': 'octave', 'dig Letter': 'clip scene cliprow',
+  '`+cmd KeyS': 'savepre', 'cmd KeyG': 'fold', 'ctl+dpick Slash': 'diceslot', 'KeyM': 'modadd', 'sh KeyI': 'import drop cloud', 'cmd Semicolon/Quote': 'nextpart', 'Backspace/Digit': '-a kit asks for a drum first', 'Digit': 'channel', 'Equal/Minus': 'addslot rmslot', 'Comma/Period': 'octave', 'dig Letter': 'clip scene cliprow',
   'KeyE': 'export link', 'KeyI': 'import', 'sh KeyZ': 'undo redo', 'KeyC/KeyX/KeyV': 'copy cut paste patchcopy', 'KeyS': 'save saveas', 'KeyN': 'newset', 'KeyL': 'open bak',
   'Escape/F1': 'find', 'F1': 'find', 'Escape/Enter/ArrowLeft/ArrowRight': 'settings', 
   'Slash': 'dice dicenew dicewild wildness', 'Space': 'play', 'Tab': 'keep rec recdial recdial2 reclatch', 'tab Equal/Minus': 'loopspd', 'cmd Equal/Minus': 'addslot rmslot', 'ctl Equal/Minus': 'addslot rmslot',

@@ -7623,7 +7623,7 @@ async function probeMods() {
   /* a note let go under ⌘ */
   home(); D('KeyA'); D('MetaLeft'); U('MetaLeft'); ok('a note lost under ⌘ ends', !kbHeld.has('KeyA') && !liveV.KeyA, Object.keys(liveV));
   /* ⌥ is the parts key, ⌃ is the Mac's, latch is on no key (2026-12-16) */
-  home(); D('AltLeft'); ok('⌥ shows the parts', STUDIO.keyLayer() && STUDIO.keyLayer().id === 'racks'); U('AltLeft'); ok('⌥ up hides them', !(STUDIO.keyLayer() && STUDIO.keyLayer().id === 'racks'));
+  home(); D('AltLeft'); ok('⌥ shows the parts', STUDIO.keyLayer() && STUDIO.keyLayer().id === 'racks'); await new Promise(r => setTimeout(r, 340)); U('AltLeft'); ok('⌥ up hides them', !(STUDIO.keyLayer() && STUDIO.keyLayer().id === 'racks'));
   home(); ok('⌃ is left to the Mac', !D('ControlLeft')); const c7 = S.layer; ok('⌃F is left to the Mac', !D('KeyF') && !HOLD.opt && S.layer === c7); U('KeyF'); U('ControlLeft'); ok('a letter after ⌃ plays', D('KeyA') && kbHeld.has('KeyA')); U('KeyA'); ok('…and ends', !kbHeld.has('KeyA'));
   home(); D('AltLeft'); D('KeyF'); ok('⌥F opens', !!HOLD.opt && S.layer === 2);
   const H = () => magMult(ev('ArrowUp'), HOLD.opt); ok('plain step, with ⌥ down', H() === 1, H()); D('MetaLeft'); ok('⌘ in a scope is the fine step', H() === 0.1, H()); U('MetaLeft'); ok('…and the scope stays open', !!HOLD.opt); U('KeyF'); ok('F up rides on ⌥', !!HOLD.opt && ALTSUS.has('KeyF')); D('ShiftRight'); U('ShiftRight'); ok('right ⇧ up leaves it riding', !!HOLD.opt); U('AltLeft'); ok('⌥ up ends the scope', !HOLD.opt && !ALTSUS.size); ok('…and leaves the sound open', S.layer === 2, S.layer);
@@ -7834,6 +7834,7 @@ async function probeFeatures() {
   for (const at of ['desk', 'browse', 'edit', 'page', 'set', 'menu']) for (const f of by[at] || []) {
     if ((only && f.id !== only) || (P.at && !String(P.at).split(',').includes(at))) continue;
     const lost = (S.mSel && at !== 'page') || (S.layer >= 2) !== (at === 'edit') || (S.layer === -1) !== (at === 'set');
+    if (KM.altLatch) partsOff(); if (HOLD.i) soundsShut();   // a tap leaves these two open
     if (f === by[at][0] || only || lost || at === 'browse' || at === 'menu') await ST.goTo(at);
     if (f.sel) { mice++; if (!vis(f.sel)) rows.push({ feature: f.id, what: 'control not on screen', where: at + ' ' + f.sel }); }
     if (f.k && !(f.k.includes('Escape') && (f.k.length > 1 || f.hold)) && f.id !== 'find') { keys++;

@@ -197,7 +197,7 @@ const CARDS = [['Your keys', 0, ['keys', 'vel', 'scale', 'key', 'mode', 'latch',
   ['Recording and loops', 1, ['rec', 'listen', 'defLen', 'swing', 'groove', 'smix']],
   ['Microphone', 2, ['mic dev', 'mic gain', 'monitor', 'mic sync', 'mic trim']],
   ['Look', 1, ['look']],
-  ['Help', 2, ['build', 'copy patch', 'stuck']]];
+  ['Help', 2, ['steps1', 'build', 'copy patch', 'stuck']]];
 ST.setCards = () => {
   const vis = setVis().filter(x => x.g !== 'Look'), placed = new Set(CARDS.flatMap(c => c[2]));
   const out = CARDS.map(([title, col, ns]) => ({ title, col, rows: ns.map(n => vis.find(x => x.n === n)).filter(Boolean) }));

@@ -1,5 +1,34 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
+## 2026-12-17 — the key map is built, except the live layer
+
+Gad on the proposal: "i like almoast all, except the live button that doesnt need
+to go into master for live effects", and "Start a new set - should be command N",
+"what about navigating the channel strip?" The rules are in CLAUDE.md (THE KEY MAP).
+Map: https://claude.ai/artifact/4a81Dh8SpCYWSL9bH6AVWG
+
+Measured: 26 checks on the part keys and 23 on the rest all pass; mods 45/45, features
+0 wrong (105), ui 76/0, strip 69/0, moves 22/0, hints 49. Crossing the Bass was 26
+presses of → and is 11 parts with '.
+
+Found on the way: ↑↓ on the main screen was NOT free everywhere, as the proposal
+said. An audio channel uses it for its octave, so it still does.
+
+QA, most doubtful first:
+1. **⌘N** in his own window. Not measured: a probe cannot press a browser's own key.
+   In a tab Chrome opens a window; ⌘⌥N should ask for a new set there (not measured
+   with a real key either). Installed as an app, ⌘N should reach TEN.
+2. **Tap ⌥**: is a third of a second right, or does it stay when he did not mean it?
+3. **⌥D ↑** is now MORE delay (was longer). ←→ time, , . feedback.
+4. **↑↓ on the main screen**: the last dial. Never touched: the filter's cutoff.
+5. **; and '** with a sound open walk the parts.
+6. **⌫ held while playing** only silences. Stopped, a second clears the moves.
+7. Steps (⇧P): - = length, [ ] hardness, ; ' moves the note and the line.
+8. tab [ ] unit, tab ; ' slide. ⌘S in the sounds list. ⌘G. ⌘I with a sound file
+   (measured with a made-up WAV, the file window itself not).
+
+Open: an effects compressor held by ⌥C has make-up gain on ↑↓, not its threshold.
+
 ## 2026-12-16, late — ⌥ is the parts key, types are off the arrows, and saving
 
 Gad: "lets hide latch and bring scope back to options… when removing scope button keep the

@@ -28,8 +28,8 @@ ST.chord = k => { const fl = {}; for (const c of k.slice(0, -1)) { if (FLAG[c]) 
 /* ---- what the engine can list itself, so it is never out of date ---- */
 function derived() {
   const out = [], SC = { arp: 'Arpeggiator', euc: 'Rhythm gate', delay: 'Delay', env: 'Envelopes', filter: 'Filter', lfo: 'LFO', keytrack: 'Follow the keys', mod: null, random: 'Chance', reverb: 'Reverb', grain: 'Grain', saturation: 'Saturation', phase: 'Chorus, flanger, phaser', comp: 'Compressor', quality: 'Lo‑fi', buffer: 'Repeat, reverse, stop', sound: 'Oscillators' };
-  for (const c in OPTRACK) { const T = OPTRACK[c], n = SC[T.name]; if (n === null) continue;
-    out.push({ id: 'sc-' + c, g: 'Parts of a sound', n: n || W.title(T.id, T.name, true), k: ['AltLeft', c], hold: 1, t: T.nav ? 'then the arrows. ⌫ removes it' : 'then ↑↓', at: 'edit', sel: '.ss-rk-add', m: 'in the editor', w: T.name + ' ' + T.id + ' effect' }); }
+  for (const c in OPTRACK) { const T = OPTRACK[c], n = SC[T.name]; if (n === null) continue; const ch = c === 'Slash';
+    out.push({ id: 'sc-' + c, g: 'Parts of a sound', n: n || W.title(T.id, T.name, true), k: ch ? ['AltLeft', 'KeyM'] : ['AltLeft', c], hold: 1, t: ch ? 'then /' : T.nav ? 'then the arrows. ⌫ removes it' : 'then ↑↓', at: 'edit', sel: '.ss-rk-add', m: 'in the editor', w: T.name + ' ' + T.id + ' effect' }); }
   for (const x of setVis()) if (x.g !== 'Look') out.push({ id: 'set-' + x.n, g: 'Settings', n: W.set(x.n), s: W.setSay(x.n) || '', at: 'set', sel: '#pg-sr' + SETTINGS.indexOf(x), m: 'Settings', w: x.n });
   for (const c in DJCODE) { const n = djName(DJCODE[c]); if (n && n !== 'off') out.push({ id: 'dj-' + c, g: 'Master', n: 'Pad: ' + W.pad(n), k: [c], hold: 1, t: 'after 0', at: 'page', sel: '#pg-pads', m: 'the Master page', w: n + ' performance effect dj' }); }
   for (const c in GMCODE) { const x = GMFX[GMCODE[c]]; out.push({ id: 'gm-' + c, g: 'Master', n: 'Trick: ' + W.trick(x.n), s: x.d, k: [c], hold: 1, t: 'after 0', at: 'page', sel: '#pg-notes', m: 'the Master page', w: x.n }); }
@@ -97,7 +97,7 @@ for (const t of ['keydown', 'keyup', 'keypress']) el.addEventListener(t, e => {
   if (/^(Meta|Shift|Alt|Control)/.test(e.code) && !e.repeat && !/^Shift/.test(e.code)) return;
   e.stopPropagation();
   if (e.code === 'ArrowDown' || e.code === 'ArrowUp') { e.preventDefault(); const n = rows.length; if (n) { pick((sel + (e.code === 'ArrowDown' ? 1 : n - 1)) % n); list.querySelectorAll('.fd-r')[sel].scrollIntoView({ block: 'nearest' }); } }
-  if (e.code === 'Enter' && rows[sel]) { e.preventDefault(); show(rows[sel]); }
+  if (e.code === 'Enter' && rows[sel]) { e.preventDefault(); if (rows[sel].run && !e.shiftKey && !/^clear/.test(rows[sel].id)) run(rows[sel]); else show(rows[sel]); }
 });
 addEventListener('keydown', e => {
   if (e.code === 'F1' || (e.code === 'KeyF' && e.metaKey && !e.shiftKey && !e.altKey)) { e.preventDefault(); e.stopImmediatePropagation(); if (!e.repeat) toggle(); return; }

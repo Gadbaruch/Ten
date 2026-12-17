@@ -734,11 +734,11 @@ ST.toDial = a => { const c = allCards(model()).find(x => x.rid === a.rack && (x.
    you can see which one is the type and which one is where it goes ---- */
 function keyMarks() {
   const M = {}, c = L;
-  if (c && S.layer >= 2 && KM.scp) safe(() => {
+  if (c && S.layer >= 2 && (KM.scp || KM.altLatch)) safe(() => {
     const H = HOLD.opt;
     if (H && H.nav) { const C = magCtx(H), at = k => { const F = k && magSpec(C, k); return F ? F.px : -1; };
-      M[at(magCur(H, C))] = '↑↓'; const s = at(magKey(C.mag.sec, C.slot)); if (s >= 0 && !M[s]) M[s] = '← →';
-      for (const P of MAGPAIR) { const i = at(magCell(C, P.cell)); if (i >= 0 && !M[i]) M[i] = P.lbl.replace('-/=', '- ='); } }
+      M[at(magCur(H, C))] = '↑↓'; const s = at(magAx(C)[1]); if (s >= 0 && !M[s]) M[s] = '← →';
+      for (const P of MAGPAIR) { const i = at(magCell(C, P.cell)); if (i >= 0 && !M[i]) M[i] = P.lbl; } }
     else if (!H) { const P = partHere(); if (P) { M[P.typ] = '[ ]'; M[P.a] = "; '"; M[P.b] = ', .'; } }
   });
   if (c) c.dials.forEach((d, i) => { const el = $(ID(c, 'd' + i)); if (el && (el.dataset.key || '') !== (M[i] || '')) { if (M[i]) el.dataset.key = M[i]; else delete el.dataset.key; } });

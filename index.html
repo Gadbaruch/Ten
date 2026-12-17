@@ -1529,7 +1529,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-17.0808';
+const BUILD='2026-12-17.0838';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -1610,6 +1610,7 @@ const SETTINGS=[
  {n:'rowpx',g:'Look',  v:()=>(CFG.rowH??14)+'px',      a:d=>CFG.rowH=clamp((CFG.rowH??14)+d,5,30)},
  /* the studio face's look: the table is ui/looks.js, the choice is ours so it saves and
     the arrows walk it. The old face has none, so there the row is not there. */
+ {n:'steps1',g:'Behavior',h:()=>!(window.STUDIO&&STUDIO.firstSteps), v:()=>'start', a:()=>{S.layer=1; STUDIO.firstSteps(true);}},
  {n:'look',g:'Behavior',h:()=>!(window.STUDIO&&STUDIO.looks), v:()=>CFG.look||'plum',
               a:d=>{const L=STUDIO.looks.map(x=>x.id); CFG.look=L[fmod(L.indexOf(CFG.look||'plum')+d,L.length)];}},
  {n:'rec',g:'Behavior',    v:()=>['ovwrt','ovdub','smart'][CFG.overdub||0], a:d=>CFG.overdub=fmod((CFG.overdub||0)+d,3)},
@@ -3284,6 +3285,7 @@ function focusIsStepped(){
   /* WALKING THE GRID IS STEPPING; everything else on the desk is a value that
      some scope is holding open — the channel's level and pan, the dice
      weighting, the tempo. */
+  if(S.layer===1&&!HOLD.c&&!HOLD.r&&!HOLD.i&&!HOLD.v&&!HOLD.n&&!HOLD.q&&!HOLD.sc){const D=deskDial(); if(D)return D.step;}
   if(S.layer===1)return !(HOLD.c||HOLD.r||HOLD.i||HOLD.v||HOLD.n||HOLD.q)||!!HOLD.sc;
   /* the master keeps its own cursor — its own slot and its own param — so
      asking the channel's one about it answers nothing */
@@ -3874,14 +3876,27 @@ const OPTRACK={
 const magKey=(v,sl)=>typeof v==='function'?v(sl):v;
 /* a pair the scope's row leaves empty takes the part's own choices (2026-12-16):
    [ ] its type, then ; ' and , . the ones after it, so ⌥E ; ' is WHERE IT GOES */
+/* ONE ORDER FOR EVERY PART (Gad, 2026-12-17, from the key map: "i like almoast
+   all"). The menus are in the order they are drawn, the same with a letter held
+   as with ⌥ alone: [ ] its kind, ; ' the next one, , . the one after. It used to
+   depend on the letter: ⌥D and ⌥G had the kind on ; ' and the mode on [ ]. */
 function magCell(C,cell){
-  const own=magKey(C.mag[cell],C.slot); if(own&&magSpec(C,own))return own;
+  const own=magKey(C.mag[cell],C.slot);
   if(!['typ','mde','wid'].includes(cell)||!window.STUDIO)return own;
   const ch=headsOf(C.specs,MODULES[C.mi]).map(i=>C.specs[i].key);
-  if(cell==='typ')return ch[0];
-  const used=new Set(['typ','mde','wid'].map(k=>magKey(C.mag[k],C.slot)));
-  const rest=ch.slice(1).filter(k=>!used.has(k)), free=['mde','wid'].filter(k=>!magSpec(C,magKey(C.mag[k],C.slot)));
-  return rest[free.indexOf(cell)];
+  if(cell==='typ')return ch[0]||own;
+  if(cell==='mde')return ch[1];
+  return magAx(C)[2]||ch[2];
+}
+/* …AND ONE ORDER FOR THE DIALS: ↑↓ is always HOW MUCH (mix, amount, level), ←→
+   its main dial (time, rate, size), , . the next. A part with no amount, a plain
+   filter, starts on its main dial. Only fields this slot really has, once each. */
+function magAx(C){
+  const hd=new Set(headsOf(C.specs,MODULES[C.mi]).map(i=>C.specs[i].key)), out=[];
+  for(const f of ['amt','pri','sec','wid']){
+    const k=magKey(C.mag[f],C.slot);
+    if(k&&magSpec(C,k)&&!hd.has(k)&&!out.includes(k))out.push(k);}
+  return out;
 }
 /* THE KEY PAIRS A HELD SCOPE OWNS, as a table rather than four hand-written
    handlers. Each row is two keys and the `mag` cell they reach for; a scope
@@ -3889,7 +3904,7 @@ function magCell(C,cell){
    moving something else. Adding a pair to a scope is now one entry in its mag
    object, which is what let the osc rack arrive with six of them. */
 const MAGPAIR=[
-  {lo:'Minus',        hi:'Equal',         cell:'amt', lbl:'-/=', dial:1},
+  {lo:'Minus',        hi:'Equal',         cell:'num', lbl:'-/=', grow:1},   // fewer, more: every part, held or not
   {lo:'BracketLeft',  hi:'BracketRight',  cell:'typ', lbl:'[ ]'},
   {lo:'Comma',        hi:'Period',        cell:'wid', lbl:', .', dial:1},
   {lo:'Semicolon',    hi:'Quote',         cell:'mde', lbl:"; '"},
@@ -3908,7 +3923,8 @@ function magCtx(H){
   /* the scope keeps its own slot — the strip may be closed, and when it is
      open the digits move both together */
   let si=H.si;
-  if(si==null||!rk[si])si=list.length?list[0]:0;
+  if((si==null||!rk[si])&&!list.length)return null;   // it was taken away: slot 0 is somebody else's
+  if(si==null||!rk[si])si=list[0];
   if(!rk[si])return null;
   H.si=si;
   return {T2,mag,pre,holder,mi,si,slot:rk[si],specs:paramsFor(mi,rk[si]),list};
@@ -3929,8 +3945,7 @@ function magSpec(C,key){
    this is asked every press rather than stored. */
 function magCur(H,C){
   if(magSpec(C,H.fld))return H.fld;
-  const p=magKey(C.mag.pri,C.slot);
-  return magSpec(C,p)?p:(C.specs[0]&&C.specs[0].key);
+  return magAx(C)[0]||(C.specs[0]&&C.specs[0].key);
 }
 /* the strip is a VIEW: when it is open on this channel it follows the scope,
    so what you dial is what you are looking at — and when it is closed nothing
@@ -3952,20 +3967,20 @@ const magStp=stepSpec;
    a scope with no second dial must not leave a held arrow running. */
 function magSecStepped(H){
   const C=magCtx(H); if(!C)return true;
-  const F=magSpec(C,magKey(C.mag.sec,C.slot));
+  const F=magSpec(C,magAx(C)[1]);
   return F?magStp(F.spec):true;
 }
 /* what the scope says when it opens and whenever a letter re-aims it: the row
    itself, read out — the only place the mapping is ever written down for you */
 function magRead(H,C,head){
-  const B=C.mag.sec?magSpec(C,magKey(C.mag.sec,C.slot)):null;
+  const B=magSpec(C,magAx(C)[1]);
   let out=head+'↑↓ '+magLbl(C,magCur(H,C))+
     (B?' · ←→ '+B.spec.lbl+' '+magVal(C,B):'');
   for(const P of MAGPAIR){
     const F=magSpec(C,magCell(C,P.cell));
     if(F)out+=' · '+P.lbl+' '+F.spec.lbl+' '+magVal(C,F);
   }
-  return out+(C.list.length?'  ·  ⇧-/= slot '+C.list.length:'');
+  return out+(C.list.length?'  ·  -/= '+C.list.length+' of them':'');
 }
 /* PARAM FOCUS: THE MODIFIERS INSIDE A HELD SCOPE. ⌥ is fine, ⇧ is coarse —
    and inside a held scope BOTH shifts are the coarse one. rs() ignores the
@@ -4020,7 +4035,7 @@ function magDial(H,which,d,e){
     flash('play a drum first: this belongs to one pad'); dirty=true; return true;}
   const C=magCtx(H); if(!C)return false;
   const key=which==='pri'?magCur(H,C)
-           :which==='sec'?magKey(C.mag.sec,C.slot)
+           :which==='sec'?magAx(C)[1]
            :magCell(C,which);
   const F=magSpec(C,key);
   /* nothing there is worth saying out loud — it is the row telling you what it
@@ -4031,6 +4046,7 @@ function magDial(H,which,d,e){
   pushUndo(C.T2.name);
   const nv=adjust(F.spec,getV(C.holder,C.mi,C.si,F.spec),d,magMult(e,H));
   writeParam(H.ch,C.mi,C.si,F.px,nv);
+  if(/^(pri|sec|wid)$/.test(which)&&!headsOf(C.specs,MODULES[C.mi]).includes(F.px))dialNote(H.ch,C.mi,C.si,0,F.spec);
   if(C.holder===C.pre)recAuto(H.ch,C.pre,C.mi,C.si,F.px,nv);
   if(which==='pri'){magSee(H,C,F.px); H.lbl=F.spec.lbl; H.stp=magStp(F.spec);}   // ←→ and -/= are knobs, not a cursor
   flash(C.T2.name+(C.list.length>1?' '+(C.list.indexOf(C.si)+1):'')+
@@ -4057,7 +4073,7 @@ function magGrow(H,d){
     const list=T2.find(rk);
     const si=(H.si!=null&&rk[H.si])?H.si:list[0];
     if(si==null||!rk[si]){flash('nothing to remove');return true;}
-    if(list.length<=1){flash(T2.name+': that is the last one');return true;}
+    if(list.length<=1&&T2.id==='osc'){flash('that is the last voice: there would be nothing to hear');return true;}
     pushUndo('remove '+T2.name);
     T2.unmake(rk[si],si);
     engine.rebuildRack(H.ch); engine.refresh(H.ch);
@@ -4226,7 +4242,14 @@ function scopeUp(){
     document.dispatchEvent(new KeyboardEvent('keyup',{code:k,bubbles:true}));}
 }
 /* …because it opened for real and not as a view: the layer return goes to */
+function partOpen(){if(S.layer!==1)return; diveIn(); landDial();}
 function scopeOpens(){if(!window.STUDIO||S.layer!==1||S.mSel)return; LANDAT=S.editSnd=S.curPreset; S.layer=2;}
+/* A TAP OF ⌥ LEAVES THE PARTS OPEN (2026-12-17), the way a tap of ` leaves the
+   sounds open: both hands are free, letters pick parts until ⌥ or esc. A tap is
+   a press with nothing inside it, mouse included, shorter than a third of a second. */
+let SCPTAP=0;
+function partsOff(){if(!KM.altLatch)return false; KM.altLatch=false; scopeUp(); flash('parts: let go, the letters play again'); return true;}
+addEventListener('pointerdown',()=>{SCPTAP=0;},true);
 const ALTSUS=new Set();     // scopes riding on a held ⌥ after their letter went up
 /* ONE RECORD PER HELD KEY on an audio channel — and `hold`, the last one
    pressed, is a VIEW of that map rather than a second copy of a record in it.
@@ -4310,6 +4333,61 @@ function handMove(pi,ev,t,midi,dur){
   const other=midi!==ev.midi;
   ev.t=clamp(t,0,Math.max(0,l.len-0.01)); ev.midi=midi; ev.dur=clamp(dur,0.05,l.len);
   handDone(l); if(other)handHear(pi,ev);
+}
+/* THE NOTES ON THE LINE, by the pairs (steps mode) */
+function stepNote(c){
+  const pi=S.curPreset, l=handLane(pi), cell=cellOf(l), t0=curCell(l)*cell, up=/^(Equal|BracketRight|Quote)$/.test(c);
+  const evs=l.events.filter(ev=>ev.t>=t0-1e-9&&ev.t<t0+cell-1e-9);
+  if(!evs.length){flash('no note on this line: a letter puts one'); return;}
+  pushUndo('step note');
+  if(c==='Minus'||c==='Equal'){
+    const d0=evs[0].dur||cell;                     // a chord keeps one length; under one step it halves, down to an eighth of it
+    const d=clamp(up?(d0<cell-1e-9?d0*2:d0+cell):(d0<=cell+1e-9?d0/2:d0-cell),cell/8,l.len);
+    evs.forEach(ev=>{ev.dur=d;}); flash('note length '+(+(d/cell).toFixed(2))+(Math.abs(d/cell-1)<1e-6?' step':' steps'));
+  }else if(/^Br/.test(c)){
+    evs.forEach(ev=>{ev.vel=clamp(Math.round(((ev.vel??0.9)+(up?0.1:-0.1))*100)/100,0.1,1);}); flash('note hardness '+Math.round(evs[0].vel*100)+'%');
+  }else{
+    const d=up?cell:-cell; evs.forEach(ev=>{ev.t=fmod(ev.t+d,l.len);});
+    stepCur=fmod(curCell(l)+(up?1:-1),stepCells(l)); flash('note '+(up?'later':'earlier')+' one step');   // and the line goes with it
+  }
+  handDone(l); if(!T.playing&&!/^(Semi|Quote)/.test(c))handHear(pi,evs[0]);
+}
+/* THE DIAL YOU LAST TURNED, per channel: ↑↓ on the main screen keeps turning it
+   (Gad, 2026-12-17). It is remembered by name, so a rack that changed under it is
+   noticed. A channel you never shaped starts on its filter, or on its first dial. */
+const LASTDIAL={};
+function dialNote(ch,mi,si,flat,sp){const M=MODULES[mi]; if(!window.STUDIO||!M||!M.id||M.prs||!sp)return; LASTDIAL[ch]={id:M.id,si,key:sp.key||sp.lbl};}
+function dialSeen(){                               // the one under the cursor, unless it is a menu in the header
+  if(S.mSel||S.layer!==2)return; const sp=specsHere(), M=MODULES[S.curMod]; if(!sp)return;
+  const at=flatView(S.curMod)?S.curParam:S.slotParam; if(sp[at]&&!choicesOf(sp,M).includes(at))dialNote(S.editSnd,S.curMod,S.curSlot,0,sp[at]);
+}
+/* the cursor lent to that dial, for as long as f takes */
+function atDial(ch,f){
+  const L=S.layer,E=S.editSnd,m=S.curMod,s=S.curSlot,p=S.curParam,q=S.slotParam;
+  const find=d=>{const mi=MODULES.findIndex(M=>M&&M.id===d.id); if(mi<0)return false;
+    S.curMod=mi; S.curSlot=d.si; const sp=specsHere(); if(!sp)return false;
+    const i=d.key?sp.findIndex(x=>x&&(x.key||x.lbl)===d.key):firstDial(sp,MODULES[mi]); if(i<0||!sp[i])return false;
+    S.curParam=S.slotParam=i; return sp[i];};
+  try{
+    S.layer=2; S.editSnd=ch; const pre=S.presets[ch]; if(isKit(pre)&&S.prepFocus==null&&!(LASTDIAL[ch]&&LASTDIAL[ch].id==='fx'))return null;
+    let sp=LASTDIAL[ch]&&find(LASTDIAL[ch]);
+    if(!sp){const fl=(modHolder(pre,'flt').flt||[]).findIndex(x=>x&&x.typ&&!x.off); if(!isCodeCh(ch)&&fl>=0)sp=find({id:'flt',si:fl,key:'frq'});
+      if(!sp){landSlot(false); const x=specsHere(); sp=x&&x[flatView(S.curMod)?S.curParam:S.slotParam];}}
+    return sp?f(sp):null;
+  }catch(_){return null;}
+  finally{S.layer=L;S.editSnd=E;S.curMod=m;S.curSlot=s;S.curParam=p;S.slotParam=q;}
+}
+const dialVal=sp=>{const M=MODULES[S.curMod]; try{return fmtVal(sp,sp.get&&!M.slot?sp.get(S.presets[S.editSnd]):getV(modHolder(S.presets[S.editSnd],M.id),S.curMod,flatView(S.curMod)?0:S.curSlot,sp));}catch(_){return '';}};
+const deskDialOn=()=>!!window.STUDIO&&S.layer===1&&!S.mSel&&!isAudioCh(S.curPreset)&&!inEdit()&&SELALL==null&&!CHSEL.size;
+/* what the drawn keyboard says about it */
+const deskDial=()=>deskDialOn()?atDial(S.curPreset,sp=>({id:MODULES[S.curMod].id,lbl:sp.lbl,val:dialVal(sp),step:stepSpec(sp)})):null;
+function deskTurn(e,c){
+  const ch=S.curPreset, done=atDial(ch,sp=>{
+    onKeyDown({code:c,key:c,shiftKey:e.shiftKey,altKey:false,metaKey:e.metaKey,ctrlKey:false,repeat:false,mouse:e.mouse,preventDefault(){}});
+    return {lbl:sp.lbl,id:MODULES[S.curMod].id,val:dialVal(sp)};});
+  if(!done)flash(isKit(S.presets[ch])?'play a drum, then return: the last dial you turn there is the one ↑↓ keeps':'return, then turn a dial: ↑↓ keeps it');
+  else flash(S.presets[ch].name+' · '+STUDIO.word.param(done.lbl,done.id)+' '+done.val);
+  dirty=true;
 }
 /* channels picked out for something that acts on several at once */
 const CHSEL=new Set();
@@ -4633,7 +4711,7 @@ function latchReleaseAll(){
   for(const k of [...SUS]){endNote(k); n++;}   // held notes are the loudest latched thing
   noteLatch.clear();
   if(KM.srLatch){KM.srLatch=false; n++;}
-  if(KM.altLatch){KM.altLatch=false; n++;}
+  if(KM.altLatch){partsOff(); n++;}
   if(AUTORND.on){AUTORND.on=false; n++;}
   if(LATCH.on){
     LATCH.on=false; n++;
@@ -24389,7 +24467,7 @@ const LEDC={
    digits are painted by their own row, so only esc is listed here. */
 const LEDGBL=['Escape'];
 const LEDGBLDIG=true;
-const LEDTOOL=['KeyC','KeyX','KeyV','KeyZ','KeyS','KeyN','KeyL','KeyE','KeyI',
+const LEDTOOL=['KeyG','KeyC','KeyX','KeyV','KeyZ','KeyS','KeyN','KeyL','KeyE','KeyI',
   'KeyQ','KeyO','KeyB','KeyM','KeyK','KeyJ'];
 const LEDSCOPE=['KeyA','KeyU','KeyD','KeyE','KeyF','KeyL','KeyK','Slash','KeyR',
   'KeyG','KeyS','KeyP','KeyC','KeyQ','KeyB','KeyO','KeyX','Semicolon','Quote',
@@ -24438,6 +24516,7 @@ const arrowAlias=(e,kind)=>{
 function escapeAction(e){
   /* whatever else escape does, it lets go of a scope first — a latched one
      has no other way out if you have forgotten it is open */
+  if(partsOff())return;
   if(HOLD.i){soundsShut(); flash('instrument scope closed'); return;}
   if(HE.cancelCalib())return;
   if(HE.cancelLearn())return;
@@ -24606,7 +24685,10 @@ const onKeyDown=e=>{
      it, and it lapses on its own so it can never be left stuck. A real control
      key still behaves like a hold — it re-arms on every repeat and clears on
      its own key-up — so nothing changes for a board that sends one. */
-  if(SCOPEKEY(e.code)){e.preventDefault(); if(!e.repeat){KM.scp=true; KM.scpAlt=e.code==='AltLeft'; dirty=true;}}   // ⌥ alone opens the menu bar on a PC
+  if(SCOPEKEY(e.code)){e.preventDefault(); if(!e.repeat){
+    SCPTAP=KM.altLatch||!window.STUDIO||S.layer<1?0:performance.now(); if(KM.altLatch)partsOff();
+    KM.scp=true; KM.scpAlt=e.code==='AltLeft'; dirty=true;}}   // ⌥ alone opens the menu bar on a PC
+  else SCPTAP=0;
   if(TOOLKEY(e.code)){KM.tl=true; armTools(e.code);}   // it is a screenshot on some setups
   if(LATCHKEY(e.code)&&!altOf(e)){const fresh=!KM.sl; KM.sl=true;
     e.preventDefault();
@@ -24635,7 +24717,7 @@ const onKeyDown=e=>{
   /* latch + tools: the scopes stay armed. Mirrored with the swap. */
   if(TOOLKEY(e.code)){
     if(!e.repeat){
-      if(KM.altLatch){KM.altLatch=false; flash('scopes released'); dirty=true;}
+      if(KM.altLatch){partsOff(); dirty=true;}   // ⌘ ends it: a tool is never a part
       else if(KM.sl){KM.altLatch=true; LATCH.used=true; flash('⌃ scopes latched'); dirty=true;}
     }
     return;}
@@ -24647,6 +24729,13 @@ const onKeyDown=e=>{
   /* cmd+⇧S is taken by the host this runs inside, so every "ask me" variant
      answers to option as well — same gesture, a modifier the page actually
      receives. */
+  /* WITH THE LIST OF SOUNDS OPEN ⌘S KEEPS THE SOUND (Gad, 2026-12-17) */
+  if((cmdOf(e)||KM.tl)&&e.code==='KeyS'&&!e.shiftKey&&!altOf(e)&&HOLD.i&&window.STUDIO){
+    e.preventDefault(); if(e.repeat)return; HOLD.iUsed=true; HOLD.tUsed=true; disarmTools();
+    const i=S.curPreset; if(isAudioCh(i)||isCodeCh(i))flash('only a synth, a kit or a cloud can be kept as a preset'); else saveToLib(i); return;
+  }
+  /* ⌘G: the picked channels, one kit. ⌘⌥⇧K still does it */
+  if((cmdOf(e)||KM.tl)&&e.code==='KeyG'&&!e.shiftKey&&!altOf(e)&&S.layer>=1){e.preventDefault(); if(!e.repeat){HOLD.tUsed=true; disarmTools(); mergeToKit();} return;}
   if(cmdOf(e)&&e.code==='KeyS'&&!e.repeat){
     e.preventDefault();
     const askWhere=e.shiftKey||e.altKey||S.setSlot==null;
@@ -24654,8 +24743,9 @@ const onKeyDown=e=>{
     else saveToSlot(S.setSlot);                                // straight back to where it lives
     dirty=true; return;
   }
-  if(cmdOf(e)&&e.code==='KeyN'&&!e.repeat){
-    e.preventDefault();
+  /* ⌘N, and ⌘⌥N where the browser keeps ⌘N for its own windows (2026-12-17) */
+  if((cmdOf(e)||KM.tl)&&e.code==='KeyN'&&!e.repeat){
+    e.preventDefault(); HOLD.tUsed=true; disarmTools();
     PICK={mode:'new',sel:S.setSlot??0,confirm:true,peek:false};
     flash('start a new set? enter confirms · esc cancels');
     dirty=true; return;
@@ -24717,9 +24807,18 @@ const onKeyDown=e=>{
      reason the clip branch is: the letters it uses are already spoken for
      further down, and while one is held the digits and arrows belong to it
      rather than to mute, the step cursor or the channel row. */
-  if(e.code==='Slash'&&altOf(e)&&!rs(e)&&!e.repeat&&S.layer>=2&&!e.metaKey
-     &&!ALTSUS.size&&!HOLD.opt&&!MODPICK){
-    e.preventDefault(); rollSlot(); return;
+  if(e.code==='Slash'&&altOf(e)&&!rs(e)&&!e.repeat&&S.layer>=1&&!e.metaKey&&!MODPICK&&!DPICK&&!inEdit()){
+    e.preventDefault();
+    /* ⌥M THEN / IS CHANCE: the one place / names a source instead of rolling */
+    if(HOLD.opt&&HOLD.opt.c==='KeyM'){
+      const C=magCtx(HOLD.opt);
+      if(C&&Math.round(C.slot.src)!==5){HOLD.optUsed=true; pushUndo('mod source');
+        C.slot.src=5; C.slot.rate=6; HOLD.opt.fld=null; engine.rebuildRack(HOLD.opt.ch);
+        engine.refresh(HOLD.opt.ch); engine.lfoLive(HOLD.opt.ch); landDial(true);
+        flash('◎ source → '+MSRC[5]); dirty=true; dirtySave=true; return;}
+    }
+    if(HOLD.opt)HOLD.optUsed=true;
+    partOpen(); rollSlot(); return;
   }
   /* WHO OWNS A SCOPE LETTER, in one rule: a scope you are still HOLDING keeps
      its letters as sub-fields; a scope only RIDING on ⌥ gives them back to
@@ -24735,7 +24834,7 @@ const onKeyDown=e=>{
      whether the letter is down or not, because holding a letter to change slot
      is the thing Gad specifically did not want. Same for the arrows, -/= and
      [ ]: none of them ever depended on the letter. */
-  if(OPTRACK[e.code]&&altOf(e)&&!(e.code==='Slash'&&rs(e))&&!e.repeat&&S.layer>=1&&!e.metaKey
+  if(OPTRACK[e.code]&&e.code!=='Slash'&&altOf(e)&&!e.repeat&&S.layer>=1&&!e.metaKey
      &&(!ALTSUS.size||(HOLD.opt&&ALTSUS.has(HOLD.opt.c)))
      &&!(HOLD.opt&&HOLD.opt.nav&&!ALTSUS.has(HOLD.opt.c)
          &&OPTRACK[HOLD.opt.c]&&OPTRACK[HOLD.opt.c].mag
@@ -24794,7 +24893,7 @@ const onKeyDown=e=>{
            (rtF&&rtF.addr?' → '+destLabel(rtF.addr)
             :T2.id==='mod'?' — no destination yet, open the channel to aim it':''));}
       }
-      HOLD.opt={c,ch,key,nav:1,si:list[0],fld:magKey(T2.mag&&T2.mag.pri,rk[list[0]])};
+      HOLD.opt={c,ch,key,nav:1,si:list[0],fld:null};
       HOLD.optUsed=false; HOLD.optLatch=KM.sl;
       if(KM.sl)LATCH.used=true;
       scopeOpens();
@@ -24900,8 +24999,11 @@ const onKeyDown=e=>{
          take it back: it is the amount, and Gad asked for both. Digits past
          the last instance still make one too, so there are two ways in. */
       {const P=magPairFor(e.code);
-       if(P&&T2.mag&&(P.dial||!e.repeat)){
+       if(P&&T2.mag){
          e.preventDefault(); HOLD.optUsed=true;
+         if(e.repeat&&!P.dial)return;
+         /* a third MENU on , . is one press, one step as well */
+         if(e.repeat&&P.cell==='wid'){const C=magCtx(HOLD.opt), F=C&&magSpec(C,magCell(C,'wid')); if(!F||magStp(F.spec))return;}
          /* ⇧ -/= ADDS AND REMOVES A SLOT, which is what -/= meant under the
             focus key before the amount took it, and Gad wants it back. EITHER
             shift, deliberately: having it depend on which one is a trap, and
@@ -24910,7 +25012,8 @@ const onKeyDown=e=>{
             Through the SCOPE's own make/unmake — not the page's addSlotHere,
             which works on the strip's cursor and knows nothing about which
             rack the letter opened, so it grew the wrong thing or nothing. */
-         if(P.cell==='amt'&&e.shiftKey&&!e.repeat){
+         if(P.grow){
+           if(T2.id!=='fx'&&isKit(pre)&&S.prepFocus==null){flash('play a drum first: this belongs to one pad'); return;}
            magGrow(HOLD.opt,e.code===P.hi?1:-1);
            return;
          }
@@ -25022,7 +25125,7 @@ const onKeyDown=e=>{
     if(e.code==='KeyE'){e.preventDefault();
       if(e.shiftKey)linkFile();
       else if(!e.repeat){PICK={mode:'export',sel:0}; dirty=true;}}
-    if(e.code==='KeyI'&&!e.repeat){e.preventDefault(); importSet();}
+    if(e.code==='KeyI'&&!e.repeat){e.preventDefault(); importSet(e.shiftKey);}
     if(e.code==='KeyZ'){e.preventDefault();if(!e.repeat)(e.shiftKey?doRedo:doUndo)();}
     if(e.code==='ArrowUp'||e.code==='ArrowDown'){e.preventDefault();   // cmd+↑↓ = per-note prep tweak
       if(S.layer>=2&&!MODULES[S.curMod].prs)prepTweak(e.code==='ArrowUp'?1:-1,e.altKey?0.1:e.shiftKey?10:1);}
@@ -25079,7 +25182,7 @@ const onKeyDown=e=>{
       if(e.shiftKey)linkFile(); else {PICK={mode:'export',sel:0}; dirty=true;}
       return;}
     if(K==='KeyI'){e.preventDefault(); HOLD.tUsed=true; disarmTools();
-      importSet(); return;}
+      importSet(e.shiftKey); return;}
   }
   AC.resume();
   const c=e.code;
@@ -25267,6 +25370,22 @@ const onKeyDown=e=>{
       }
       dirty=true;dirtySave=true;}
     return;}
+  /* IN STEPS THE PAIRS ARE THE NOTE'S (Gad, 2026-12-17): - = how long, [ ] how hard,
+     ; ' earlier and later. Whatever starts on the white line, chords included.
+     This is what only the mouse could do. */
+  if(/^(Minus|Equal|Bracket(Left|Right)|Semicolon|Quote)$/.test(c)&&window.STUDIO&&S.layer===1&&!S.mSel&&inEdit()
+     &&!altOf(e)&&!e.shiftKey&&!e.metaKey&&!KM.tl&&!HOLD.tab&&!HOLD.i&&HOLD.dig<0&&!isNoteKey(c)&&!isAudioCh(S.curPreset)&&!isGranCh(S.curPreset)){
+    e.preventDefault(); stepNote(c); return;
+  }
+  /* …AND UNDER TAB THEY SHAPE THE LOOP: [ ] what it counts in, ; ' slide its notes.
+     The same two the right ⇧ arrows do, which still do them. */
+  if(/^(Bracket(Left|Right)|Semicolon|Quote)$/.test(c)&&HOLD.tab&&S.layer>=1&&!e.metaKey&&!isNoteKey(c)){
+    e.preventDefault(); if(e.repeat&&/^Br/.test(c))return;
+    const k={BracketLeft:'ArrowLeft',BracketRight:'ArrowRight',Semicolon:'ArrowUp',Quote:'ArrowDown'}[c], pat=S.patterns[S.editPat], tg=chTargets();
+    HOLD.tabUsed=true; const sr=KM.srLatch; KM.srLatch=true;
+    try{tg.forEach(i=>loopOps(e,k,pat.lanes[i]));}finally{KM.srLatch=sr;}
+    tg.forEach(i=>{if(isAudioCh(i))engine.audRelock(i);}); return;
+  }
   /* held under tab these are the loop's SPEED, which is why they have to be
      tested before the rack slots claim them */
   if((c==='Equal'||c==='Minus')&&HOLD.tab&&!e.metaKey&&!e.ctrlKey&&!e.repeat){
@@ -25303,8 +25422,17 @@ const onKeyDown=e=>{
      latch and could not carry a chord. A held rack-letter scope keeps its own
      =/- (add/remove an INSTANCE of that letter), which is why this waits for
      no scope to be open. */
+  if(altOf(e)&&!cmdOf(e)&&!e.mouse&&S.layer===1&&window.STUDIO&&!inEdit()&&!HOLD.opt&&!ALTSUS.size&&!HOLD.tab&&!HOLD.n&&!HOLD.v&&!HOLD.r&&!HOLD.i
+     &&HOLD.dig<0&&!(AUD.hold&&AUD.hold.sl!=null)&&PARTKEYS.test(c)&&c!=='Enter')partOpen();
   if(altOf(e)&&!cmdOf(e)&&!e.mouse&&S.layer>=2&&!HOLD.opt&&!ALTSUS.size&&!HOLD.tab&&!HOLD.n&&!HOLD.v&&!HOLD.r&&!DPICK
      &&!(AUD.hold&&AUD.hold.sl!=null)&&partKey(c,e))return;
+  /* ; AND ' WITH NOTHING HELD: THE PART BEFORE, THE PART AFTER (2026-12-17). The
+     arrows walk every dial, 26 of them on the Bass; its parts are 11. On the
+     piano layout both are notes, and there ⌥←→ is the way. */
+  if((c==='Semicolon'||c==='Quote')&&window.STUDIO&&S.layer===2&&!e.shiftKey&&!altOf(e)&&!cmdOf(e)&&!KM.tl&&!e.metaKey
+     &&!isNoteKey(c)&&!HOLD.opt&&!HOLD.tab&&!HOLD.ms&&!HOLD.n&&!HOLD.v&&!HOLD.r&&!HOLD.q&&!PICK&&!DPICK&&!inEdit()){
+    e.preventDefault(); stepPart(c==='Quote'?1:-1); return;
+  }
   if((c==='Equal'||c==='Minus')&&altOf(e)&&!e.metaKey&&S.layer>=2&&!e.repeat
      &&!HOLD.opt&&!ALTSUS.size){
     e.preventDefault();
@@ -25927,7 +26055,7 @@ const onKeyDown=e=>{
       flash('erasing while held'); return;}
     if(S.layer===0){pushUndo('timeline clear');lp.clear();flash('timeline cleared');}
     else if(S.layer===1){
-      if(!rs(e)&&!S.mSel)delHoldArm(S.curPreset);
+      if(!rs(e)&&!S.mSel&&!T.playing)delHoldArm(S.curPreset);   // playing, the hold is the silence and nothing else (2026-12-17)
       if(rs(e))clearLane(focusCh());   // notes and length both, back to listening
       else if(T.playing){muteHold={lane:S.curPreset};
         /* momentary mute, same rule: a take drops out on its fader and keeps
@@ -26431,6 +26559,7 @@ const onKeyDown=e=>{
           (kmodeOf(pa)?'':'  (position keys — pitch comes from each cue)'));
         dirty=true; dirtySave=true; return;
       }
+      if(deskDialOn()){deskTurn(e,c); return;}
       /* Walking the grid no longer switches modes — caps lock owns that, and
          two ways into one mode meant they could disagree. The cursor still
          picks itself up from under the playhead the first time you move it. */
@@ -26482,10 +26611,10 @@ const onKeyDown=e=>{
       dirty=true; dirtySave=true; return;
     }
     if(S.layer===2&&MODULES[S.curMod].id==='osc'&&isCodeCh(S.editSnd)){
-      pushUndo('code'); codeAction(d,kmult(e)); return;}
+      pushUndo('code'); codeAction(d,kmult(e)); dialSeen(); return;}
     if(S.layer===2&&MODULES[S.curMod].id==='osc'&&
        (isAudioCh(S.editSnd)||isGranCh(S.editSnd)||isWtCh(S.editSnd))){
-      pushUndo('audio'); audAction(d,kmult(e)); return;}
+      pushUndo('audio'); audAction(d,kmult(e)); dialSeen(); return;}
     if(S.layer>=2&&MODULES[S.curMod].prs){
       if(S.layer===3){                    // explorer: move + load
         const p=S.presets[S.editSnd], pool=libAll().filter(en=>en.cat===(p.cat||'misc'));
@@ -26512,7 +26641,7 @@ const onKeyDown=e=>{
          focusIsStepped has just decided by looking at the field itself */
       prsAction(focusIsStepped()?d:d*Math.max(1,dialScale())); return;
     }
-    if(S.layer>=2){adjustParam(d,kmult(e));return;}   // shift=×10 · option=×0.1 (prep lives on cmd)
+    if(S.layer>=2){adjustParam(d,kmult(e));dialSeen();return;}   // shift=×10 · option=×0.1 (prep lives on cmd)
     if(S.layer===1){                      // ⌥↑↓ transposes THIS CHANNEL; z/x move the one global kb register
       const p=S.presets[S.curPreset];
       p.tr=clamp((p.tr||0)+d,-3,3);
@@ -27649,7 +27778,7 @@ const onKeyUp=e=>{
   }
   syncCaps(e);   // macOS reports caps going OFF on the keyup
   kbHeld.delete(c);
-  if(((e.metaKey&&KM.tl)||KM.scp||(KM.sr&&e.shiftKey))&&scopeHeldOn(c)){ALTSUS.add(c); return;}
+  if(((e.metaKey&&KM.tl)||altOf(e)||(KM.sr&&e.shiftKey))&&scopeHeldOn(c)){ALTSUS.add(c); return;}
   if(MICKEY(c)){
     /* the mic's release: chord use closes it, a clean tap latches (if the
        left shift said so) or closes, a tap on a latched mic unlatches */
@@ -27750,7 +27879,9 @@ const onKeyUp=e=>{
      learned is treated as a possible one-shot, because that is the case that
      was silently broken: a key whose down edge never arrives, or arrives and
      departs in the same instant. */
-  if(SCOPEKEY(c))scopeUp();
+  if(SCOPEKEY(c)){scopeUp();
+    if(SCPTAP&&performance.now()-SCPTAP<300&&S.layer>=1&&!HOLD.opt){KM.altLatch=true; flash('parts: a letter picks one. ⌥ again, or esc, and the letters play');}
+    SCPTAP=0;}
   /* AND IT CLOSES THE SCOPES IT WAS HOLDING (Gad, 2026-08-20: "quantize button
      is sticky, when i turn it on and then let go of tools modifier, pressing
      the numbers changes the q rate"). Releasing q while the tools key is still
@@ -28708,19 +28839,27 @@ async function exportSet(){
   dl(blob,name);
   flash('▼ '+name);
 }
-async function importSet(){
+/* ⌘I: A SET OR A SOUND (Gad, 2026-12-17). A set opens, a sound file lands on the
+   channel you are on. ⌘⇧I: a sound, as a cloud of grains. */
+const isSoundFile=f=>/audio|\.(wav|mp3|aiff?|m4a|ogg|flac)$/i.test((f.type||'')+f.name);
+const IMPSET={'application/json':['.json']}, IMPSND={'audio/*':['.wav','.mp3','.aif','.aiff','.m4a','.ogg','.flac']};
+async function importSet(cloud){
+  cloud=cloud===true;
+  const file=f=>{ if(!f)return;
+    if(isSoundFile(f)){if(S.mSel)flash('the master takes no sound: pick a channel first'); else takeSoundFile(f,0,cloud); return;}
+    if(cloud){flash('that is not a sound file'); return;}
+    bakPush('before importing a set',true); f.text().then(take);};
   const take=t=>{ if(load(t)){flash('▲ set loaded'); dirty=true; dirtySave=true; bakPush('after importing a set',true);}
                   else flash('that file is not a TEN set'); };
-  bakPush('before importing a set',true);
   if(window.showOpenFilePicker){
     try{
-      const [h]=await showOpenFilePicker({types:[{description:'TEN set',accept:{'application/json':['.json']}}]});
-      take(await (await h.getFile()).text());
+      const [h]=await showOpenFilePicker({types:[cloud?{description:'A sound',accept:IMPSND}:{description:'A TEN set or a sound',accept:{...IMPSET,...IMPSND}}]});
+      file(await h.getFile());
     }catch(_){}
     return;
   }
-  const inp=document.createElement('input'); inp.type='file'; inp.accept='.json,application/json';
-  inp.onchange=()=>{const f=inp.files[0]; if(f)f.text().then(take);};
+  const inp=document.createElement('input'); inp.type='file'; inp.accept=(cloud?'':'.json,application/json,')+'audio/*';
+  inp.onchange=()=>file(inp.files[0]);
   inp.click();
 }
 function exportJSON(){
@@ -28757,12 +28896,8 @@ document.addEventListener('dragover',e=>{
 document.addEventListener('dragleave',()=>setTimeout(()=>{
   if(DRAGA.on&&performance.now()-DRAGA.at>250)dragEnd();},300));
 document.addEventListener('dragend',dragEnd);
-document.addEventListener('drop',e=>{
-  const aim=dragOver(e);
-  dragEnd();
-  e.preventDefault(); const f=e.dataTransfer.files[0]; if(!f)return;
-  const dropAlt=!!e.altKey;
-  if(/audio|\.(wav|mp3|aiff?|m4a|ogg|flac)$/i.test((f.type||'')+f.name)){
+/* one sound file onto a channel: dropped, or picked with ⌘I. aim 0 = the one you are on */
+function takeSoundFile(f,aim,dropAlt){
     f.arrayBuffer().then(ab=>AC.decodeAudioData(ab)).then(buf=>{
       poolAdd(buf,f.name.replace(/\.[^.]+$/,''),{k:'d',f:f.name});
       if(aim&&aim!==dragTgt())mouseFocus('ch',aim);       // and you are on it, so its name and picture show
@@ -28791,8 +28926,13 @@ document.addEventListener('drop',e=>{
       }
       dirty=true; dirtySave=true;
     }).catch(()=>flash('could not decode that audio file'));
-    return;
-  }
+}
+document.addEventListener('drop',e=>{
+  const aim=dragOver(e);
+  dragEnd();
+  e.preventDefault(); const f=e.dataTransfer.files[0]; if(!f)return;
+  const dropAlt=!!e.altKey;
+  if(isSoundFile(f)){takeSoundFile(f,aim,dropAlt); return;}
   f.text().then(t=>{flash(load(t)?'set loaded':'load failed');dirty=true;dirtySave=true;});
 });
 /* If the saved session will not load, the 1.5s autosave is about to write demo

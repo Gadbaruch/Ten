@@ -43,8 +43,9 @@ function turn(D, c, pi, key) {
   if (!D.T2.nav) { const T2 = D.T2; return key === T2.dial.p ? ['ArrowUD'] : T2.mode && key === T2.mode.p ? ['ArrowLeft', 'ArrowRight'] : T2.size && key === T2.size.p ? ['Comma', 'Period'] : null; }
   const C = magCtx(H); if (!C) return null;
   const at = k => { const F = magSpec(C, magKey(k, C.slot)); return F && F.spec.key; };
-  if (at(C.mag.pri) === key) return ['ArrowUD'];
-  if (at(C.mag.sec) === key) return ['ArrowLeft', 'ArrowRight'];
+  const ax = magAx(C);
+  if (at(ax[0]) === key) return ['ArrowUD'];
+  if (at(ax[1]) === key) return ['ArrowLeft', 'ArrowRight'];
   for (const p of MAGPAIR) if (at(magCell(C, p.cell)) === key) return [p.lo, p.hi];
   for (const k in C.mag.keys || {}) if (at(C.mag.keys[k]) === key) return [k, 'ArrowUD'];
   return null;
