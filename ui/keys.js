@@ -248,7 +248,7 @@ function layerNow() {
     return { id: 'shift', desk: true, out, hue: '#8CF0D2', line: 'for the whole instrument   digits mute   esc settings' }; }
   if (KM.sr && !HOLD.ms && !S.mSel) { const out = { Slash: ['dice', 'something new', 'lay'], Backspace: ['clear', 'this channel', 'lay'] }; for (const i of CHANS()) if (i) out['Digit' + i] = [CHSEL.has(i) ? 'let go' : 'pick', W().name((S.presets[i] || {}).name) || 'ch ' + i, CHSEL.has(i) ? 'lay now' : 'lay'];
     return { id: 'right', desk: true, keep: true, out, hue: HUE[S.curPreset], line: 'digits pick channels to work on together' + (CHSEL.size ? '      esc lets go' : '') + '      arrows take big steps' }; }
-  if (KM.tl || HOLD.t) { const out = {}; for (const c in TOOLS) out[c] = [TOOLS[c], NOWIS[TOOLS[c]] ? NOWIS[TOOLS[c]]() : printed(c), 'lay']; out.KeyG = ['one kit', CHSEL.size > 1 ? 'of these' : 'pick two first', CHSEL.size > 1 ? 'lay now' : 'lay empty']; 
+  if (KM.tl || HOLD.t) { const out = {}; for (const c in TOOLS) out[c] = [TOOLS[c], NOWIS[TOOLS[c]] ? NOWIS[TOOLS[c]]() : printed(c), 'lay']; out.KeyG = ['one kit', CHSEL.size > 1 ? 'of these' : 'pick two', CHSEL.size > 1 ? 'lay now' : 'lay empty']; 
     /* under ⌘ a letter that is not a tool is the browser's: nothing plays. The
        arrows are the fine step */
     return { id: 'tools', desk: true, dead: 'Minus Equal BracketLeft BracketRight Backquote Backslash Comma Period', out, hue: '#FFB547', line: 'tools · with ⇧: redo, save as, whole patch · arrows turn finely' }; }
