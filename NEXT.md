@@ -76,6 +76,12 @@ WATCH: an old line written low (C2) gets 16Hz if its bass is swapped for a shelf
 BUG: a play-once recording in the first oscillator ended the note. wood+saw was silent at 0.2s, now -27dB held. With only recordings, the note
 ends when the last one has. Kits and layered voices all leave the voice list (0 left after 24 hits on 9 channels).
 
+## 2026-12-24 — PADS ROUND 1 IS UP (http://localhost:3036/lab/audition.html)
+
+`lab/pads1.js`, 30 sounds, one take each, four bars a line instead of two. Built on what the keys taught: layers that take turns, a slow part still
+moving after four seconds, and playing harder changes the character. Dropped before Gad heard them: magnet, pump (3.2 and 3.3 from another pad; pads
+sit closer together than keys, typical 7.8 against 9.7). Every tail dies, none clips. NEXT: read `lab/out/picks-pads-1.json`, build round 2.
+
 ## 2026-12-24 — THE KEYS ARE ON THE SHELF, THE KEYS DICE ROLL THEM, AND A DELAY CAN NO LONGER RUN AWAY
 
 Round 5: 27 of 29 kept, stars VILLAGE and TEMPER, killed firefly and hologram. 119 keys kept over five rounds, 112 shelved (6 near-twins under
