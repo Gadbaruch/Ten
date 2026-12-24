@@ -32,5 +32,5 @@ if __name__=='__main__':
     N=['20-120','120-300','300-800','800-2k','2-5k','5-10k','10-18k','side low','side mid','side high','front','crest']
     print(len(L),'found',len(R),'usable refs;',len(O),'ours')
     R=np.array(R);O=np.array(O);T=np.array(T)
-    for i,n in enumerate(N):print(f'{n:10s} refs 25/50/75 {np.percentile(R[:,i],25):6.1f} {np.median(R[:,i]):6.1f} {np.percentile(R[:,i],75):6.1f} | ours {np.median(O[:,i]):6.1f} | stars {np.round(T[:,i],1) if len(T) else '-'}')
+    for i,n in enumerate(N):print(f'{n:10s} refs 25/50/75 {np.percentile(R[:,i],25):6.1f} {np.median(R[:,i]):6.1f} {np.percentile(R[:,i],75):6.1f} | ours {np.median(O[:,i]):6.1f} | stars {np.round(T[:,i],1) if len(T) else ""}')
     st=R[R[:,8]>-40]; print('refs with any width',len(st),'of',len(R),'their side mid/high',np.round(np.median(st[:,8:10],0),1),'low',round(float(np.median(st[:,7])),1))
