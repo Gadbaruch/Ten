@@ -1,5 +1,24 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
+## 2026-12-24 — BASS ROUND 1 JUDGED: not good enough, and why
+
+Gad: "some good direction, but no finness, all too dry, and sometimes seem polyphonic. too
+avg sounding, underproduced." Kept 11 of 30 new, 3 of 10 old: 37% against 30%, too close to
+call the new ones better. No stars, no notes. Do NOT shelve on this. `lab/picks/bass-1.json`
+holds votes and patches.
+
+- **Dry is literal**: 1 reverb in 30 new sounds, at 4% mix, and no delay.
+- **"Polyphonic" is a FIFTH INSIDE ONE NOTE**, not a voice hanging on. Under a 44Hz note the
+  dice reese (d-10, d-13, shelf BA05) and ladder-1 have steady peaks at 66 and 108: 3rd and
+  5th harmonic of an oscillator at 22Hz. All four were killed. So the genTonal reese slip
+  (ratio is against the root) is now MEASURED. Not fixed: index.html is untouched.
+- A loud saw or square as second oscillator: kept 2, killed 10. Sine, triangle or FM helpers
+  only: kept 12, killed 16. Keeps lean to slide, slap, rubber, finger, fretless. Wonk and
+  ladder 0 of 3 each.
+
+NEXT: recipes that are PRODUCED (clean mono sub, a character layer above it, space and width
+on that layer only, movement through the note), then round 2.
+
 ## 2026-12-24 — THE SOUND LAB, and bass round 1 is waiting for Gad's ears
 
 Gad: "i want a bazillion fantastic sounding presets… Quality matters a lot more than
