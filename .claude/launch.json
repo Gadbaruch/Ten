@@ -4,20 +4,44 @@
     {
       "name": "ten",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["serve", "-l", "3031", "."],
+      "runtimeArgs": [
+        "serve",
+        "-l",
+        "3031",
+        "."
+      ],
       "port": 3031
     },
     {
       "name": "ten-main",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["serve", "-l", "3032", "."],
+      "runtimeArgs": [
+        "serve",
+        "-l",
+        "3032",
+        "."
+      ],
       "port": 3032
     },
     {
       "name": "ten-gad",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["serve", "-l", "3033", "."],
+      "runtimeArgs": [
+        "serve",
+        "-l",
+        "3033",
+        "."
+      ],
       "port": 3033
+    },
+    {
+      "name": "ten-lab",
+      "runtimeExecutable": "node",
+      "runtimeArgs": [
+        "lab/server.js",
+        "3036"
+      ],
+      "port": 3036
     }
   ]
 }

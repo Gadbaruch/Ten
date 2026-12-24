@@ -1,5 +1,32 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
+## 2026-12-24 — THE SOUND LAB, and bass round 1 is waiting for Gad's ears
+
+Gad: "i want a bazillion fantastic sounding presets… Quality matters a lot more than
+quantity, and training the randomizer". 140 of the 169 presets outside the kits are plain
+dice rolls. The way agreed: write recipes, throw out faults by measurement, Gad picks blind,
+his picks go on the shelf and tighten the dice. NOTHING IS ON THE SHELF OR IN THE DICE YET.
+
+- `lab/bass.js` 14 recipes · `lab/render.js` plays them in the real engine · `lab/analyse.py`
+  names faults · `lab/round.py` picks, shuffles, levels · `lab/audition.html` the page.
+  Server `ten-lab`, port 3036: http://localhost:3036/lab/audition.html
+- A job: `node lab/go.js job.js`. One browser, closed after. NOT the browse CLI: on a busy
+  machine it thinks its server died and starts another; 19 were running at load 60.
+- Round `bass-1`: 30 new, 10 old (6 off the shelf, 4 fresh dice), unmarked, same loudness.
+  Picks land in `lab/out/picks-bass-1.json`, what each number is in `bass-1-key.json`.
+  `lab/out/` is not in git: copy the picks into `lab/picks/` when he is done.
+  The score is the keep rate of new against old.
+- 140 rolled, 125 clean. A note called late is played again, never kept.
+
+**A RATIO IS AGAINST THE ROOT OPERATOR, NOT THE NOTE.** Root 0.5 with a sine at 0.25, C4:
+32Hz, not 65. Every second oscillator in the first draft sat an octave low. The helper in
+`lab/bass.js` converts. The bass dice in genTonal write reese as root 0.5 + saws at 0.5,
+which is the same slip by the look of it: an octave under the root. Read, NOT measured.
+Also: an envelope on an operator's level GATES it and falls in a third of its number.
+
+NEXT: read the picks, compare the keep rates, shelve the keepers (level them, give them the
+duck back: it is off in the audition), then move the recipes and ranges into genTonal.
+
 ## 2026-12-24 — undo in reach, clips you can read, a second version in one click, tips
 
 Gad: "keep going with more rounds to drastically improve intuitiveness and usability and
