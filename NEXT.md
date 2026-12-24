@@ -65,7 +65,18 @@ Gad: "keep going with more rounds". No key was remapped, no save-format change.
 NOT TESTED: a real microphone, a real file dropped by hand, an export to its end by ear.
 `teach` counts 21 on this build AND on the one before it; `keys` 19 of 950 (20 before).
 
-## 2026-12-24 — KEYS ROUND 3 JUDGED, ROUND 4 IS UP (http://localhost:3036/lab/audition.html)
+## 2026-12-24 — BASSES AN OCTAVE DOWN, AND A RECORDING NO LONGER ENDS THE NOTE
+
+"all basses need 1 or two octaves lower by default". The C key sounded 65Hz; now 33Hz. `bassDown` halves the FIRST oscillator's ratio (every
+other one multiplies it) until the lowest layer is at 0.25, and brings key-tracked cutoffs along. It runs on the way off the shelf and out of
+the live dice, so storage and saved sets are untouched, and it does nothing to one already low (BAS, BA05, ZIPPL). VEP9 went two octaves.
+SAGAC is Gad's own patch and was left at 65Hz. MEASURED: 28 of 29 played an octave up are the old sound within 0.5dB.
+`bassLift`: the song generator writes bass from C2, so under a low sound its notes go up 12. Lowest song note 33Hz before and after.
+WATCH: an old line written low (C2) gets 16Hz if its bass is swapped for a shelf one.
+BUG: a play-once recording in the first oscillator ended the note. wood+saw was silent at 0.2s, now -27dB held. With only recordings, the note
+ends when the last one has. Kits and layered voices all leave the voice list (0 left after 24 hits on 9 channels).
+
+## 2026-12-24 — KEYS ROUND 3 JUDGED, HOW ROUND 4 WAS BUILT
 
 ROUND 3 (`lab/picks/keys-3.json`): 23 of 31 kept, 8 killed, no stars. "NICE work! even MORE variety please!"
 Killed: burnt, bowed, backwards, sunken, bronze, clang, chopped, sync: mostly the murky and clangy ones.
@@ -75,9 +86,7 @@ partials opening one by one, undertones, tremolo picking, slides, springs and te
 Closest pair 4.3, typical 12.5. choirpad and cellostac are CHORDS: not usable as a single note.
 `LAB.wait(patches)` loads the recordings first; a job that skips it renders noise instead.
 
-ENGINE BUG, FOUND, NOT FIXED (waiting for Gad): a one-shot recording (`play once`) in the FIRST oscillator ends the whole note when it runs
-out. Measured: wood block 0.13s plus a held saw, silent from 0.2s; the same two in the other order hold at -26dB. The voice picks `firstSrc`
-as the node whose `onended` disconnects the vca, on the ground that "they all stop together", which a one-shot does not.
+The recording that ended the whole note: FIXED, see above.
 
 ## 2026-12-24 — KEYS ROUND 2 JUDGED, HOW ROUND 3 WAS BUILT
 

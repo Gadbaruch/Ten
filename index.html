@@ -1604,7 +1604,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-24.1609';
+const BUILD='2026-12-24.1728';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -8706,7 +8706,7 @@ class Voice{
              place you picked and the read still leaves from it */
           const st9=(W9.rev?1-W9.hi:W9.lo)*d9, en9=(W9.rev?1-W9.lo:W9.hi)*d9;
           if(en9>st9+0.005){src.loopStart=st9; src.loopEnd=en9; src._off=st9;}
-          if(Math.round(ops[0].lps||0)===1)src.loop=false;}}
+          if(Math.round(ops[0].lps||0)===1){src.loop=false; src._once=1;}}}
       let rootWt=null;                  // wt twin for THIS unison copy (crossfade pair)
       let rootPwx=null;                 // ...and the width twin, same idea
       if(skipOp0){}
@@ -8898,7 +8898,7 @@ class Voice{
           {const d9=s2.buffer.duration;
            const st9=(W9.rev?1-W9.hi:W9.lo)*d9, en9=(W9.rev?1-W9.lo:W9.hi)*d9;
            if(en9>st9+0.005){s2.loopStart=st9; s2.loopEnd=en9; s2._off=st9;}
-           if(Math.round(op.lps||0)===1)s2.loop=false;}
+           if(Math.round(op.lps||0)===1){s2.loop=false; s2._once=1;}}
           const ratio=Math.pow(2,(midi-KBBASE)/12)*op.rat*Math.pow(2,(op.fine||0)/1200);  // same root as op 0
           setF(s2.playbackRate,ratio);        // glides with the rest — see op 0
 
@@ -9051,7 +9051,7 @@ class Voice{
         }
         if(isNoiseW(wv))s2.start(at,Math.random()*s2.buffer.duration);  // decorrelated noise per uni voice
         else s2.start(at,s2._off||0);
-        this.nodes.push(s2);
+        this.nodes.push(s2); (this.heard=this.heard||[]).push(s2);
       }
       const outN=skipOp0?{}:{0:g0};
       for(const b of built){
@@ -9204,7 +9204,7 @@ class Voice{
       if(src){
         if(noiseRoot)src.start(at,Math.random()*src.buffer.duration);  // decorrelate unison noise voices
         else src.start(at,src._off||0);   // ten-wt's start is a no-op shim: it runs from creation
-        this.nodes.push(src);
+        this.nodes.push(src); (this.heard=this.heard||[]).push(src);
         if(rootWt){try{rootWt.b.start(at);}catch(_){} this.nodes.push(rootWt.b);}
         if(!firstSrc)firstSrc=src;
       }
@@ -9576,9 +9576,21 @@ class Voice{
        catches the wt pair's gain wrapper, which is faked the same way. */
     const canEnd=n=>!!n&&typeof n.stop==='function'
       &&!Object.prototype.hasOwnProperty.call(n,'stop')&&n.onended!==undefined;
-    this.src=(canEnd(firstSrc)?firstSrc:null)||this.nodes.find(canEnd)||null;
-    if(this.src)this.src.onended=()=>{const a=E.act[pi],i=a.indexOf(this); if(i>=0)a.splice(i,1);
+    /* A RECORDING THAT PLAYS ONCE STOPS WHEN IT RUNS OUT, not with the rest, so it may not speak
+       for the voice while anything else is still sounding: a wood block over a held saw cut the
+       saw dead at 0.2s. With other sources there, one of those speaks. With nothing but
+       recordings, the voice goes when the LAST of them has. */
+    const free=()=>{const a=E.act[pi],i=a.indexOf(this); if(i>=0)a.splice(i,1);
       try{vca.disconnect();}catch(_){}};
+    const recs=(this.heard||[]).filter(n=>n._once);
+    if(recs.length&&!this._fmw&&recs.length===this.heard.length){
+      let left=recs.length; this.src=recs[0];
+      for(const n of recs)n.onended=()=>{if(--left<=0)free();};
+    }else{
+      const ok=n=>canEnd(n)&&!n._once;
+      this.src=(ok(firstSrc)?firstSrc:null)||this.nodes.find(ok)||null;
+      if(this.src)this.src.onended=free;
+    }
     if(this.oneShot)this._end(this._oneShotEnd);   // percussive: self-free once the nodes exist
   }
   /* CANCELLING INSIDE A RUNNING CURVE DELETES THE WHOLE CURVE — and does it
@@ -15146,6 +15158,31 @@ function libAll(){
 /* the generator owns the sampled-kit names, so a stored copy from an older
    build is dropped rather than shadowing it — no version bump needed, and a
    library that already has them heals itself on the next read */
+/* THE BASS REGISTER (Gad, 2026-12-24: "all basses need 1 or two octaves lower by default"). They
+   were judged on low lines, and the C you press is C3: it sounded 65Hz. The lowest layer a bass
+   has now sits two octaves under the key, C = 33Hz, by the FIRST oscillator's ratio, which every
+   other one multiplies. A filter that follows the keys goes down with it, or it would sit too
+   open. Set on the way off the shelf and out of the dice: nothing saved is touched, and one that
+   is low already is left alone, so doing it twice does nothing. */
+function bassLow(d){let lo=99; const O=d&&d.osc||[], r0=(O[0]&&O[0].rat)||1;
+  for(let i=0;i<O.length;i++){const o=O[i];
+    if(!o||o.off||!(o.amt>0.05)||[4,10,11,12,13].includes(o.wav)||![0,3,5].includes(Math.round(o.mode||0)))continue;
+    lo=Math.min(lo,i?r0*(o.rat||1):r0);}
+  return lo===99?0:lo;}
+function bassDown(d){
+  let k=1; for(const lo=bassLow(d); lo*k>0.36&&k>0.2;)k/=2;
+  if(k===1)return d;
+  const osc=d.osc.slice(), flt=(d.flt||[]).slice(), oct=-Math.log2(k);
+  osc[0]={...osc[0],rat:+(osc[0].rat*k).toFixed(4)};
+  for(const m of d.mod||[])if(m&&m.src===4&&!m.off)for(const rt of m.routes||[]){
+    const a=rt.addr; if(!a||a.rack!=='flt'||a.key!=='frq'||!flt[a.slot])continue;
+    const x=rt.amt/71; flt[a.slot]={...flt[a.slot],frq:Math.max(30,Math.round(flt[a.slot].frq*Math.pow(2,-oct*x*Math.abs(x))))};}
+  return {...d,osc,flt};
+}
+/* and a written bass line goes up an octave under a sound that low: the generator writes from
+   C2, which would be 16Hz, a line you can see and not hear */
+function bassLift(pi){const p=S.presets[pi]; if(!p||p.cat!=='bass')return 0;
+  const lo=bassLow(p)*Math.pow(2,trSemis(p)/12); return lo>0&&lo<=0.36?12:0;}
 function withSmpKits(items){
   /* DEFENSIVE ON PURPOSE. libInit() calls libAll during module init, and at
      that point POOL, KITMAP and MIXT are all still inside their own temporal
@@ -15188,7 +15225,7 @@ function withSmpKits(items){
      yourself under the same name stays yours, beside it. */
   let kept=[];
   try{kept=(window.TENSHELF||[]).map(e=>({name:e.name,cat:e.cat,star:e.star,factory:true,gen:true,
-        data:presetData({...basePreset(e.name),...unpackRacks(e.data)})}));}catch(_){kept=[];}
+        data:bassDown(presetData({...basePreset(e.name),...unpackRacks(e.data)}))}));}catch(_){kept=[];}
   const add=gen.concat(mine,kept);
   /* THE OLD FACTORY BASSES, LEVELLED (Gad, 2026-12-24: "Fix old basses first"). They sat
      from 13dB over the kept ones to 12 under. Name, the level it was laid down with, the level it
@@ -15199,7 +15236,7 @@ function withSmpKits(items){
   const LV={BA01:{'0.28':0.77},BA02:{'0.31':0.43,'0.38':0.69},BA03:{'0.35':0.78,'0.38':0.66},BA04:{'0.33':0.76,'0.37':0.67},BA06:{'0.31':0.67,'0.37':0.8},BA07:{'0.3':0.8},BA08:{'0.29':0.45},BA05:{'0.27':0.53},BAS:{'0.8':0.46},VEP9:{'1':0.24}};
   items=items.map(en=>{
     const m=en&&en.factory&&en.cat==='bass'&&en.data&&en.data.mix, to=m&&LV[en.name]&&LV[en.name][String(m.lvl)];
-    return to?{...en,data:{...en.data,mix:{...m,lvl:to}}}:en;});
+    return m?{...en,data:bassDown(to?{...en.data,mix:{...m,lvl:to}}:en.data)}:en;});
   const own=new Set(add.map(k=>k.name));
   return items.filter(en=>!(en&&en.factory&&own.has(en.name))).concat(add);
 }
@@ -16070,7 +16107,7 @@ function genPreset(cat,rnd,wild=0.5,force){
       b.mix.lvl=+R(0.34,0.44).toFixed(2); b.mix.pan=0;
       if(!b.fx[9].typ)b.fx[9]={...b.fx[9],typ:16,p1:1,p2:+R(0.4,0.65).toFixed(2),p3:0.3,mix:1};
       b._gen={rung:wild<0.25?0:wild<0.55?1:wild<0.8?2:3,arch:q.id,from:'bass',g:0};
-      return b;
+      return bassDown(b);
     }catch(e){console.warn('bass recipe',e);}
   }
   const p=basePreset(name); p.cat=cat;
@@ -16799,6 +16836,7 @@ function genLane(pat,pi,mutate,ctx){
       push(i*(L/steps),60,0.6+rnd()*0.3,0.1);}
   else{ flash('no generator for \''+cat+'\' — nothing written'); return false; }
   if(!evs.length)push(0,60,0.8,0.15);
+  {const up=cat==='bass'?bassLift(pi):0; if(up)for(const ev of evs)ev.midi+=up;}
   lane.events=evs;
   return true;
 }
@@ -16873,7 +16911,8 @@ function genBeat(pat,mutate,ctx,section){
           C['_snd'+pi]=1;
           if(cat==='kit')S.presets[pi].kit=kitPads(Math.random,clamp(CFG.wild??35,0,100)/100);
           else{const wild=(core?0.3:0.45)*(C.crazy?2.1:1), np=genPreset(cat,Math.random,Math.min(0.95,wild));
-            setPresetData(pi,np.name,cat,presetData(np));}
+            const was=bassLift(pi); setPresetData(pi,np.name,cat,presetData(np));
+            const up=bassLift(pi)-was; if(up)for(const ev of lane.events)ev.midi+=up;}
           mixChannel(pi);
           engine.rebuildRack(pi); engine.refresh(pi);
         }

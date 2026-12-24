@@ -9,7 +9,7 @@ const { chromium } = require(path.join(os.homedir(), '.claude/skills/gstack/node
   let code = 0;
   try {
     const p = await b.newPage(); p.on('pageerror', e => console.log('page error:', String(e).slice(0, 200)));
-    await p.goto('http://localhost:3036/', { waitUntil: 'load' });
+    await p.goto('http://localhost:3036/' + (process.env.TENPAGE || ''), { waitUntil: 'load' });
     await p.waitForFunction(() => { try { return typeof fxwReady !== 'undefined' && !!fxwReady && libAll().length > 100; } catch (_) { return false; } }, null, { timeout: 20000 });
     for (const f of ['bass.js', 'bass2.js', 'bass3.js', 'bass4.js', 'bass5.js', 'render.js', 'keys1.js', 'keys2.js', 'keys3.js', 'keys4.js']) await p.addScriptTag({ content: fs.readFileSync(path.join(__dirname, f), 'utf8') });
     const up = Date.now() - t0;
