@@ -1579,7 +1579,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-24.1525';
+const BUILD='2026-12-24.1542';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -15163,7 +15163,16 @@ function withSmpKits(items){
   try{kept=(window.TENSHELF||[]).map(e=>({name:e.name,cat:e.cat,star:e.star,factory:true,gen:true,
         data:presetData({...basePreset(e.name),...unpackRacks(e.data)})}));}catch(_){kept=[];}
   const add=gen.concat(mine,kept);
-  if(!add.length)return items;
+  /* THE OLD FACTORY BASSES, LEVELLED (Gad, 2026-12-24: "Fix old basses first"). They sat
+     from 13dB over the kept ones to 12 under. Name, the level it was laid down with, the level it
+     gets: -20.5 LUFS like the rest, held to a peak of 0.51 and a fader of 0.8, which is what the
+     short plucks run into. Set on the way out, not in storage: no version bump, so nobody's
+     generated shelf is re-rolled. A library from before 2026-08-30 holds other BA sounds with
+     other levels, and both are here. Yours (not factory) are never touched. */
+  const LV={BA01:{'0.28':0.77},BA02:{'0.31':0.43,'0.38':0.69},BA03:{'0.35':0.78,'0.38':0.66},BA04:{'0.33':0.76,'0.37':0.67},BA06:{'0.31':0.67,'0.37':0.8},BA07:{'0.3':0.8},BA08:{'0.29':0.45},BA05:{'0.27':0.53},BAS:{'0.8':0.46},VEP9:{'1':0.24}};
+  items=items.map(en=>{
+    const m=en&&en.factory&&en.cat==='bass'&&en.data&&en.data.mix, to=m&&LV[en.name]&&LV[en.name][String(m.lvl)];
+    return to?{...en,data:{...en.data,mix:{...m,lvl:to}}}:en;});
   const own=new Set(add.map(k=>k.name));
   return items.filter(en=>!(en&&en.factory&&own.has(en.name))).concat(add);
 }

@@ -41,13 +41,20 @@ Gad: "keep going with more rounds". No key was remapped, no save-format change.
 NOT TESTED: a real microphone, a real file dropped by hand, an export to its end by ear.
 `teach` counts 21 on this build AND on the one before it; `keys` 19 of 950 (20 before).
 
+## 2026-12-24 — THE OLD FACTORY BASSES LEVELLED (Gad: "Fix old basses first")
+
+Volume only, in `withSmpKits` (table LV), set as the library is read: no LIBV bump, so no generated shelf is re-rolled.
+Libraries laid before 2026-08-30 hold OTHER BA01-08 (the dynamics layer came after LIBV 34): both sets are in the table.
+Before, LUFS: BA01 -33, 02 -31, 03 -25, 04 -27, 05 -26, 06 -30, BAS -16, VEP9 -8. After: -24, -26, -20, -22, -20, -23, -20.5, -20.
+01, 02, 04 and 06 are short plucks: held to a peak near 0.51 and a fader of 0.8, so they still measure 2 to 5dB under.
+ZIPPL and SAGAC were within 2dB: left alone. Saved sounds, open sets and storage untouched, tested on both libraries.
+
 ## 2026-12-24 — 51 BASSES ON THE SHELF, AND THE DICE ROLL THE RECIPES (Gad: "Shelve them")
 
 `node tools/pack_bass.js` writes both files: `sounds/bass.js` (51 sounds from `lab/picks`, five starred, 148KB) and
 `sounds/bass-dice.js` (lab/bass3-5 and lab/dice.js). index.html loads them as plain scripts; without them it runs as before.
 Shelf: `withSmpKits` appends them (gen, never stored, no LIBV), last in the bass list, so 1 to 10 are what they were.
-Levels measured: 14 checked at their own fader, -20.5 LUFS, one at -21.2. The older auto-made BA01-06 sit at -25 to -33 and
-VEP9 at -7.5: NOT touched, but they are far off the rest. The new ones carry NO duck: they are as judged.
+Levels measured: 14 checked at their own fader, -20.5 LUFS, one at -21.2. The older factory basses were far off the rest: levelled next, see above. The new ones carry NO duck: they are as judged.
 Dice: `genPreset` rolls a recipe for `bass` when the dice are Math.random. Seeded calls (libInit, probes) keep the old
 archetypes, so the starting shelf changes for nobody. Rolled basses keep the duck under ch 1. Level goes into the drive's output,
 because a roll keeps the fader. 48 rolls: 46 clean, two choirs with little velocity, loudness -23 to -17.
