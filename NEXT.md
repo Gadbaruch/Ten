@@ -76,6 +76,20 @@ WATCH: an old line written low (C2) gets 16Hz if its bass is swapped for a shelf
 BUG: a play-once recording in the first oscillator ended the note. wood+saw was silent at 0.2s, now -27dB held. With only recordings, the note
 ends when the last one has. Kits and layered voices all leave the voice list (0 left after 24 hits on 9 channels).
 
+## 2026-12-24 — THE KEYS ARE ON THE SHELF, THE KEYS DICE ROLL THEM, AND A DELAY CAN NO LONGER RUN AWAY
+
+Round 5: 27 of 29 kept, stars VILLAGE and TEMPER, killed firefly and hologram. 119 keys kept over five rounds, 112 shelved (6 near-twins under
+3.0 in texture and KE06, which is TEN's own, left off). Stars: FELT TONGUE VILLAGE TEMPER. `tools/pack_keys.js` writes `sounds/keys.js` and
+`sounds/keys-dice.js` from lab/picks, lab/keys1-5.js, lab/keys-dice.js. Nothing stored, no LIBV; the 230 older entries are identical.
+MEASURED: median -22.4 LUFS on held chords, colour within 0.3dB of what was judged. DICE: 105 recipes, all sound, median -18.9 at fader 0.6.
+`vary` moves levels, times, speeds and effects, never ratios or a filter tuned to the key.
+BUG FOUND BY TUBE: the tone filter in every delay loop peaked at 1.22x (biquad Q is in dB), so feedback over 79% (65% in ping pong) GREW: a plain
+delay at full was +61dB after 10s, a resonator past 85% went to infinity and killed the channel. `loopQ` flattens it only there; below, identical.
+dub and tec still hum at the top of their feedback on purpose: their saturation holds them at -10 to -15.
+QA: 1 Library, Keys: 112 new names. 2 Roll a keys channel: new kinds, fader stays put. 3 Resonator at 90%, tone off centre: rings and dies.
+FELT's velocity: still as judged (its ten modulation slots were full, so hitting harder changes less than intended). Not changed without asking.
+NEXT: pads.
+
 ## 2026-12-24 — KEYS ROUND 4 JUDGED, ROUND 5 IS UP (http://localhost:3036/lab/audition.html)
 
 "good run! i espesially like the more complex ones you should do more." 29 of 33 kept, no stars. Killed: undertone, picking, dubchord, steel.

@@ -204,6 +204,8 @@ if(!/[?&]ui=old\b/.test(location.search)){document.documentElement.className+=' 
 <!-- the kept basses and the recipes the dice roll: plain scripts, written by tools/pack_bass.js. Without them TEN runs as before -->
 <script src="sounds/bass.js"></script>
 <script src="sounds/bass-dice.js"></script>
+<script src="sounds/keys.js"></script>
+<script src="sounds/keys-dice.js"></script>
 <script>
 "use strict";
 /* =====================================================================
@@ -1604,7 +1606,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-24.1756';
+const BUILD='2026-12-24.2137';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -7725,6 +7727,16 @@ function qualCurve(kind,amt){
 }
 /* the delay family's regeneration, one rule for the builder and the live dial:
    turning it used to land somewhere else than reopening the set did */
+/* A DELAY MAY NOT GROW. The tone filter sits INSIDE the feedback loop and a biquad's Q is in dB
+   there: 0.707 is a 1.22x bump just under the cutoff, twice over in a ping pong. So past 79%
+   feedback (65% in ping pong) every pass came back louder: +36dB after 11s at full, and a
+   resonator reached +140. Below that nothing changes. Above it the bump is flattened by just
+   enough to keep the whole loop under 0.97. dub and tec are held by their own saturation. */
+function loopQ(t,g,n){
+  if(t==='dub'||t==='tec')return 0.707;
+  const P=Math.max(1,Math.pow(0.97/Math.max(0.01,g),1/n)); if(P>=1.222)return 0.707;
+  return 10*Math.log10((P*P+P*Math.sqrt(P*P-1))/2);
+}
 const fxFb=(t,v)=>t==='res'?clamp(v*1.06,0,0.97):t==='dub'?clamp(v*1.05,0,0.92):v;
 function distCurve(typ,drv){
   const n=1024, c=new Float32Array(n), k=1+drv*25;
@@ -10055,7 +10067,7 @@ class Engine{
          goes through again. Flat is a lowpass parked above the audio band
          rather than a branch, so the graph is the same shape either way. */
       const col=clamp(fx.p5??0,-1,1);
-      const mkCol=()=>{const f=keep(ac.createBiquadFilter()); f.Q.value=0.707;
+      const mkCol=()=>{const f=keep(ac.createBiquadFilter()); f.Q.value=loopQ(t,fbAmt,mode>=2?2:1);
         if(col<-0.02){f.type='lowpass';  f.frequency.value=20000*Math.pow(0.04,-col);}
         else if(col>0.02){f.type='highpass'; f.frequency.value=20*Math.pow(100,col);}
         else{f.type='lowpass'; f.frequency.value=20000;}
@@ -11571,7 +11583,8 @@ class Engine{
         for(const d of L.dls)d.delayTime.setTargetAtTime(sec,n,0.06);
         return true;
       }
-      if(key==='p2'){L.fb.gain.setTargetAtTime(clamp(fxFb(L.t,fx.p2),0,0.97),n,0.02); return true;}
+      if(key==='p2'){const g=clamp(fxFb(L.t,fx.p2),0,0.97); L.fb.gain.setTargetAtTime(g,n,0.02);
+        for(const f of L.cols)f.Q.setTargetAtTime(loopQ(L.t,g,L.mode>=2?2:1),n,0.02); return true;}
       if(key==='p5'){
         const c=clamp(fx.p5??0,-1,1);
         const ty=c<-0.02?'lowpass':c>0.02?'highpass':'lowpass';
@@ -15221,13 +15234,14 @@ function withSmpKits(items){
         gen:true,data:presetData(p.trs?{...p,xtrs:p.trs}:p)}))
         /* his own basses keep the shelf's register too (Gad, 2026-12-24, on SAGAC: "match it") */
         .map(e=>e.cat==='bass'?{...e,data:bassDown(e.data)}:e);}catch(_){mine=[];}
-  /* THE KEPT BASSES (Gad, 2026-12-24: "Shelve them") come from sounds/bass.js, by the same
+  /* AND THE KEPT KEYS, the same evening, from sounds/keys.js.
+     THE KEPT BASSES (Gad, 2026-12-24: "Shelve them") come from sounds/bass.js, by the same
      road and for the same reasons: nothing in storage, no version to bump. They go
      last, so no sound already on the shelf changes its number. One you saved
      yourself under the same name stays yours, beside it. */
   let kept=[];
   try{kept=(window.TENSHELF||[]).map(e=>({name:e.name,cat:e.cat,star:e.star,factory:true,gen:true,
-        data:bassDown(presetData({...basePreset(e.name),...unpackRacks(e.data)}))}));}catch(_){kept=[];}
+        data:(e.cat==='bass'?bassDown:d=>d)(presetData({...basePreset(e.name),...unpackRacks(e.data)}))}));}catch(_){kept=[];}
   const add=gen.concat(mine,kept);
   /* THE OLD FACTORY BASSES, LEVELLED (Gad, 2026-12-24: "Fix old basses first"). They sat
      from 13dB over the kept ones to 12 under. Name, the level it was laid down with, the level it
@@ -16111,6 +16125,16 @@ function genPreset(cat,rnd,wild=0.5,force){
       b._gen={rung:wild<0.25?0:wild<0.55?1:wild<0.8?2:3,arch:q.id,from:'bass',g:0};
       return bassDown(b);
     }catch(e){console.warn('bass recipe',e);}
+  }
+  /* KEYS TOO (sounds/keys-dice.js), for the same reasons and with the same limits */
+  if(cat==='keys'&&!force&&rnd===Math.random&&window.TENKEYS){
+    try{
+      const q=TENKEYS.roll(rnd,wild), b=q.p;
+      b.name=name.slice(0,3)+q.id.slice(0,2).toUpperCase(); b.cat=cat;
+      b.mix.lvl=+R(0.34,0.44).toFixed(2); b.mix.pan=0;
+      b._gen={rung:wild<0.25?0:wild<0.55?1:wild<0.8?2:3,arch:q.id,from:'keys',g:0};
+      return b;
+    }catch(e){console.warn('keys recipe',e);}
   }
   const p=basePreset(name); p.cat=cat;
   /* dedicated drum recipes — tame = archetypal; wild extras added below */
