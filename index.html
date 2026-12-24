@@ -1545,7 +1545,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-24.1252';
+const BUILD='2026-12-24.1357';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -6924,7 +6924,10 @@ let fxwReady=false;
           var gv=gP[pxi], lvl=gv?(gv.length>1?gv[k]:gv[0]):1;
           var inc=cents?o.inc*Math.pow(2,cents/1200):o.inc;
           var ph=o.ph+o.pm; ph-=Math.floor(ph);
-          var fi=ph*FMTL, i0=fi|0, fr=fi-i0, tb=o.tbl;
+          /* the mask is not decoration: a phase a hair BELOW zero (-1e-17) less its
+             floor rounds to exactly 1, and entry 2048 of a 2048 table is undefined
+             — one NaN, and every filter after it is dead until the rack is rebuilt */
+          var fi=ph*FMTL, i0=fi|0, fr=fi-i0, tb=o.tbl; i0&=FMTM;
           var v=(tb[i0]+(tb[(i0+1)&FMTM]-tb[i0])*fr)*o.amp*lvl;
           /* RING arrives from an operator ABOVE this one, which has already
              been evaluated this sample — so it is waiting here as a multiplier

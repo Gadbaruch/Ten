@@ -1,6 +1,6 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
-## 2026-12-24 — BASS ROUND 2 IS WAITING FOR GAD, and a live engine fault to fix
+## 2026-12-24 — BASS ROUND 2 IS WAITING FOR GAD, and the phase engine fault is fixed
 
 `lab/bass2.js`: ten PRODUCED recipes (sub, voice, detail, finish). 24 sounds at
 http://localhost:3036/lab/audition.html : 20 new, 4 of Gad's own round 1 keeps, unmarked. The new
@@ -15,11 +15,13 @@ Round 1 was plain MONO in 10 of 14 recipes. In mono the worst round 2 sound lose
 - `analyse.py` now has FIFTH (a second pitch inside one key) and width. FIFTH flags 7 of 10
   round 1 ladders and none of the new ones.
 
-**NOT FIXED, IN THE LIVE ENGINE: the phase engine (vox.fmw 1) can put out NaN and kill its
-channel.** Ratios 0.5, 1, 4, 14 on A3 (midi 57) fail every time; 56 and 60 do not. By reading:
-in FMO.process, `ph-=Math.floor(ph)` on a hair below zero gives exactly 1, so `tb[i0]` reads past
-the table. `i0=(fi|0)&FMTM` should close it. Needs Gad's yes, and a before and after on that
-patch. Do it before any phase engine sound is shelved. The genTonal reese octave slip is also open.
+**FIXED: the phase engine (vox.fmw 1) could put out NaN and kill its channel.** In FMO.process a
+phase of -1.2e-17 less its floor is exactly 1, so the read was entry 2048 of a 2048 table. Caught in
+the act on ratios 0.5, 1, 4, 14 at midi 57 (o.ph 8.704e-14, pm -8.705e-14). `i0&=FMTM` closes it.
+Same patch, real engine: 206400 of 206400 samples bad before, 0 after; walk line 142912, then 0.
+Processor alone, 1500 random notes: 300 forced onto that phase broke before, 0 after, and no good
+sample changed by one bit. It takes the EXACT patch (level included): near copies never fail.
+The genTonal reese octave slip is still open.
 
 ## 2026-12-24 — THE SCREENS NOBODY WALKED: every width, every look, kit, audio, Master
 
