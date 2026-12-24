@@ -83,6 +83,17 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-24 — PADS ROUND 2 JUDGED (25 of 31 kept, no star, SUNRISE unmarked), ROUND 3 IS UP: 31 built round an effect
+
+Gad: "i think more effects and variation and bravery". Round 2 nearly all ended in the same mild chorus and hall. `lab/pads3.js`: one bold move each
+(shimmer, octave down, freeze, reverse, shuffle, tape stop, dub desk, hall into fuzz, a chord that lands, partials on six clocks), and the effect
+itself moves while the note is held.
+**DUB AND TEC FEED THEMSELVES EARLIER THAN THE DIAL SAYS**: the saturator in their loop lifts quiet sound 1.74 times, so feedback 0.55 on tec and
+0.68 on dub never died (level flat 6s after the note). The lab stays at 0.45 or less. The engine is as it was; whether the dial should be
+honest there is Gad's call. Also `lps: 0` is loop, 1 is once.
+QA: http://localhost:3036/lab/audition.html, 1 own part, 2 long chord, 3 two chords. Hold each long one to the end. Closest pair FURNACE / SPOKES.
+NEXT: `lab/out/picks-pads-3.json`, then shelve the pads of three rounds and teach the dice.
+
 ## 2026-12-24 — PADS ROUND 1 JUDGED (20 of 30, SOLINA starred), ROUND 2 IS UP: 31 slow ones
 
 Gad: "nice start but i think needs much slower attack and slow movements and modulations, and variety of richness and tones". Killed: the gritty,
