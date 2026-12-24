@@ -76,6 +76,13 @@ WATCH: an old line written low (C2) gets 16Hz if its bass is swapped for a shelf
 BUG: a play-once recording in the first oscillator ended the note. wood+saw was silent at 0.2s, now -27dB held. With only recordings, the note
 ends when the last one has. Kits and layered voices all leave the voice list (0 left after 24 hits on 9 channels).
 
+## 2026-12-24 — MOBFM, GAD'S OWN BASS, ON THE SHELF ("Tighten and add")
+
+From his pasted patch (`lab/picks/given-mobfm.json`, packed by tools/pack_bass.js, last in the list so no number moves). Three detuned voices beat in
+the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width comes from the highs only: side/mid under 120Hz -4 to -28dB, above
+300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
+QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
+
 ## 2026-12-24 — PADS ROUND 1 IS UP (http://localhost:3036/lab/audition.html)
 
 `lab/pads1.js`, 30 sounds, one take each, four bars a line instead of two. Built on what the keys taught: layers that take turns, a slow part still

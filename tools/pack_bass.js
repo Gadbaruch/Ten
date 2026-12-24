@@ -16,15 +16,21 @@ let lv = {}; try { lv = JSON.parse(rd('lab/out/bass-levels.json')); } catch (_) 
 const old = {}; try { const w = {}; new Function('window', rd('sounds/bass.js'))(w); for (const e of w.TENSHELF) old[e.name] = e.data.mix.lvl; } catch (_) {}
 /* only what differs from an empty slot, as the library itself stores it */
 const RACKS = ['osc', 'amp', 'flt', 'env', 'lfo', 'mod', 'fx', 'ply'];
+const slim = d => {
+  const live = { osc: s => s.amt, amp: s => s.typ, flt: s => s.typ, env: s => s.dst, lfo: s => s.dst, mod: s => s.src, fx: s => s.typ, ply: s => s.typ };
+  for (const r of RACKS) if (Array.isArray(d[r])) { const o = {}; d[r].forEach((s, i) => { if (s && live[r](s)) o[i] = s; else if (r === 'osc' && s) o[i] = { amt: 0 }; else if ((r === 'flt' || r === 'env' || r === 'lfo') && s && i < 2) o[i] = r === 'flt' ? { typ: 0 } : { dst: 0 }; }); d[r] = o; }
+};
 const out = Object.entries(SHELF).map(([id, n]) => {
   if (!all[id]) throw new Error('no picks data for ' + id);
   const d = JSON.parse(JSON.stringify(all[id])), name = n.replace('*', '');
   d.fx.forEach(f => { if (f.typ === 16) f.typ = 0; });      // the lab played them without the duck, so that is what was judged
   d.name = name; d.cat = 'bass'; d.mix = { ...d.mix, pan: 0, lvl: lv[id] ?? old[name] ?? 0.4 };
-  const live = { osc: s => s.amt, amp: s => s.typ, flt: s => s.typ, env: s => s.dst, lfo: s => s.dst, mod: s => s.src, fx: s => s.typ, ply: s => s.typ };
-  for (const r of RACKS) if (Array.isArray(d[r])) { const o = {}; d[r].forEach((s, i) => { if (s && live[r](s)) o[i] = s; else if (r === 'osc' && s) o[i] = { amt: 0 }; else if ((r === 'flt' || r === 'env' || r === 'lfo') && s && i < 2) o[i] = r === 'flt' ? { typ: 0 } : { dst: 0 }; }); d[r] = o; }
+  slim(d);
   return { name, cat: 'bass', ...(n.endsWith('*') ? { star: 1 } : {}), data: d };
 });
+/* MOBFM, Gad's own (2026-12-24, "Tighten and add"): one voice, not three, because their beating moved the sub by 10dB in a held note;
+   the width is made from the highs only; velocity goes to the triangle and the saw. Last in the list, so no number moves. */
+{ const d = JSON.parse(rd('lab/picks/given-mobfm.json')); slim(d); out.push({ name: 'MOBFM', cat: 'bass', data: d }); }
 if (new Set(out.map(e => e.name)).size !== out.length) throw new Error('two sounds with one name');
 fs.writeFileSync(path.join(R, 'sounds/bass.js'), '/* BASSES GAD KEPT, from the blind rounds of 2026-12-24. Written by tools/pack_bass.js: do not edit by hand. */\nwindow.TENSHELF=(window.TENSHELF||[]).concat([\n' + out.map(e => JSON.stringify(e)).join(',\n') + '\n]);\n');
 const b1 = rd('lab/bass.js'), tools = b1.slice(b1.indexOf('LAB.tools ='), b1.indexOf('/* C3 is the home key'));
