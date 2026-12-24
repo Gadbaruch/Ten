@@ -181,8 +181,8 @@ function scopeLayer(H) {
 }
 function layerNow() {
   /* one of the engine's windows is up (ui/find.js draws it): every key is its */
-  if (PICK) { const out = {}, n = PICK.mode === 'export' ? 3 : PICK.mode === 'new' ? 0 : 10; for (let i = 0; i < n; i++) out['Digit' + (i + 1) % 10] = [PICK.mode === 'export' ? ['set', 'mix', 'parts'][i] : PICK.mode === 'bak' ? 'moment' : 'set ' + (i + 1) % 10, 'pick it', 'lay' + (i === PICK.sel ? ' now' : '')];
-    out.Tab = ['', '', 'lay empty']; out.Enter = ['do it', 'this one', 'lay now']; if (n) { out.ArrowLeft = ['back', 'one', 'lay']; out.ArrowRight = ['next', 'one', 'lay']; } if (n !== 3) out.KeyB = ['go back', 'snapshots', 'lay']; if (PICK.mode === 'save' || PICK.mode === 'load') out.Slash = ['dice', 'a new song', 'lay'];
+  if (PICK) { const out = {}, n = PICK.mode === 'export' ? 3 : PICK.mode === 'new' ? 0 : 10; for (let i = 0; i < n; i++) out['Digit' + (i + 1) % 10] = [PICK.mode === 'export' ? ['set', 'mix', 'parts'][i] : PICK.mode === 'bak' ? 'moment' : 'set ' + (i + 1) % 10, PICK.mode === 'export' ? ['a file', 'one WAV', 'WAV each'][i] : PICK.mode === 'bak' ? (bakAll()[i] ? 'pick it' : 'none yet') : sessAll()[i] ? i === S.setSlot ? 'this one' : 'pick it' : 'empty', 'lay' + (i === PICK.sel ? ' now' : '')];
+    out.Tab = ['', '', 'lay empty']; out.Enter = [{ export: 'export', save: 'save', bak: 'go back', new: 'start' }[PICK.mode] || (sessAll()[PICK.sel] ? 'open' : 'new set'), PICK.mode === 'new' ? 'a new set' : 'this one', 'lay now']; if (n) { out.ArrowLeft = ['back', 'one', 'lay']; out.ArrowRight = ['next', 'one', 'lay']; } if (n !== 3) out.KeyB = ['go back', 'snapshots', 'lay']; if (PICK.mode === 'save' || PICK.mode === 'load') out.Slash = ['dice', 'a new song', 'lay'];
     return { id: 'pick', desk: true, dead: 'Tab Comma Period Minus Equal BracketLeft BracketRight Backquote Backslash Backspace ArrowUD' + (n === 3 ? ' Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Digit0 Slash' : n ? '' : ' Digit1 Digit2 Digit3 Digit4 Digit5 Digit6 Digit7 Digit8 Digit9 Digit0 Slash'), out, hue: '#8CF0D2', stay: true, line: 'pick one, then return      esc cancels' }; }
   if (S.layer < 1) return null;
   if (HOLD.opt) { const l = scopeLayer(HOLD.opt); if (l) { if (KM.altLatch) l.out.AltLeft = ['done', 'letters play', 'lay now']; return l; } }
@@ -325,13 +325,18 @@ const followed = () => {
   const i = CHANS().find(k => isChordMaster(S.presets[k]));
   return 'the letters follow ' + (i ? nm(i) : 'the chord') + ': ' + c.map(n => PCN[n]).join(' ');
 };
+let madeAt = 0, making = 0;                                // an export plays the loop through once: how far it is
 function standing() {
+  if (EXPORTING) { const m = /^● rendering (\d+)s/.exec(flashMsg); if (m) making = +m[1]; const s = Math.floor(performance.now() / 1000 - (madeAt = madeAt || performance.now() / 1000));
+    return 'making the audio: ' + Math.min(s, making) + ' of ' + making + ' seconds      let it play through'; }
+  madeAt = 0;
   if (S.layer < 1) return '';
   const p = S.patterns[S.editPat], ch = S.layer >= 2 ? S.editSnd : S.curPreset;
   if (placing()) return 'a letter puts its note on the white line   ↑↓ moves the line   - = length   [ ] hardness   ; \' moves the note   ⌫ empties   esc';
   if (LATCH.on) return 'recording ' + nm(ch) + ' until you tap tab';
   if (MIC.latched) return 'the microphone is open      hold esc for a moment to close it';
-  if (CHSEL.size) return CHSEL.size + ' channels picked: dials, dice and presets go to all of them      esc lets go';
+  if (CHSEL.size > 1) return [...CHSEL].sort().map(nm).join(' and ') .replace(/ and (?=.* and )/g, ', ') + ' together: what you change goes to all of them      ⌘ G makes them one kit      esc lets go';
+  if (CHSEL.size) return nm([...CHSEL][0]) + ' is picked      right ⇧ and another digit adds one      esc lets go';
   if (S.mSel || !p) return '';
   const solo = CHANS().filter(i => i && p.lanes[i] && p.lanes[i].solo);
   if (solo.length) return 'you only hear ' + solo.map(nm).join(', ') + "      left ⇧ and ' ends it" + (solo.includes(ch) ? '' : ', on ch ' + solo[0]);
@@ -404,8 +409,8 @@ ST.texts.push(() => {
     if (nm && new RegExp('^' + nm + '( \\d+)?( ch \\d+)?( \\d+/\\d+)? *(·|→)').test(flashMsg)) quiet = flashMsg; }
   /* a sentence needs longer than a name: the ones put into words stay 4.5s, or
      until something else is said or held */
-  if (flashMsg !== heard || flashUntil !== heardAt) { heard = flashMsg; heardAt = flashUntil; heardT = performance.now(); const w = W().flash(flashMsg); stay = w !== flashMsg && performance.now() < flashUntil ? performance.now() + 4500 : 0; }
-  const said = (performance.now() < flashUntil || (performance.now() < stay && !LY && !TEACH)) && flashMsg !== quiet && !(LY && LY.id === 'loop' && heardT < HOLD.tabAt) ? (/ has no /.test(flashMsg) && flashMsg.split(' — ')[0]) || W().flash(flashMsg) : '';
+  if (flashMsg !== heard || flashUntil !== heardAt) { heard = flashMsg; heardAt = flashUntil; heardT = performance.now(); const w = W().flash(flashMsg); stay = w.length > 26 && performance.now() < flashUntil ? performance.now() + 4500 : 0; }
+  const said = (performance.now() < flashUntil || (performance.now() < stay && !LY && !TEACH)) && flashMsg !== quiet && !(EXPORTING && /^● rendering/.test(flashMsg)) && !(LY && LY.id === 'loop' && heardT < HOLD.tabAt) ? W().flash(flashMsg) : '';
   const held = standing();
   put(info, said || (trying && !LY && !TEACH ? 'trying presets on ' + (W().name((S.presets[S.editSnd] || {}).name) || '') + '      ↑↓ the next one      return keeps it      esc goes back to yours' : '') || (TEACH && TEACH.text) || (stuck && LY ? LY.line + '      click ' + CAP[stuck] + ' again to let go' : '') || (LY && LY.line) || (LATCH.on && held) || (uk ? uk.n + (uk.n === 1 ? ' note is' : ' notes are') + ' not in the loop yet      tab keeps ' + (uk.n === 1 ? 'it' : 'them') : '') || held || (ST.dialSay && ST.dialSay()) || (kbFull() ? '' : 'piano layout · ') + 'octave ' + (o > 0 ? '+' + o : o)
     + (ST.dialSay && ST.dialSay() ? '' : followed() ? ' · ' + followed() : CFG.scaleOn ? ' · ' + PCN[CFG.key | 0] + ' ' + W().setVal('mode', SCALES[CFG.scale | 0][0]) : ' · every note'));

@@ -119,12 +119,12 @@ const SETV = { look: { plum: 'Plum', night: 'Night', bone: 'Bone', tape: 'Tape',
    put that on the channel, the key and the desk, where 'Bass' had been. Shown
    only: the stored name is the engine's and does not change. */
 const PRE2 = { KI: 'Kick', SN: 'Snare', HH: 'Hat', PE: 'Perc', BA: 'Bass', KE: 'Keys', CH: 'Chords', LE: 'Lead', PA: 'Pad', PL: 'Pluck', CY: 'Cymbal', TO: 'Tom', WO: 'Wood', ZA: 'Zap', FX: 'Effect', PR: 'Model', MI: 'Other', KT: 'Kit' };
-const NAMED = { KCK: 'Kick', SNR: 'Snare', HAT: 'Hats', CLP: 'Clap', RIM: 'Rim', BAS: 'Bass', KEY: 'Keys', CHD: 'Chords', LED: 'Lead', PAD: 'Pad', PLK: 'Pluck', K808: '808 Kick', K909: '909 Kick', K606: '606 Kick', S909: '909 Snare', S808: '808 Snare', S606: '606 Snare', H909: '909 Hat', H808: '808 Hat', RD909: '909 Ride', KKGB: 'GB Kick', SNGB: 'GB Snare', HHGB: 'GB Hat', LDGB: 'GB Lead',
+const NAMED = { nylonlick: 'Nylon lick', steelriff: 'Steel riff', flamenco: 'Flamenco', banjoroll: 'Banjo roll', harp: 'Harp', koto: 'Koto', pianoriff: 'Piano riff', rhodesvamp: 'Rhodes vamp', prepiano: 'Prepared piano', cellostac: 'Cello staccato', marimba: 'Marimba', kalimba: 'Kalimba', tabla: 'Tabla', brushkit: 'Brush kit', bell: 'Bell', choirpad: 'Choir pad', drone: 'Drone', rain: 'Rain', riser: 'Riser', KCK: 'Kick', SNR: 'Snare', HAT: 'Hats', CLP: 'Clap', RIM: 'Rim', BAS: 'Bass', KEY: 'Keys', CHD: 'Chords', LED: 'Lead', PAD: 'Pad', PLK: 'Pluck', K808: '808 Kick', K909: '909 Kick', K606: '606 Kick', S909: '909 Snare', S808: '808 Snare', S606: '606 Snare', H909: '909 Hat', H808: '808 Hat', RD909: '909 Ride', KKGB: 'GB Kick', SNGB: 'GB Snare', HHGB: 'GB Hat', LDGB: 'GB Lead',
   KT808: '808 Kit', KTTR8: 'TR-8 Kit', KTLIN: 'Linn Kit', KTC78: 'CR-78 Kit', KT505: '505 Kit', KTRX5: 'RX5 Kit', KTDR5: 'DR-5 Kit', KTMX1: 'Mix Kit 1', KTMX2: 'Mix Kit 2', KTJAZ: 'Jazz Kit', KTROK: 'Rock Kit', KTFNK: 'Funk Kit', KTVIN: 'Old Kit', KTLAT: 'Latin Kit', KTORC: 'Orch Kit', KTBRS: 'Brush Kit', KTDRY: 'Dry Kit', KTBIG: 'Big Kit' };
 /* the engine cuts a Procedural sound's name to five letters (STUDI, 'SOFT ').
    The channel still knows which one it is, so say the whole name */
 const uncut = s => { for (const p of S.presets) { if (!p || p.name !== s || !p.pmodel) continue; const e = (procPresets(p.pmodel) || [])[p.psel | 0]; if (e && e.n.slice(0, 5).toUpperCase() === s) return e.n; } return ''; };
-const named = s => { if (!s) return s || ''; if (NAMED[s]) return NAMED[s]; if (s.length === 5) { const u = uncut(s); if (u) return u; } s = s.trim(); const m = /^([A-Z]{2})(\d\d)$/.exec(s); return m && PRE2[m[1]] ? PRE2[m[1]] + ' ' + +m[2] : /^[A-Z]{4,}( [A-Z]+)*$/.test(s) ? s.toLowerCase().replace(/\b./g, x => x.toUpperCase()) : s; };
+const named = s => { if (!s) return s || ''; if (NAMED[s]) return NAMED[s]; if (s.length === 5) { const u = uncut(s); if (u) return u; } s = s.trim(); if (/^KIT\d+$/.test(s)) return 'Kit ' + s.slice(3); const m = /^([A-Z]{2})(\d\d)$/.exec(s); return m && PRE2[m[1]] ? PRE2[m[1]] + ' ' + +m[2] : /^[A-Z]{4,}( [A-Z]+)*$/.test(s) ? s.toLowerCase().replace(/\b./g, x => x.toUpperCase()) : s; };
 const TRICK = { scatter: 'Scatter', 'r-pitch': 'Any pitch', chop: 'Chop', 'oct dice': 'Octaves', ratchet: 'Ratchet', dropout: 'Dropout', ghost: 'Ghost' };
 const nameCh = i => named(S.presets[i] && S.presets[i].name) || 'ch ' + i;
 const BACK = '      ⌘ Z takes it back', bars = n => n + (String(n) === '1' ? ' bar' : ' bars'), len = s => s.replace(/(\d+) 16ths?\b/, (m, n) => n % 16 ? n + (n === '1' ? ' step' : ' steps') : bars(n / 16)).replace(/(\d+) ?bars?\b/, (m, n) => bars(n));
@@ -157,7 +157,7 @@ const SAID = [
   [/^ch (\d) (mute|solo) on the next/, m => nameCh(+m[1]) + ': ' + m[2] + ' lands on the next beat line'],
   [/^ch (\d) · snapshot (\w)( — new)?$/, m => nameCh(+m[1]) + ', clip ' + m[2].toUpperCase() + (m[3] ? '      new and empty: play, then tap tab' : '')],
   [/^ch (\d) · snapshot (\w) from (\w)$/, m => nameCh(+m[1]) + ', clip ' + m[2].toUpperCase() + ' starts as clip ' + m[3].toUpperCase() + '      change it, ' + m[3].toUpperCase() + ' stays as it was' + BACK],
-  [/^scene (\w)( — new)?/, m => 'scene ' + m[1].toUpperCase() + (m[2] ? '      new: it remembers the whole desk' : '')],
+  [/^scene (\w)(?! from)( — new)?/, m => 'scene ' + m[1].toUpperCase() + (m[2] ? '      new and empty: play into it, or copy the one you came from' : '')],
   [/^holding .* silent/, () => nameCh(S.curPreset) + ' is silent while you hold ⌫      right ⇧ ⌫ clears its notes'],
   [/^⇧⌫ clears the lane/, () => 'right ⇧ ⌫ clears the notes of ' + nameCh(S.curPreset)],
   [/^\S+ \d+\/\d+ → (\S+)$/, m => named(m[1]) + BACK],

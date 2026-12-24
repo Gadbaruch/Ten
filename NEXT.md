@@ -1,5 +1,28 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
+## 2026-12-24 — EVERY MESSAGE IN WORDS, AND A NEW SCENE THAT IS NOT SILENCE
+
+Gad: "keep going with more rounds". No key was remapped, no save-format change.
+
+- **A new scene emptied all nine channels** and the line said "it remembers the whole desk". Same
+  for 0 + a new letter. Now the line says it is empty and, until something is in it, "copy scene A"
+  (or "copy every clip A") stands by the scenes: `deskFrom`, `sceneFrom`, `rowFrom` in index.html,
+  one undo. Measured: same note counts as A, undo empties, redo brings them back. By keys, already
+  there: 0, cmd C, go to the new scene, cmd V.
+- **Messages**: the engine has 474 `flash(` calls and about 40 were in words. `ui/says.js` has the
+  rest, plus a last pass for any without a line. **`node tools/says.js` runs every one through it
+  and fails on a glyph, "ch 4" or an old name: 877 checked, 0 fail.** Run it after adding a flash.
+  "took back ..." names the thing too.
+- **Saved sets show what is in them**: tempo, key, a bar per channel; also in the TEN menu and the
+  earlier moments. The time there was UTC; it is local now.
+- Export counts the seconds. It plays the loop in real time and said so once, for two seconds.
+- Picked channels are ringed in their own colour (it was the red of recording), the strip says
+  "with 2 more", the line names them. Takes: "Nylon lick", not "nylonlick".
+- On the Master page the message was cut to "L.." in the top bar; it has its own line now.
+
+NOT TESTED: a real microphone, a real file dropped by hand, an export to its end by ear.
+`teach` counts 21 on this build AND on the one before it; `keys` 19 of 950 (20 before).
+
 ## 2026-12-24 — "ch4 playing breaks the app" (Gad): ONE BAD NUMBER SILENCED EVERYTHING
 
 His trigger is NOT found: a fresh set, his last five exported sets and all 198 library sounds play

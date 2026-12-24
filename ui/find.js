@@ -114,16 +114,33 @@ ST.texts.push(() => {                                  // after ui/teach.js's ow
 /* ---------------- THE ENGINE'S WINDOWS ---------------- */
 const pk = document.createElement('section'); pk.id = 'st-pick'; document.body.appendChild(pk); let pkSig = '';
 const key = c => ST.tap(c, {});
+/* WHAT IS IN A SET, at a glance: ten rows that differed only by a date were ten
+   rows to open one after the other. Its tempo, its key, and a bar for each
+   channel, as tall as it is busy. Read once from each save and kept. */
+const inSets = new Map();
+ST.inSet = (id, snap, cfg) => {
+  let r = inSets.get(id); if (r) return r; r = { say: '', pic: '' };
+  try { const o = JSON.parse(snap), n = Array(10).fill(0), add = (i, l) => { if (l && l.events) n[i] = Math.max(n[i], l.events.length); };
+    for (const p of o.patterns || []) (p.lanes || []).forEach((l, i) => { if (i && i < 10) add(i, l); });
+    for (const ch in o.clips || {}) for (const k in o.clips[ch] || {}) { const c = o.clips[ch][k]; if (c) add(+ch, c.lane || c); }
+    (o.aud || []).forEach(a => { const i = a && (a.pi ?? a.ch); if (i > 0 && i < 10) n[i] = Math.max(n[i], 12); });
+    r.say = Math.round(o.bpm) + ' bpm' + (cfg && cfg.scaleOn ? ', ' + ST.pcn[cfg.key | 0] + ' ' + W.setVal('mode', SCALES[cfg.scale | 0][0]) : '');
+    r.pic = '<i class="st-in">' + n.slice(1).map((c, i) => `<u style="--hue:${ST.HUE[i + 1]};height:${c ? Math.min(100, 30 + c * 5) : 12}%"${c ? '' : ' class="no"'}></u>`).join('') + '</i>';
+  } catch (_) {}
+  if (inSets.size > 40) inSets.clear(); inSets.set(id, r); return r;
+};
+const WHY = { auto: 'as you worked', opened: 'when TEN opened', 'before loading a slot': 'before you opened a set', 'before new set': 'before a new set', 'before going back': 'before you went back', 'before importing a set': 'before a file came in', 'after importing a set': 'after a file came in' };
+const ago = t => { const s = Math.max(0, (Date.now() - t) / 1000), n = (k, w) => k + ' ' + w + (k === 1 ? '' : 's') + ' ago'; return s < 60 ? 'just now' : s < 3600 ? n(Math.round(s / 60), 'minute') : s < 86400 ? n(Math.round(s / 3600), 'hour') : n(Math.round(s / 86400), 'day'); };
 const TXT = { save: ['Save this set', 'Pick a place, then return'], load: ['Open a set', 'Pick one, then return. An empty one starts fresh'], export: ['Export', 'Audio is made by playing the loop once, in real time'], bak: ['Go back', 'Snapshots TEN took as you worked'], new: ['Start a new set', 'Every channel is emptied. Tempo, key and settings stay'] };
 const EXP = [['The set', 'one file with everything in it, to open here again'], ['One WAV', 'the whole mix'], ['A WAV for each channel', 'and the whole mix']];
 ST.texts.push(() => {
   const p = PICK; if (!p) { if (pkSig) { pkSig = ''; pk.className = ''; } return; }
   const sets = sessAll(), B = p.mode === 'bak' ? bakAll() : [];
   const sg = JSON.stringify([p.mode, p.sel, p.confirm, p.del, p.gen, sets.map(s => s && s.at), B.length]); if (sg === pkSig) return; pkSig = sg;
-  const T = TXT[p.mode] || [p.mode, ''], opts = p.mode === 'export' ? EXP : p.mode === 'bak' ? B.slice(0, 10).map(b => [bakAge(b.t) + ' ago', b.n + ' notes. ' + (b.why || '')]) : p.mode === 'new' ? [] : Array.from({ length: 10 }, (_, i) => [sets[i] ? 'Set ' + (i + 1) % 10 : 'Empty', sets[i] ? (i === S.setSlot ? 'this one. ' : '') + (sets[i].at || '') : '']);
+  const none = p.mode === 'load' && !sets.some(Boolean), T = none ? ['Open a set', 'Nothing saved yet. ⌘ S saves the one you are in'] : TXT[p.mode] || [p.mode, ''], opts = p.mode === 'export' ? EXP : p.mode === 'bak' ? B.slice(0, 10).map(b => [ago(b.t), b.n + (b.n === 1 ? ' note, ' : ' notes, ') + (WHY[b.why] || b.why || ''), ST.inSet('b' + b.t, b.s).pic]) : p.mode === 'new' ? [] : Array.from({ length: 10 }, (_, i) => { const s = sets[i], c = s && ST.inSet(i + s.at, s.snap, s.cfg); return s ? ['Set ' + (i + 1) % 10 + (i === S.setSlot ? ', this one' : ''), c.say + (c.say ? ', ' : '') + ST.when(s.at), c.pic] : ['Empty', '']; });
   const ask = p.del === p.sel ? 'This deletes set ' + (p.sel + 1) % 10 + '. Again to do it' : p.confirm ? (p.mode === 'save' ? 'This replaces set ' + (p.sel + 1) % 10 + '. Return again to do it' : p.mode === 'new' ? 'This empties all your notes. Return to do it' : 'Return again to do it') : p.gen === p.sel ? 'This writes a new song over it. / again to do it' : '';
-  pk.innerHTML = `<header><b>${T[0]}</b><span class="${ask ? 'ask' : ''}">${esc(ask || T[1])}</span></header><div class="pk-l">${opts.map((o, i) => `<button type="button" data-n="${i}" class="${i === p.sel ? 'on' : ''}"><kbd>${(i + 1) % 10}</kbd><b>${esc(o[0])}</b><span>${esc(o[1])}</span></button>`).join('') || (p.mode === 'bak' ? '<p>Nothing yet. It fills up as you work.</p>' : '')}</div>`
-    + `<footer><button type="button" data-c="Enter" class="pri">${{ save: 'Save', load: sets[p.sel] ? 'Open' : 'Start here', export: 'Export', bak: 'Go back', new: 'Start' }[p.mode] || 'OK'} <kbd>return</kbd></button>${p.mode !== 'export' ? `<button type="button" data-c="KeyB">${p.mode === 'bak' ? 'Sets' : 'Earlier moments'} <kbd>B</kbd></button>` : ''}${/save|load/.test(p.mode) && sets[p.sel] ? '<button type="button" data-c="del">Delete <kbd>⇧ ⌫</kbd></button>' : ''}<button type="button" data-c="Escape">Cancel <kbd>esc</kbd></button></footer>`;
+  pk.innerHTML = `<header><b>${T[0]}</b><span class="${ask ? 'ask' : ''}">${esc(ask || T[1])}</span></header><div class="pk-l">${opts.map((o, i) => `<button type="button" data-n="${i}" class="${i === p.sel ? 'on' : ''}"><kbd>${(i + 1) % 10}</kbd><b>${esc(o[0])}</b><span>${esc(o[1])}</span>${o[2] || ''}</button>`).join('') || (p.mode === 'bak' ? '<p>Nothing yet. It fills up as you work.</p>' : '')}</div>`
+    + `<footer><button type="button" data-c="Enter" class="pri">${{ save: 'Save', load: sets[p.sel] ? 'Open' : 'New set', export: 'Export', bak: 'Go back', new: 'Start' }[p.mode] || 'OK'} <kbd>return</kbd></button>${p.mode !== 'export' ? `<button type="button" data-c="KeyB">${p.mode === 'bak' ? 'Sets' : 'Earlier moments'} <kbd>B</kbd></button>` : ''}${/save|load/.test(p.mode) && sets[p.sel] ? '<button type="button" data-c="del">Delete <kbd>⇧ ⌫</kbd></button>' : ''}<button type="button" data-c="Escape">Cancel <kbd>esc</kbd></button></footer>`;
   pk.className = 'open';
 });
 pk.addEventListener('click', e => { const o = e.target.closest('[data-n]'), c = e.target.closest('[data-c]');

@@ -76,7 +76,7 @@ pm.addEventListener('click', e => {
   if (s) {
     const i = +s.dataset.i, full = !!sessAll()[i];
     if (e.target.closest('.pm-save')) {     // save HERE: overwriting a set asks once, as the picker does
-      if (full && i !== S.setSlot && !askedTwice('save', i)) { flash('slot ' + ((i + 1) % 10) + ' holds a set — click save again to overwrite'); ST.moved(); return; }
+      if (full && i !== S.setSlot && !askedTwice('save', i)) { flash('there is a set in place ' + ((i + 1) % 10) + '      click save again to write over it'); ST.moved(); return; }
       saveToSlot(i);
     } else if (full) { if (i !== S.setSlot) loadSlot(i); }
     else saveToSlot(i);                      // an empty slot has nothing to open, and nothing to lose
@@ -89,7 +89,7 @@ pm.addEventListener('click', e => {
     else { const free = sessAll().findIndex(x => !x); saveToSlot(free >= 0 && free < 10 ? free : 0); }
   }
   if (a === 'new') {
-    if (!askedTwice('new', 0)) { flash('a new set empties the desk — click again (undo brings it back)'); ST.moved(); return; }
+    if (!askedTwice('new', 0)) { flash('a new set empties every channel      click again to do it, undo brings it back'); ST.moved(); return; }
     newSet();
   }
   /* the engine's own choosers, drawn by ui/find.js */
@@ -106,6 +106,7 @@ let slotSig = '';
 const when = at => { const m = /^(\d+)-(\d+)-(\d+) (\d+):(\d+)/.exec(at || ''); if (!m) return at || '';
   const t = new Date(Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5])), two = n => String(n).padStart(2, '0');      // the engine stamps it in UTC
   return new Date().toDateString() === t.toDateString() ? two(t.getHours()) + ':' + two(t.getMinutes()) : t.getDate() + ' ' + ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'][t.getMonth()]; };
+ST.when = when;
 ST.texts.push(() => {
   put(pm, 'st-menu' + (pmOpen ? ' open' : ''), 'class');
   put(proj, pmOpen ? 'open' : '', 'class');
@@ -117,7 +118,7 @@ ST.texts.push(() => {
   $('pm-slots').innerHTML = Array.from({ length: 10 }, (_, i) => {
     const s = all[i], on = i === S.setSlot;
     return `<div class="pm-slot${s ? ' full' : ''}${on ? ' on' : ''}" data-i="${i}"><span class="pm-k">${(i + 1) % 10}</span>
-      <span class="pm-n">${s ? (on ? 'this set' : 'set ' + ((i + 1) % 10)) : 'empty'}</span><span class="pm-at">${s ? esc(when(s.at)) : ''}</span>
+      <span class="pm-n">${s ? (on ? 'this set' : 'set ' + ((i + 1) % 10)) : 'empty'}</span><span class="pm-at">${s ? ST.inSet(i + s.at, s.snap, s.cfg).pic + esc(when(s.at)) : ''}</span>
       <button type="button" class="pm-save" title="save this set here">${s ? 'save' : 'save here'}</button></div>`;
   }).join('');
 });

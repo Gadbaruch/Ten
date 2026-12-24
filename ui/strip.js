@@ -156,7 +156,7 @@ function model() {
     });
     out.prst.dials.forEach(d => { d.side = inSide(pre, d.lbl); });
     { const own = out.prst.dials.filter(d => !d.side).length; out.prst.bare = !own; out.prst.solo = own === 1; }
-    out.prst.title = kit ? 'This pad' : pre.cat === 'audio' ? 'Loop and keys' : word.param((out.prst.dials.find(d => !d.side) || {}).lbl || '', 'prs').replace(/^./, x => x.toUpperCase()) || 'Setup';
+    out.prst.title = kit ? 'This pad' : pre.cat === 'audio' ? 'Loop' : word.param((out.prst.dials.find(d => !d.side) || {}).lbl || '', 'prs').replace(/^./, x => x.toUpperCase()) || 'Setup';
   }
   for (const { M, mi } of RACKS(pi)) {
     if (M.prs) continue;
@@ -176,7 +176,7 @@ function model() {
     if (M.id === 'osc' && safe(() => isAudioCh(pi) || isGranCh(pi), false)) {
       g.add = false; g.name = 'TAKE';
       const gr = pre.gr || {}, au = pre.au || {};
-      g.cards.push(Object.assign({ key: 'aud', si: -1, kind: 'cp', title: safe(() => engine.audName[pi] || (engine.granName || [])[pi], '') || 'no take', on: onRack(mi), foc: S.curParam | 0, wide: true,
+      g.cards.push(Object.assign({ key: 'aud', si: -1, kind: 'cp', title: word.name(safe(() => engine.audName[pi] || (engine.granName || [])[pi], '')) || 'no take', on: onRack(mi), foc: S.curParam | 0, wide: true,
         dials: ed ? (safe(() => AUDPAGE(), []) || []).map(sp => { const st = sp.st === 'gr' ? gr : au;
           return dOf(sp, safe(() => sp.get ? sp.get(st) : st[sp.key] ?? (sp.st === 'gr' ? GDEF[sp.key] : AUDDEF[sp.key] ?? 0), 0)); }) : [], closed: !ed }, base));
       continue;
@@ -768,7 +768,8 @@ ST.texts.push(() => {
   put($('ss-key'), v.master ? '0' : String(v.pi));
   host.style.setProperty('--hue', v.hue);
   put($('ss-title'), v.title);
-  put($('ss-sub'), S.layer >= 2 ? v.sub : v.master ? masterLine(v) : kindLine(v));
+  const more = v.master || S.layer >= 2 ? [] : [...CHSEL].filter(i => i !== v.pi).sort();
+  put($('ss-sub'), S.layer >= 2 ? v.sub : v.master ? masterLine(v) : more.length ? 'with ' + more.length + ' more' : kindLine(v));
   put($('ss-lp'), 'ss-lp' + (v.master ? ' gone' : ''), 'class'); if (!v.master) put($('ss-lpv'), loopSay(S.patterns[S.editPat].lanes[S.curPreset]));
   mixText(v);
   if (HOLD.i && HOLD.iStay && (S.mSel || S.layer < 1)) soundsShut();

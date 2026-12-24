@@ -3,7 +3,7 @@
 Written by `node tools/features.js` from `ui/features.js`. Do not edit by hand.
 The Find window (⌘F) also lists what the engine names itself: the parts of a sound, every setting, the pads and the note tricks.
 
-106 features. 98 by key and mouse, 8 by key only, 0 by mouse only. All of them in Find.
+107 features. 99 by key and mouse, 8 by key only, 0 by mouse only. All of them in Find.
 
 ## Play
 
@@ -59,6 +59,7 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Start a clip as a copy of another | left ⌘ + V after ⌘ C in the first clip | copy clip, in the empty lane |
 | Every channel to one clip | 0 + B | click the letter above the clips |
 | Go to a scene | 0 + left ⇧ + B | click it |
+| Start a scene as a copy of another | left ⌘ + V on Master, after ⌘ C there | copy scene, under the scenes |
 | Copy a channel | left ⌘ + C | click left ⌘, then the key |
 | Cut a channel | left ⌘ + X | click left ⌘, then the key |
 | Paste a channel here | left ⌘ + V | click left ⌘, then the key |

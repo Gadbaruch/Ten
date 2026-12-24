@@ -1364,6 +1364,24 @@ function goScene(k){
   dirty=true; dirtySave=true;
   return true;
 }
+/* THE SAME OFFER FOR THE WHOLE DESK. A new scene, or a new letter for everyone,
+   is nine empty channels: the music stops, and the only way to a second verse
+   that begins as the first was to copy the desk BEFORE leaving. `at(i,n)` finds
+   the clip each channel starts from. One undo; copies, never references. */
+function deskFrom(at,label){
+  const got=CHANS().map((i,n)=>[i,at(i,n)]).filter(x=>x[1]);
+  if(!got.length)return false;
+  UNDO.lastLabel=''; pushUndo('desk copy');
+  const u=UNDO.stack[UNDO.stack.length-1];
+  for(const [i,c] of got)putClip(i,JSON.parse(JSON.stringify(c)));
+  while(UNDO.stack.includes(u)&&UNDO.stack[UNDO.stack.length-1]!==u)UNDO.stack.pop();
+  flash(label);
+  dirty=true; dirtySave=true;
+  return true;
+}
+const sceneFrom=k=>k!==(S.sceneAt??0)&&deskFrom((i,n)=>((S.scenes||{})[k]||[])[n],'scene '+CLIPKEYS[S.sceneAt??0]+' from '+CLIPKEYS[k]);
+const rowFrom=k=>deskFrom(i=>((S.clips||{})[i]||{})[k],'row '+CLIPKEYS[(S.clipAt||{})[CHANS()[0]]??0]+' from '+CLIPKEYS[k]);
+
 /* a recall while the master lane is recording becomes part of the arrangement:
    the master's loop is the song now, and this is what goes in it */
 function recClip(pi,k,row){
@@ -1545,7 +1563,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-24.1426';
+const BUILD='2026-12-24.1431';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');

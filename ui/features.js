@@ -65,6 +65,7 @@ window.STUDIO.FEATS = /*FEATS*/[
 {g:'Channels and clips',id:'clipfrom',n:'Start a clip as a copy of another',s:'Copy the channel, go to the empty clip, paste. The first one stays as it was',k:['MetaLeft','KeyV'],t:'after ⌘ C in the first clip',m:'copy clip, in the empty lane',w:'duplicate variation version b section'},
 {g:'Channels and clips',id:'cliprow',n:'Every channel to one clip',k:['Digit0','KeyB'],sel:'.sp-ck',m:'click the letter above the clips',w:'scene row'},
 {g:'Channels and clips',id:'scene',n:'Go to a scene',k:['Digit0','ShiftLeft','KeyB'],sel:'.sp-s',m:'click it',w:'section song part'},
+{g:'Channels and clips',id:'scenefrom',n:'Start a scene as a copy of another',s:'A new scene is empty. The one you came from is offered until something is in it. With the keys: ⌘ C on Master, go to the new scene, ⌘ V',k:['MetaLeft','KeyV'],t:'on Master, after ⌘ C there',sel:'#sp-from, #sp-scn',m:'copy scene, under the scenes',w:'duplicate variation section song verse chorus'},
 {g:'Channels and clips',id:'copy',n:'Copy a channel',s:'Its sound, its notes and its clip',k:['MetaLeft','KeyC'],sel:'#sk-MetaLeft',m:'click left ⌘, then the key',run:1,w:'duplicate'},
 {g:'Channels and clips',id:'cut',n:'Cut a channel',k:['MetaLeft','KeyX'],sel:'#sk-MetaLeft',m:'click left ⌘, then the key',run:1,w:'move'},
 {g:'Channels and clips',id:'paste',n:'Paste a channel here',k:['MetaLeft','KeyV'],sel:'#sk-MetaLeft',m:'click left ⌘, then the key',run:1,w:'duplicate'},

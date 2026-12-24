@@ -60,10 +60,12 @@ after, not a list of files touched.
 
 Gad, 2026-12-15: "make sure everything is accounted for and findable in the UI,
 and create some system". **No key or control lands without its line there.** Find
-(⌘F or F1) shows that list; two checks keep it true, run both before a commit:
+(⌘F or F1) shows that list; three checks keep it true, run them before a commit:
 
 - `node tools/features.js` fails if a key branch in `onKeyDown` belongs to no
   feature, and writes `FEATURES.md` (what, keys, mouse).
+- `node tools/says.js` fails if a `flash(…)` would reach the player with a glyph,
+  a channel number or an old name in it. Its words go in `ui/says.js`.
 - `tools/probe.sh features at=desk` (then `at=browse,page,set,menu`, then
   `at=edit`) holds every gesture and asks if the key is named on the drawn
   keyboard and the control is on screen.

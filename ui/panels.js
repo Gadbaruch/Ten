@@ -141,13 +141,25 @@ ST.texts.push(() => {
     const at = (S.clipAt && S.clipAt[pi] || 0) === k;
     put($('sp-c' + pi + '-' + k), 'sp-c' + (played(pi, k) ? ' full' : hasClip(pi, k) ? ' used' : '') + (at ? ' at' : '') + (pi === ch() && !S.mSel ? ' cur' : ''), 'class');
   }
-  put($('sp-clip-say'), top ? '' : 'An empty box starts another version of that channel. The letter on top moves every channel at once.');      // until there is a second one
+  put($('sp-clip-say'), top && Object.keys(S.scenes || {}).length ? '' : top ? 'A scene is everything at once: every sound, note and level. The next letter starts an empty one, and offers a copy.' : 'An empty box starts another version of that channel. The letter on top moves every channel at once.');      // until there is a second one
   put($('sp-clip-sub'), 'ch ' + ch() + ' on ' + L(S.clipAt && S.clipAt[ch()] || 0));
 });
 
 /* ---------------- SCENES ---------------- */
-let scnSig = '';
+/* A NEW SCENE IS NINE EMPTY CHANNELS, and so is a new letter for everyone: the
+   music stops. Until something is in them, the one you came from is offered */
+let scnSig = '', deskK = null, sAt, sCame, rAt, rCame, rowLast = false;
+const rowAt = () => { const a = CHANS().map(i => (S.clipAt && S.clipAt[i]) || 0); return a.every(x => x === a[0]) ? a[0] : -1; };
+const bare = () => S.patterns[S.editPat].lanes.every((l, i) => !i || !l || !l.events.length), full = c => !!(c && c.lane && c.lane.events && c.lane.events.length);
+function deskOffer() {
+  const s = S.sceneAt ?? 0, r = rowAt(); if (sAt !== undefined && s !== sAt) { sCame = sAt; rowLast = false; } sAt = s; if (r >= 0) { if (rAt !== undefined && r !== rAt) { rCame = rAt; rowLast = true; } rAt = r; }
+  if (!bare()) return null;
+  const sc = sCame !== undefined && sCame !== s && ((S.scenes || {})[sCame] || []).some(full) ? { scene: 1, k: sCame } : null;
+  const ro = r >= 0 && rCame !== undefined && rCame !== r && CHANS().some(i => full(((S.clips || {})[i] || {})[rCame])) ? { k: rCame } : null;
+  return rowLast ? ro || sc : sc || ro;
+}
 nB.addEventListener('click', e => {
+  if (e.target.closest('#sp-from')) { if (deskK) (deskK.scene ? sceneFrom : rowFrom)(deskK.k); ST.moved(); return; }
   const c = e.target.closest('.sp-s'); if (!c) return;
   const k = +c.dataset.k; if (!goScene(k)) recClip(0, k);
 });
@@ -155,9 +167,10 @@ ST.texts.push(() => {
   const at = S.sceneAt ?? 0, sc = S.scenes || {};
   let top = at; for (const k in sc) if (sc[k]) top = Math.max(top, +k);
   const n = Math.min(CLIPKEYS.length, top + 2);
-  if (n + '' !== scnSig) {
-    scnSig = n + ''; ST.forget('sp-s');
-    nB.innerHTML = Array.from({ length: n }, (_, k) => `<button type="button" class="sp-s" id="sp-s${k}" data-k="${k}">${L(k)}</button>`).join('');
+  deskK = deskOffer(); const sg = n + (deskK ? (deskK.scene ? 's' : 'r') + deskK.k : '');
+  if (sg !== scnSig) {
+    scnSig = sg; ST.forget('sp-s');
+    nB.innerHTML = Array.from({ length: n }, (_, k) => `<button type="button" class="sp-s" id="sp-s${k}" data-k="${k}">${L(k)}</button>`).join('') + (deskK ? `<button type="button" id="sp-from">${deskK.scene ? 'copy scene ' + L(deskK.k) : 'copy every clip ' + L(deskK.k)}</button>` : '');
   }
   for (let k = 0; k < n; k++) put($('sp-s' + k), 'sp-s' + (sc[k] || k === at ? ' full' : '') + (k === at ? ' at' : ''), 'class');
   put($('sp-scn-sub'), 'on ' + L(at) + ' · ⇧ 0+letter');
