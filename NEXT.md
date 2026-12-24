@@ -1,5 +1,18 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
+## 2026-12-24 — CAN A MODEL HEAR FOR US? Tried two, neither chooses sounds
+
+Gad asked for something that understands audio like a producer. `lab/ears.py bass-1` scores the
+40 judged basses against the votes (run with `lab/out/ears/env/bin/python`). Pass rule set
+before any score was seen: AUC 0.70 and p < 0.05 after paying for every score tried.
+
+- Audiobox Aesthetics works (hiss drops quality 7.2 to 5.5) but FAILS the rule. "Enjoyable"
+  0.71, "production quality" 0.62; plain darkness gets 0.63. Its bottom ten held 1 keeper, its
+  top ten 6: a hint. Check that one score on round 2; do not pick by it.
+- CLAP music (laion/larger_clap_music): the published file is broken. Removed.
+
+NEXT is unchanged: produced recipes, aimed at basses Gad loves if they send any.
+
 ## 2026-12-24 — BASS ROUND 1 JUDGED: not good enough, and why
 
 Gad: "some good direction, but no finness, all too dry, and sometimes seem polyphonic. too
