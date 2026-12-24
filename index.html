@@ -1604,7 +1604,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-24.1728';
+const BUILD='2026-12-24.1756';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -15218,7 +15218,9 @@ function withSmpKits(items){
      Here rather than in the literals, because a field every future entry has
      to remember to carry is the thing this block exists to avoid. */
   try{mine=GIVEN().map(p=>({name:p.name,cat:p.cat,factory:true,given:true,
-        gen:true,data:presetData(p.trs?{...p,xtrs:p.trs}:p)}));}catch(_){mine=[];}
+        gen:true,data:presetData(p.trs?{...p,xtrs:p.trs}:p)}))
+        /* his own basses keep the shelf's register too (Gad, 2026-12-24, on SAGAC: "match it") */
+        .map(e=>e.cat==='bass'?{...e,data:bassDown(e.data)}:e);}catch(_){mine=[];}
   /* THE KEPT BASSES (Gad, 2026-12-24: "Shelve them") come from sounds/bass.js, by the same
      road and for the same reasons: nothing in storage, no version to bump. They go
      last, so no sound already on the shelf changes its number. One you saved

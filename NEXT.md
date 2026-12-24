@@ -70,7 +70,7 @@ NOT TESTED: a real microphone, a real file dropped by hand, an export to its end
 "all basses need 1 or two octaves lower by default". The C key sounded 65Hz; now 33Hz. `bassDown` halves the FIRST oscillator's ratio (every
 other one multiplies it) until the lowest layer is at 0.25, and brings key-tracked cutoffs along. It runs on the way off the shelf and out of
 the live dice, so storage and saved sets are untouched, and it does nothing to one already low (BAS, BA05, ZIPPL). VEP9 went two octaves.
-SAGAC is Gad's own patch and was left at 65Hz. MEASURED: 28 of 29 played an octave up are the old sound within 0.5dB.
+SAGAC, Gad's own, followed when asked ("match it"): `withSmpKits` runs his own basses through `bassDown` too. MEASURED: 28 of 29 played an octave up are the old sound within 0.5dB.
 `bassLift`: the song generator writes bass from C2, so under a low sound its notes go up 12. Lowest song note 33Hz before and after.
 WATCH: an old line written low (C2) gets 16Hz if its bass is swapped for a shelf one.
 BUG: a play-once recording in the first oscillator ended the note. wood+saw was silent at 0.2s, now -27dB held. With only recordings, the note
@@ -88,7 +88,7 @@ NEXT: read `lab/out/picks-keys-5.json`, then shelve the keys (felt's lost veloci
 QA for the bug and the basses (live, build 2026-12-24.1728):
 - Recording in the first oscillator, play once, saw in the second, hold a key: the saw keeps sounding. Before: silence at 0.2s.
 - Any shelf bass, press C: 33Hz, an octave lower than before. Roll a bass: same.
-- Generate a song: its bass line sits where it did. SAGAC is not lowered (Gad's own patch, asked).
+- Generate a song: its bass line sits where it did. SAGAC, press C: 33Hz as well.
 - NOT MEASURED: playing the new low basses below C3, and small speakers, where 33Hz mostly disappears.
 
 ## 2026-12-24 — KEYS ROUND 3 JUDGED, HOW ROUND 4 WAS BUILT
