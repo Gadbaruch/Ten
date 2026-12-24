@@ -47,6 +47,9 @@ LAB.play = async (ch, data, line) => {
 /* jobs: [{id, data, line, as}]. as: the name to save the line under */
 LAB.run = async (jobs, wide = 6) => {
   if (AC.state !== 'running') await AC.resume();
+  /* TEN lets go of any live note over 4s old that no key and no pattern owns. The lab's notes are
+     owned by neither: every note over 4s in pads round 1 was cut there (all of plong, and the parts of vowels, armonica, stringbow). */
+  window.sweepOrphanVoices = () => {};
   await LAB.rec(); const st = LAB.st = { n: jobs.length, done: 0, late: 0, err: [], sr: AC.sampleRate };
   const q = jobs.slice();
   await Promise.all(Array.from({ length: wide }, async (_, k) => { await LAB.sleep(k * 180);

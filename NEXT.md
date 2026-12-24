@@ -83,6 +83,17 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-24 — PADS ROUND 1 JUDGED (20 of 30, SOLINA starred), ROUND 2 IS UP: 31 slow ones
+
+Gad: "nice start but i think needs much slower attack and slow movements and modulations, and variety of richness and tones". Killed: the gritty,
+the murky, plain juno and fantasia. Kept ones are in `lab/picks/pads-1.json`, not on the shelf yet.
+`lab/pads2.js`: time to swell 0.5 to 5s, median about 2 (round 1's attacks were 0.001 to 0.5), LFOs mostly 0.05 to 0.15Hz and retriggered per note, layers that
+arrive over 3 to 9s, from three sines to nine oscillators. Loops are 16s. Closest pair software / staircase 3.2, typical 12.4.
+**THE LAB CUT EVERY NOTE AT 4 SECONDS until now**: `sweepOrphanVoices` lets go of a live note that no key or pattern owns, and the lab's are owned by
+neither. In round 1 that was all of "One long chord" and the own parts of vowels, armonica and stringbow. Playing and patterns are not affected.
+`lab/render.js` turns the sweep off in the lab page.
+NEXT: read `lab/out/picks-pads-2.json`, round 3 or shelve the pads and teach the dice.
+
 ## 2026-12-24 — PADS ROUND 1 IS UP (http://localhost:3036/lab/audition.html)
 
 `lab/pads1.js`, 30 sounds, one take each, four bars a line instead of two. Built on what the keys taught: layers that take turns, a slow part still
