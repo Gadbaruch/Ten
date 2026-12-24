@@ -1,41 +1,45 @@
 #!/usr/bin/env python3
-"""round.py pick <round> : choose the sounds, shuffle, write out/<round>-key.json
-   round.py cut <round>  : level the rendered lines, fold the tails, write the wavs"""
+"""round.py pick <round> <prefix> <metas> <new> <kept before> : choose the sounds, shuffle, write out/<round>-key.json
+   round.py cut <round> <title> : level the rendered lines, fold the tails, write the wavs"""
 import sys, os, json, random, wave
 import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 import analyse as A, beat
 O = A.OUT; J = lambda n: json.load(open(f'{O}/{n}.json')); LINES = ('walk', 'long', 'bounce'); SR = A.SR
-def pick(rd, want=30):
-    meta = {**J('meta'), **J('meta-new0'), **J('meta-new1')}
-    new = [r for r in J('measure-n-') if not r['bad']]; V = {r['id']: np.array(r['vec']) for r in new}
+def pick(rd, pre, metas, want, yard):
+    """want new sounds from measure-<pre>, plus yard of Gad's own keeps from round 1, unmarked:
+       the new ones have to beat what was already good enough, not the old dice"""
+    meta = {k: v for m in metas for k, v in J(m).items()}
+    new = [r for r in J('measure-'+pre) if not r['bad']]; V = {r['id']: np.array(r['vec']) for r in new}
     by = {}
     for r in new: by.setdefault(r['id'].split('-')[1], []).append(r['id'])
-    # first the most typical one of each recipe, then whatever is furthest from everything chosen
+    # the most typical one of each recipe, then whatever is furthest from everything chosen
     got = [min(v, key=lambda i: sum(np.linalg.norm(V[i]-V[j]) for j in v)) for v in by.values()]
     while len(got) < want:
-        left = [i for i in V if i not in got and sum(g.split('-')[1] == i.split('-')[1] for g in got) < 3]
+        left = [i for i in V if i not in got and sum(g.split('-')[1] == i.split('-')[1] for g in got) < 2]
         got.append(max(left, key=lambda i: min(np.linalg.norm(V[i]-V[g]) for g in got)))
-    rnd = random.Random(41); dice = [r['id'] for r in J('measure-d-') if not r['bad']]
-    old = sorted(k for k, m in meta.items() if m['src'] == 'shelf')+rnd.sample(dice, 4)      # the old dice, through the same fault check
-    a = got+old; rnd.shuffle(a)
-    json.dump([{'n': i+1, 'id': k, **meta[k]} for i, k in enumerate(a)], open(f'{O}/{rd}-key.json', 'w'))
-    print(len(got), 'new', {k: sum(g.split('-')[1] == k for g in got) for k in by}, len(old), 'old')
+    rnd = random.Random(rd); P = json.load(open(os.path.dirname(O)+'/picks/bass-1.json'))['picks']
+    old = {p['id']: {'src': 'kept', 'arch': p['id'], 'data': p['data']} for p in P.values() if p['v'] != 'kill'}
+    a = [(k, meta[k]) for k in got]+[(k, old[k]) for k in rnd.sample(sorted(old), yard)]; rnd.shuffle(a)
+    json.dump([{'n': i+1, 'id': k, **m} for i, (k, m) in enumerate(a)], open(f'{O}/{rd}-key.json', 'w'))
+    print(len(got), 'new', {k: sum(g.split('-')[1] == k for g in got) for k in by}, yard, 'kept before')
 def save(f, x):
     with wave.open(f, 'wb') as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
         w.writeframes((np.clip(x, -1, 1)*32767).astype('<i2').tobytes())
+def k_name(rd, n): return f'sound {n} of {rd}'
 def cut(a):
     rd, n, t = a; xs = []
     for l in LINES:
         x = A.load(f'{O}/{rd}-{n:02d}-{l}.f32').astype(float); L = 4*SR; y = x[:L].copy(); r = x[L:2*L]; y[:len(r)] += r; xs.append(y)
+    if not all(np.isfinite(x).all() for x in xs): raise SystemExit(f'{k_name(rd, n)}: bad numbers in the audio, do not ship this round')
     lu = [A.lufs(np.tile(x, (2, 1))) for x in xs]; g = 10**((t-10*np.log10(np.mean([10**(v/10) for v in lu])))/20)
     pk = max(np.abs(x).max() for x in xs)*g
     for l, x in zip(LINES, xs): save(f'{O}/{rd}-{n:02d}-{l}.wav', x*g)
     return n, [round(v, 1) for v in lu], round(float(20*np.log10(g)), 1), round(float(pk), 2)
 if __name__ == '__main__':
     cmd, rd = sys.argv[1:3]
-    if cmd == 'pick': pick(rd)
+    if cmd == 'pick': pick(rd, sys.argv[3], sys.argv[4].split(','), int(sys.argv[5]), int(sys.argv[6]))
     else:
         key = J(rd+'-key'); T = -21.
         with ProcessPoolExecutor(6) as ex: rs = list(ex.map(cut, [(rd, k['n'], T) for k in key]))

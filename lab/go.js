@@ -11,11 +11,12 @@ const { chromium } = require(path.join(os.homedir(), '.claude/skills/gstack/node
     const p = await b.newPage(); p.on('pageerror', e => console.log('page error:', String(e).slice(0, 200)));
     await p.goto('http://localhost:3036/', { waitUntil: 'load' });
     await p.waitForFunction(() => { try { return typeof fxwReady !== 'undefined' && !!fxwReady && libAll().length > 100; } catch (_) { return false; } }, null, { timeout: 20000 });
-    for (const f of ['bass.js', 'render.js']) await p.addScriptTag({ content: fs.readFileSync(path.join(__dirname, f), 'utf8') });
+    for (const f of ['bass.js', 'bass2.js', 'render.js']) await p.addScriptTag({ content: fs.readFileSync(path.join(__dirname, f), 'utf8') });
     const up = Date.now() - t0;
     await p.evaluate('(async()=>{engine.comp.disconnect(AC.destination);' + fs.readFileSync(process.argv[2], 'utf8') + '\n})()');
     let st = null, seen = -1, at = Date.now();
     for (;;) { st = await p.evaluate(() => window.LAB.st || null);
+      if (!st && Date.now() - at < 8000) { await new Promise(r => setTimeout(r, 100)); continue; }   // still loading the recorder
       if (!st || st.fin) break;
       if (st.done !== seen) { seen = st.done; at = Date.now(); }
       if (Date.now() - at > 20000 || Date.now() - t0 > lim) { console.log('STOPPED EARLY'); code = 2; break; }

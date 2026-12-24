@@ -1,5 +1,26 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
+## 2026-12-24 — BASS ROUND 2 IS WAITING FOR GAD, and a live engine fault to fix
+
+`lab/bass2.js`: ten PRODUCED recipes (sub, voice, detail, finish). 24 sounds at
+http://localhost:3036/lab/audition.html : 20 new, 4 of Gad's own round 1 keeps, unmarked. The new
+ones have to beat those. Picks land in `lab/out/picks-bass-2.json`; copy to `lab/picks/`.
+80 rolled, 80 clean. Medians now: sides -6.6 to -9.5dB above 300Hz, -18 to -28 below 120.
+Round 1 was plain MONO in 10 of 14 recipes. In mono the worst round 2 sound loses 0.7dB up top.
+
+- **Width that leaves the sub alone**: `dly`, p3 2 (free ping-pong), p1 about 0.01, p2 0, p5
+  0.55 (highpass on the taps). An LFO at 0.12 on its p1 is a chorus the sub never hears.
+- `verb` rv 3 (room) is MONO. rv 1 (plate) leaks lows into the sides: keep it under 12%.
+- An operator's `dst` counts from 1; 0 means "the one before me".
+- `analyse.py` now has FIFTH (a second pitch inside one key) and width. FIFTH flags 7 of 10
+  round 1 ladders and none of the new ones.
+
+**NOT FIXED, IN THE LIVE ENGINE: the phase engine (vox.fmw 1) can put out NaN and kill its
+channel.** Ratios 0.5, 1, 4, 14 on A3 (midi 57) fail every time; 56 and 60 do not. By reading:
+in FMO.process, `ph-=Math.floor(ph)` on a hair below zero gives exactly 1, so `tb[i0]` reads past
+the table. `i0=(fi|0)&FMTM` should close it. Needs Gad's yes, and a before and after on that
+patch. Do it before any phase engine sound is shelved. The genTonal reese octave slip is also open.
+
 ## 2026-12-24 — THE SCREENS NOBODY WALKED: every width, every look, kit, audio, Master
 
 Gad: "keep going with more rounds, we dont need that extra shortcut" (⇧ + letter to copy a

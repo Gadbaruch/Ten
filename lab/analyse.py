@@ -26,6 +26,17 @@ def spec(m):
     return np.fft.rfftfreq(n, 1/SR), np.abs(np.fft.rfft(w, n))
 def cent(m):
     f, a = spec(m); k = f > 20; return float((f[k]*a[k]).sum()/(a[k].sum()+1e-12))
+def finish(x):
+    """what round 1 lacked. width above 300Hz and below 120 (side against mid, dB), what is left 90ms
+    after a note ends, and FIFTH: a second pitch in one key, energy at 1.5, 2.5 or 0.5 of the root (dB)"""
+    m, d = x.mean(1), (x[:, 0]-x[:, 1])/2; f, a = spec(m[int(.92*SR):]); _, b = spec(d[int(.92*SR):])
+    q = lambda v, lo, hi: np.sqrt((v[(f >= lo) & (f < hi)]**2).sum())+1e-9; db = lambda u, v: round(float(20*np.log10(u/v)), 1)
+    fi = -99.
+    for t, midi in ((.8, 48), (1.6, 36), (2.4, 60)):
+        ff, aa = spec(m[int((t+.12)*SR):int((t+.5)*SR)]); r = 440*2**((midi-69)/12)/2; g = lambda h: aa[(ff > r*h-5) & (ff < r*h+5)].max()
+        if midi != 36: fi = max(fi, db(max(g(.5), g(1.5), g(2.5)), max(g(1), g(2), g(3))+1e-9))
+    e = lambda t: np.sqrt((x[int(t*SR):int((t+.06)*SR)]**2).mean())+1e-9
+    return {'wide': db(q(b, 300, 9000), q(a, 300, 9000)), 'widelow': db(q(b, 25, 120), q(a, 25, 120)), 'tail': db(e(1.45), e(1.1)), 'fifth': fi}
 def test(path):
     x = load(path); m = x.mean(1); r = {'id': os.path.basename(path)[:-9]}
     if not np.isfinite(x).all(): r['bad'] = ['NAN']; return r
@@ -60,6 +71,8 @@ def test(path):
     if r['tune'] > 45: bad.append('OUT-OF-TUNE')
     if r['lowside'] > .35: bad.append('WIDE-LOW')
     if abs(m.mean()) > .02: bad.append('DC')
+    r.update(finish(x))
+    if r['fifth'] > -20: bad.append('FIFTH')
     r['bad'] = bad; return r
 if __name__ == '__main__':
     pre = sys.argv[1] if len(sys.argv) > 1 else 'all'
