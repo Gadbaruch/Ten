@@ -43,7 +43,7 @@ const CTRL = {
 };
 /* on the desk and inside a sound alike, these four are the channel's mix (the
    master's volume on 0), and ` (or \\) held is the sound scope */
-const MIX = { Minus: ['vol −', '-', 'mix'], Equal: ['vol +', '=', 'mix'], BracketLeft: ['pan L', '[', 'mix'], BracketRight: ['pan R', ']', 'mix'], Backquote: ['sound', 'all of them', 'mix'], Backslash: ['sound', 'presets', 'mix'] };
+const MIX = { Minus: ['vol −', '-', 'mix'], Equal: ['vol +', '=', 'mix'], BracketLeft: ['pan L', '[', 'mix'], BracketRight: ['pan R', ']', 'mix'], Backquote: ['sound', 'the list', 'mix'], Backslash: ['sound', 'presets', 'mix'] };
 const CAP = { Escape: 'esc', Tab: 'tab', Space: 'space', Backspace: '⌫', Enter: 'return', ShiftLeft: '⇧', ShiftRight: '⇧', ControlLeft: '⌃', AltLeft: '⌥', AltRight: '⌥', MetaLeft: '⌘', MetaRight: '⌘', CapsLock: '⇪', ArrowLeft: '←', ArrowRight: '→', ArrowUD: '↑↓' };
 const FALLBACK = { Backquote: '`', Minus: '-', Equal: '=', BracketLeft: '[', BracketRight: ']', Backslash: '\\', Semicolon: ';', Quote: "'", Comma: ',', Period: '.', Slash: '/' };
 let layout = null;   // the browser's code -> printed character, where it gives one
@@ -119,6 +119,7 @@ const pitchOf = code => { try { return noteOf(code, S.layer >= 2 ? S.editSnd : S
 /* a kit's keys are its pads: say the drum */
 const DRUM = { kik: 'Kick', snr: 'Snare', hh: 'Hi-hat', cymb: 'Cymbal', perc: 'Perc', tom: 'Tom', wood: 'Wood', zap: 'Zap' };
 const PCN = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+ST.pcn = PCN;                                                   // one spelling of a note, on the keys and in a kit
 
 /* ---- THE LAYERS: what the keys mean while something is held. Each returns
    code → [word, small print, class], a line for the header, and `keep` — the
@@ -191,7 +192,7 @@ function layerNow() {
       const has = pi === 0 ? !!(S.scenes && S.scenes[k]) : !!(S.clips && S.clips[pi] && S.clips[pi][k]), at = (pi === 0 ? S.sceneAt | 0 : (S.clipAt && S.clipAt[pi]) | 0) === k;
       out[c] = [(pi === 0 ? 'all ' : 'clip ') + CLIPKEYS[k].toUpperCase(), at ? 'here now' : has ? (pi ? 'play it' : 'go there') : pi ? 'empty' : '', at ? 'lay now' : has ? 'lay' : 'lay empty']; }
     if (pi) out.Backspace = ['clear notes', '⌫', 'lay'];
-    return { id: 'clips', out, hue: HUE[pi], desk: true, line: pi === 0 ? 'a letter sends every channel to that clip · with ⇧, to a scene' : 'a letter starts that clip on ch ' + pi + ' · an empty one records it' };
+    return { id: 'clips', out, hue: HUE[pi], desk: true, line: pi === 0 ? 'a letter sends every channel to that clip · with ⇧, to a scene' : 'a letter opens that clip on ' + (W().name((S.presets[pi] || {}).name) || 'ch ' + pi) + '      an empty one waits for you to play' };
   }
   /* tab held: the notes still play, and everything around them works the loop */
   if (HOLD.tab && !S.mSel) { const ch = S.layer >= 2 ? S.editSnd : S.curPreset, aud = isAudioCh(ch), out = { Tab: ['rec', aud ? 'held' : 'play now', 'rec now'],
@@ -255,9 +256,15 @@ function layerNow() {
   if (S.mSel) { const out = {}; for (const c in DJCODE) out[c] = [W().pad(djName(DJCODE[c])).replace('High-pass', 'Hi‑pass').replace('Low-pass', 'Lo‑pass').replace('Build-up', 'Build'), djName(DJCODE[c]) === 'roll' ? ST.padName(DJCODE[c]).slice(5) : printed(c), 'lay pad' + (djHeld[DJCODE[c]] || djLatch[DJCODE[c]] ? ' now' : '')];
     for (const c in GMCODE) out[c] = [W().trick(GMFX[GMCODE[c]].n).replace('Any pitch', 'Pitch'), W().tip(GMFX[GMCODE[c]].n), 'lay pad' + (gmHeld[GMCODE[c]] || gmLatch[GMCODE[c]] ? ' now' : '')];
     out.Enter = S.layer >= 2 ? [onEnter(), onEnter() === 'close' ? 'to the notes' : 'an effect', 'lay'] : ['edit', 'the effects', 'lay'];
+    const deepM = S.layer >= 2, on = W().name((S.presets[S.curPreset] || {}).name) || 'ch ' + S.curPreset;
+    if (deepM) { out.Semicolon = ['part', 'previous', 'lay']; out.Quote = ['part', 'next', 'lay']; out.ArrowUD = ['turn', 'the value', 'lay']; out.ArrowLeft = ['back', 'one dial', 'lay']; out.ArrowRight = ['next', 'one dial', 'lay']; }
+    else { out.ArrowLeft = ['ch −', 'previous', 'lay']; out.ArrowRight = ['ch +', 'next', 'lay']; if (T.playing) out.Backspace = ['silence', on, 'lay']; }
+    out.Slash = ['dice', (hasNotes() ? 'vary ' : 'fill ') + on, 'dice'];      // the letters above still play the channel you came from
     return { id: 'pads', desk: true, dead: 'Backquote Backslash', play: /^Key[QWERTYUIOP]$/, out, hue: '#F7F4FF', stay: true, line: 'hold a pad: effects on the home row, note tricks under it' }; }
   return null;
 }
+/* / varies what is there, and writes when there is nothing */
+const hasNotes = () => { const P = S.patterns[S.editPat], L = P && P.lanes[S.curPreset]; return !!(L && L.events && L.events.length); };
 /* for tools/probe.js: the legend as it would be drawn right now */
 ST.keyLayer = layerNow;
 /* a master pad by its name; two rolls are told apart by how long they loop */
@@ -339,6 +346,7 @@ ST.texts.push(() => {
   const deep = S.layer >= 2;
   const dd = !deep && !LY ? safe9(() => deskDial()) : null;       // on the desk ↑↓ is the dial you last turned there
   CTRL.ArrowUD[2] = deep || dd ? 'arrow' : 'plain';
+  CTRL.Slash[1] = hasNotes() ? 'vary it' : 'fill it';
   CTRL.Enter[0] = S.layer === 1 ? 'edit' : S.layer === 3 ? 'keep it' : deep ? onEnter() : '';
   const trying = S.layer === 3 && !S.mSel, uk = ST.unkept && ST.unkept();
   CTRL.Tab[0] = uk && !LY ? 'keep' : 'rec'; CTRL.Tab[1] = uk && !LY ? uk.n + (uk.n === 1 ? ' note' : ' notes') : 'tab'; CTRL.Tab[2] = uk && !LY ? 'rec keep' : 'rec';
@@ -365,7 +373,7 @@ ST.texts.push(() => {
       else if (c === 'Backspace' && placing()) { top = 'empty'; sub = 'this step'; kind = 'arrow'; }
       else if (placing() && PLACE[c] && !isNote(c)) { [top, sub] = PLACE[c]; kind = 'arrow'; }
       else if (deep && !S.mSel && !isNote(c) && (c === 'Semicolon' || c === 'Quote')) { top = 'part'; sub = c === 'Quote' ? 'next' : 'previous'; kind = 'arrow'; }
-      else if (c === 'ArrowUD') { if (deep) { top = 'turn'; sub = 'the value'; } else if (dd) { top = W().param(dd.lbl, dd.id); sub = String(dd.val); } }
+      else if (c === 'ArrowUD') { if (deep && ST.pickDrum && ST.pickDrum()) { top = ''; sub = ''; kind = 'plain'; } else if (deep) { top = 'turn'; sub = 'the value'; } else if (dd) { top = W().param(dd.lbl, dd.id); sub = String(dd.val); } }
       else if (c === 'ArrowLeft') { top = deep ? 'back' : 'ch −'; sub = deep ? 'one dial' : 'previous'; kind = 'arrow'; }
       else if (c === 'ArrowRight') { top = deep ? 'next' : 'ch +'; sub = deep ? 'one dial' : 'next'; kind = 'arrow'; }
       else if (c === 'Backspace' && !S.mSel && T.playing && curHolder().state === 'rec') { top = 'erase'; sub = 'while held'; kind = 'arrow'; }
@@ -399,8 +407,8 @@ ST.texts.push(() => {
   if (flashMsg !== heard || flashUntil !== heardAt) { heard = flashMsg; heardAt = flashUntil; heardT = performance.now(); const w = W().flash(flashMsg); stay = w !== flashMsg && performance.now() < flashUntil ? performance.now() + 4500 : 0; }
   const said = (performance.now() < flashUntil || (performance.now() < stay && !LY && !TEACH)) && flashMsg !== quiet && !(LY && LY.id === 'loop' && heardT < HOLD.tabAt) ? (/ has no /.test(flashMsg) && flashMsg.split(' — ')[0]) || W().flash(flashMsg) : '';
   const held = standing();
-  put(info, said || (trying && !LY && !TEACH ? 'trying presets on ' + (W().name((S.presets[S.editSnd] || {}).name) || '') + '      ↑↓ the next one      return keeps it      esc goes back to yours' : '') || (TEACH && TEACH.text) || (stuck && LY ? LY.line + '      click ' + CAP[stuck] + ' again to let go' : '') || (LY && LY.line) || (LATCH.on && held) || (uk ? uk.n + (uk.n === 1 ? ' note is' : ' notes are') + ' not in the loop yet      tab keeps ' + (uk.n === 1 ? 'it' : 'them') : '') || held || (ST.dialSay && ST.dialSay()) || (kbFull() ? 'full keyboard' : 'piano layout') + ' · octave ' + (o > 0 ? '+' + o : o)
-    + (ST.dialSay && ST.dialSay() ? '' : followed() ? ' · ' + followed() : CFG.scaleOn ? ' · ' + KEYN[CFG.key | 0] + ' ' + SCALES[CFG.scale | 0][0] : ' · chromatic'));
+  put(info, said || (trying && !LY && !TEACH ? 'trying presets on ' + (W().name((S.presets[S.editSnd] || {}).name) || '') + '      ↑↓ the next one      return keeps it      esc goes back to yours' : '') || (TEACH && TEACH.text) || (stuck && LY ? LY.line + '      click ' + CAP[stuck] + ' again to let go' : '') || (LY && LY.line) || (LATCH.on && held) || (uk ? uk.n + (uk.n === 1 ? ' note is' : ' notes are') + ' not in the loop yet      tab keeps ' + (uk.n === 1 ? 'it' : 'them') : '') || held || (ST.dialSay && ST.dialSay()) || (kbFull() ? '' : 'piano layout · ') + 'octave ' + (o > 0 ? '+' + o : o)
+    + (ST.dialSay && ST.dialSay() ? '' : followed() ? ' · ' + followed() : CFG.scaleOn ? ' · ' + PCN[CFG.key | 0] + ' ' + W().setVal('mode', SCALES[CFG.scale | 0][0]) : ' · every note'));
   put(info, said ? 'said' : LY || TEACH || trying || uk || held ? 'lay' : '', 'class'); ST.idle = !said && !LY && !TEACH && !trying && (!held || !!uk && !LATCH.on);
   put(host, LY ? 'layer' : '', 'class');
 });

@@ -111,6 +111,7 @@ const SETW = {
   grid: ['Grid', ''], theme: ['Colours', ''], font: ['Font', ''], cell: ['Cell light', ''], lift: ['Lift', ''], dim: ['Dim', ''], text: ['Text light', ''], rows: ['Rows', ''], rowpx: ['Row height', '']
 };
 const SETV = { look: { plum: 'Plum', night: 'Night', bone: 'Bone', tape: 'Tape', gum: 'Bubblegum', arcade: 'Arcade' }, keys: { full: 'every letter' }, 'copy patch': { '⌃c': 'copy' }, dial: { steps: 'even', pressure: 'by pressure' }, latch: { '⌥ holds': 'on' }, rec: { ovwrt: 'replace', ovdub: 'add', smart: 'smart' }, 'mic sync': { '▶ measure': 'measure' }, 'midi in': { '+kbd': 'both', solo: 'alone' },
+  groove: { sw16: 'swing', sw8: 'swing, slow', rv16: 'reverse', rv8: 'reverse, slow', push: 'rushing', drag: 'dragging', mpc: 'MPC', drnk: 'drunk' },
   mode: { maj: 'major', min: 'minor', dor: 'dorian', mix: 'mixolydian', pmaj: 'major pent', pmin: 'minor pent', hmin: 'harmonic minor', chr: 'chromatic' } };
 /* ---- the engine's own messages, in words: [pattern, (match) → sentence]. Only
    the ones a hand meets in its first minutes; anything else is shown as it is */
@@ -120,14 +121,36 @@ const SETV = { look: { plum: 'Plum', night: 'Night', bone: 'Bone', tape: 'Tape',
 const PRE2 = { KI: 'Kick', SN: 'Snare', HH: 'Hat', PE: 'Perc', BA: 'Bass', KE: 'Keys', CH: 'Chords', LE: 'Lead', PA: 'Pad', PL: 'Pluck', CY: 'Cymbal', TO: 'Tom', WO: 'Wood', ZA: 'Zap', FX: 'Effect', PR: 'Model', MI: 'Other', KT: 'Kit' };
 const NAMED = { KCK: 'Kick', SNR: 'Snare', HAT: 'Hats', CLP: 'Clap', RIM: 'Rim', BAS: 'Bass', KEY: 'Keys', CHD: 'Chords', LED: 'Lead', PAD: 'Pad', PLK: 'Pluck', K808: '808 Kick', K909: '909 Kick', K606: '606 Kick', S909: '909 Snare', S808: '808 Snare', S606: '606 Snare', H909: '909 Hat', H808: '808 Hat', RD909: '909 Ride', KKGB: 'GB Kick', SNGB: 'GB Snare', HHGB: 'GB Hat', LDGB: 'GB Lead',
   KT808: '808 Kit', KTTR8: 'TR-8 Kit', KTLIN: 'Linn Kit', KTC78: 'CR-78 Kit', KT505: '505 Kit', KTRX5: 'RX5 Kit', KTDR5: 'DR-5 Kit', KTMX1: 'Mix Kit 1', KTMX2: 'Mix Kit 2', KTJAZ: 'Jazz Kit', KTROK: 'Rock Kit', KTFNK: 'Funk Kit', KTVIN: 'Old Kit', KTLAT: 'Latin Kit', KTORC: 'Orch Kit', KTBRS: 'Brush Kit', KTDRY: 'Dry Kit', KTBIG: 'Big Kit' };
-const named = s => { if (!s) return s || ''; if (NAMED[s]) return NAMED[s]; const m = /^([A-Z]{2})(\d\d)$/.exec(s); return m && PRE2[m[1]] ? PRE2[m[1]] + ' ' + +m[2] : s; };
+/* the engine cuts a Procedural sound's name to five letters (STUDI, 'SOFT ').
+   The channel still knows which one it is, so say the whole name */
+const uncut = s => { for (const p of S.presets) { if (!p || p.name !== s || !p.pmodel) continue; const e = (procPresets(p.pmodel) || [])[p.psel | 0]; if (e && e.n.slice(0, 5).toUpperCase() === s) return e.n; } return ''; };
+const named = s => { if (!s) return s || ''; if (NAMED[s]) return NAMED[s]; if (s.length === 5) { const u = uncut(s); if (u) return u; } s = s.trim(); const m = /^([A-Z]{2})(\d\d)$/.exec(s); return m && PRE2[m[1]] ? PRE2[m[1]] + ' ' + +m[2] : /^[A-Z]{4,}( [A-Z]+)*$/.test(s) ? s.toLowerCase().replace(/\b./g, x => x.toUpperCase()) : s; };
 const TRICK = { scatter: 'Scatter', 'r-pitch': 'Any pitch', chop: 'Chop', 'oct dice': 'Octaves', ratchet: 'Ratchet', dropout: 'Dropout', ghost: 'Ghost' };
 const nameCh = i => named(S.presets[i] && S.presets[i].name) || 'ch ' + i;
 const BACK = '      ⌘ Z takes it back', bars = n => n + (String(n) === '1' ? ' bar' : ' bars'), len = s => s.replace(/(\d+) 16ths?\b/, (m, n) => n % 16 ? n + (n === '1' ? ' step' : ' steps') : bars(n / 16)).replace(/(\d+) ?bars?\b/, (m, n) => bars(n));
 const PLAYIT = () => T.playing ? '' : '      space plays it';
 const WHAT = { 'note added': 'the note', 'note removed': 'removing the note', 'note moved': 'moving the note', step: 'the step', 'cell clear': 'clearing the step', retro: 'the recording', take: 'the recording', notes: 'the new notes', sound: 'the new sound', stretch: 'the speed', loop: 'the loop length', volume: 'the volume', mix: 'the volume', paste: 'the paste', snapshot: 'the clip', 'snapshot copy': 'copying the clip', 'lane gen': 'the dice', mute: 'the mute', solo: 'the solo' };
 const what = l => WHAT[l.replace(/^(vel )?roll ?/, '')] || (/roll/.test(l) ? 'the dice' : l);
+/* the Procedural dials, read off what each model does with them. A word that
+   means something else on one model has that model in front */
+const PROC = { strike: 'how hard it is hit', flick: 'how hard the thumb flicks', pluck: 'how hard it is plucked', bow: 'how hard the bow presses', breath: 'how hard you blow', 'flute breath': 'how much air you hear in the note', air: 'how hard you blow', bellows: 'how hard it is squeezed', dyn: 'how hard you blow: louder is brighter',
+  decay: 'how long it rings', tone: 'dark to bright', bright: 'dark to bright', warm: 'softens the top', drive: 'pushes it into grit', noise: 'air and scrape around the note', trem: 'the volume wobbles', vib: 'the pitch wobbles once the note has settled', body: 'the box around it, resonating', spread: 'how far apart left and right are',
+  'xylophone noise': 'the click of the mallet', 'marimba noise': 'the click of the mallet', 'vibraphone noise': 'the click of the mallet', 'bell noise': 'the click of the hammer', 'woodblock noise': 'the click of the stick', 'steeldrum noise': 'the click of the stick',
+  nail: 'the click of the nail', buzz: 'the shells that rattle on it', skirt: 'the side of the drum ringing along', detune: 'the overtones drift out of tune', damp: 'how fast the top of the string dies', 'hihat damp': 'a hard tick, or left to ring',
+  pos: 'where it is plucked: by the bridge, or the middle', stiff: 'a loose string, or a stiff wire', size: 'one player, up to five', reed: 'how sharp the reed bites', hollow: 'the hollow, woody middle', octave: 'the note an octave up',
+  beat: 'two reeds, slightly apart', cavity: 'the shape of the hands around it', bend: 'the scoop up into the note', musette: 'how far apart the reeds are tuned', ranks: 'how many reeds sound, two to four', formant: 'the shape of the horn: ah to ee', growl: 'the player growls into it', bloom: 'how far it opens up as it gets louder', mute: 'a mute in the bell',
+  tune: 'the pitch of the drum', skin: 'the slap of the skin', slap: 'the open ring of the slap', drop: 'the pitch falls after the hit', stretch: 'how stiff the strings are', unison: 'three strings a little apart', hammer: 'the knock of the hammer',
+  drawbars: 'which pipes are pulled out', perc: 'a knock at the start of the note', click: 'the click at the start', leslie: 'the spinning speaker', tine: 'the bell in the attack', bark: 'the bite when it is hit',
+  open: 'closed to open', metal: 'small and dull to big and bright', beans: 'a few beans, or a handful of sand', color: 'wood, metal, sand', shell: 'how much the shell rings', rattle: 'how hard the beans hit', 'shaker spread': 'how wide it is',
+  'pm index': 'how much one wave bends the other', 'pm ratio': 'the pitch of the wave that bends it', 'env>cut': 'how far each note opens the filter', 'clap spread': 'how loose the hands are', hands: 'how many claps, two to five', tail: 'how long the room rings', room: 'how much room you hear', width: 'left and right', punch: 'how far the pitch drops at the start', sub: 'the low note underneath' };
+/* the engine's own volume and pan lines, by the channel's name */
+const PANW = s => { if (/^C$/.test(s)) return 'in the middle'; const m = /^(\d+)([LR])$/.exec(s); if (!m) return s;
+  const p = Math.abs((((S.presets[focusCh()] || {}).mix || {}).pan || 0) * 100), n = Math.round(m[1] / 0.64);      // the slider counts to 100, the engine's line to 64
+  return (Math.abs(p - n) < 3 ? Math.round(p) : n) + (m[2] === 'L' ? ' to the left' : ' to the right'); };
 const SAID = [
+  [/^MASTER vol (\d+)/, m => 'Master volume ' + m[1]],
+  [/^(.+) vol (\d+)(  ·  \d+ channels)?$/, m => named(m[1]) + ' volume ' + m[2] + (m[3] ? ', ' + m[3].replace(/\D*(\d+).*/, '$1') + ' channels' : '')],
+  [/^(.+) pan (?:centre|(C|\d+[LR]))(  ·  \d+ channels)?$/, m => named(m[1]) + ' ' + PANW(m[2] || 'C') + (m[3] ? ', ' + m[3].replace(/\D*(\d+).*/, '$1') + ' channels' : '')],
   [/^ch (\d) .* (MUTE|SOLO)( off)?$/, m => nameCh(+m[1]) + (m[2] === 'MUTE' ? (m[3] ? ' is back' : ' muted      left ⇧ ' + m[1] + ' brings it back') : m[3] ? ': everyone plays again' : ' alone      the same keys bring the rest back')],
   [/^(.+) (mute|solo) (ON|off)$/, m => { const n = /^ch \d$/.test(m[1]) ? m[1] : named(m[1]); return n + (m[2] === 'mute' ? (m[3] === 'ON' ? ' muted      the same keys bring it back' : ' is back') : m[3] === 'ON' ? ' alone      the same keys bring the rest back' : ': everyone plays again'); }],
   [/^(filter|env|lfo|delay|reverb|grain|saturation|phase|comp|quality|buffer|sound|fx|random|keytrack|mod)( \d+)? · (\w+) (.+)$/, m => (m[1] === 'sound' ? 'osc' : m[1]) + (m[2] || '') + ' · ' + (m[3] === 'freq' && m[1] !== 'filter' ? 'freq' : PARAM[m[3]] || m[3]) + ' ' + m[4]],
@@ -163,6 +186,7 @@ ST.word = {
   tip: w => (TIP[w] || [''])[0], say: w => (TIP[w] || ['', ''])[1],
   /* a dial, for the line above the keys: what it means on THIS kind of part first */
   dial: (rid, w) => DIAL[rid + ' ' + w] || DIAL[w] || (TIP[w] || ['', ''])[1] || '',
+  proc: (model, w) => PROC[model + ' ' + w] || PROC[w] || '',
   /* …and the few params too long for one */
   key: w => ({ resonance: 'reso', feedback: 'repeat', threshold: 'thresh', saturation: 'sat' })[w] || w,
   does: (rid, lbl, s) => { if (rid === 'osc' && lbl === 'mode') return OPDO[s] || ''; const k = optKind(rid, lbl); return (k && DOES[k] && DOES[k][s]) || ''; }, place,
@@ -172,7 +196,8 @@ ST.word = {
   /* 'env→amp': short source on a tile, the whole word where there is room */
   title: (rid, s, full) => { s = String(s || ''); const i = s.indexOf('→'); if (rid === 'mod' && i > 0) { const a = s.slice(0, i); return ((full ? KIND.mod : SRC)[a] || a) + ' → ' + s.slice(i + 1); } return (KIND[rid] && KIND[rid][s]) || s; },
   /* a shelf or a peak turns its own `freq`, which is not a cutoff */
-  param: (s, rid) => s === 'freq' && rid !== 'flt' ? 'freq' : s === 'dest' && rid === 'osc' ? 'into' : PARAM[s] || s,
+  param: (s, rid) => s === 'freq' && rid !== 'flt' ? 'freq' : s === 'dest' && rid === 'osc' ? 'into' : PARAM[s] || (/^p\d$/.test(s) ? 'dial ' + s[1] : s),   // p1: a model names its dials once the audio is on
+ 
   opt: (rid, lbl, s) => { if (rid === 'osc' && lbl === 'dest') return s === 'prev' ? 'previous' : s.replace(/^op/, 'osc '); const k = optKind(rid, lbl); return (k && KIND[k][s]) || (OPT[lbl] && OPT[lbl][s]) || s; }
 };
 })();

@@ -194,6 +194,34 @@ function text() {
   const dsp = dspOn ? dspLoad : cpuLoad;
   put(el.meter, STUDIO.fps + ' fps · ' + Math.min(99, Math.round(dsp)) + '% ' + (dspOn ? 'dsp' : 'cpu'));
   STUDIO.each(STUDIO.texts);
+  fitRow(); fitTop();                                           // last: the look sets its font in there
+}
+
+/* the top bar gives things up one at a time until it fits. Measured, not a
+   window width: each look has its own font and a set has its own name */
+const GIVE = 8; let topSig = '', topAt = 0;
+function fitTop() {
+  const t = $('st-top'), sig = [innerWidth, CFG.look, document.fonts ? document.fonts.status : '', el.set.textContent, el.key.textContent, el.recw.textContent, el.mode.textContent, el.bpm.textContent.length].join('|');
+  /* …and once a second it looks again: the first fit can run before the
+     stylesheet is in, and then nothing it reads here would ever change */
+  if (sig === topSig) { const now = performance.now(); if (now - topAt < 1000) return; topAt = now; if (t.scrollWidth <= t.clientWidth) return; }
+  topSig = sig;
+  for (let n = 0; n <= GIVE; n++) { t.dataset.give = Array.from({ length: n }, (_, i) => i + 1).join(' '); if (t.scrollWidth <= t.clientWidth) break; }
+  measure();
+}
+
+/* the channel's row on the desk does the same: Edit sound is never the part that
+   falls off the end. (1281 to 1430 px wide it was, by up to 120.) */
+let rowSig = '', rowAt = 0;
+function fitRow() {
+  if (!root.classList.contains('play') && !document.querySelector('.play #st-strip')) return;
+  const s = $('st-strip'), f = $('ss-fold'), now = performance.now(); if (!s || !f) return;
+  const over = () => f.getBoundingClientRect().right > s.getBoundingClientRect().right - 9;
+  const sig = [innerWidth, CFG.look, S.mSel, S.layer, $('ss-title').textContent, $('ss-sub').textContent, $('ss-lpv').textContent, $('ss-rec').className, f.textContent].join('|');
+  if (sig === rowSig) { if (now - rowAt < 1000) return; rowAt = now; if (!over()) return; }
+  rowSig = sig;
+  for (let n = 0; n <= 6; n++) { s.dataset.give = Array.from({ length: n }, (_, i) => i + 1).join(' '); if (!over()) break; }
+  measure();
 }
 
 /* ---- the canvas: sized to the device, positions read from the DOM ---- */
@@ -202,6 +230,7 @@ let dpr = 1, rects = {};
    could have moved: a resize, the fonts or the stylesheet arriving, or a text
    that changed length (put() raises the flag). Never every frame. */
 function layout() {
+  topSig = rowSig = '';
   dpr = Math.min(window.devicePixelRatio || 1, 3);
   cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr);
   measure();
@@ -213,7 +242,10 @@ function measure() {
 }
 addEventListener('resize', layout);
 requestAnimationFrame(layout);
+addEventListener('load', layout);
 document.fonts && document.fonts.ready.then(layout);
+/* a look's font arrives after its colours do */
+document.fonts && document.fonts.addEventListener && document.fonts.addEventListener('loadingdone', () => { topSig = rowSig = ''; });
 
 function draw() {
   g.setTransform(dpr, 0, 0, dpr, 0, 0);

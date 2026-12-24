@@ -83,7 +83,7 @@ ST.texts.push(() => {
   });
   /* engine and kind: the same choices the arrows walk */
   const k = S.mSel || !p || !ST.view() ? '' : kindOf(), E = k ? ST.sound.picks('engine') : [];
-  const K = !k ? [] : k === 'pad' ? Array.from({ length: 12 }, (_, i) => [i, NN[i] + ' ' + ST.word.cat((p.kit && p.kit[i] && p.kit[i].cat) || '')]) : ST.sound.picks(k);
+  const K = !k ? [] : k === 'pad' ? Array.from({ length: 12 }, (_, i) => [i, (ST.pcn || NN)[i] + ' ' + ST.word.cat((p.kit && p.kit[i] && p.kit[i].cat) || '')]) : ST.sound.picks(k);
   const s2 = k + K.map(x => x[1]).join();
   if (s2 !== sbSig) { sbSig = s2; ST.forget('sb-');
     eB.innerHTML = E.map(([v, w]) => `<button type="button" data-v="${v}" id="sb-e_${v}" title="${esc(ST.word.engine(v))}">${esc(w)}</button>`).join('');

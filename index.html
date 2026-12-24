@@ -1545,7 +1545,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-24.1154';
+const BUILD='2026-12-24.1252';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -25505,7 +25505,8 @@ const onKeyDown=e=>{
        was writing the mix level of a preset nothing plays through, which is
        why turning the whole thing down was the one move the instrument could
        not make. Same fader curve as a channel, all the way to silence. */
-    if(S.mSel&&S.layer<2){ masterNudge(d*st); return; }
+    /* at BOTH depths: inside its effects this wrote the kick's old slot 0 */
+    if(S.mSel){ masterNudge(d*st); return; }
     const tg=chTargets();
     pushUndo('volume');
     tg.forEach(i=>{const pc=S.presets[i];
@@ -25517,6 +25518,9 @@ const onKeyDown=e=>{
   }
   if((c==='BracketLeft'||c==='BracketRight')&&!e.metaKey&&!PICK&&!DPICK){
     e.preventDefault();
+    /* the master has no pan: chTargets() says [0], a preset nothing plays
+       through, and this said KCK pan 3R and left an undo step for it */
+    if(S.mSel){ flash('the master has no pan: pick a channel first'); return; }
     BRK[c==='BracketLeft'?'l':'r']=true;
     /* BOTH TOGETHER IS CENTRE. The two keys are the two directions, so holding
        them at once asks for neither — and centring a pan is a thing you want

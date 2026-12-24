@@ -1,5 +1,31 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
+## 2026-12-24 — THE SCREENS NOBODY WALKED: every width, every look, kit, audio, Master
+
+Gad: "keep going with more rounds, we dont need that extra shortcut" (⇧ + letter to copy a
+clip: dropped, do not raise it again). No key was remapped, no save-format change.
+
+- **Edit sound was cut off** in windows about 1281 to 1430 wide (96px off at 1300, measured on the
+  shipped build), and Settings/Find ran 9px off the top bar in Night and Bone at 1440. Both
+  rows now MEASURE and give things up until they fit (`fitRow`, `fitTop` in ui/studio.js,
+  `data-give` in the css). 0 overflow at 1000 to 1728 in Plum, Night, Bone.
+- **On Master, [ ] and (with it open) -/= wrote the mix of preset 0**, which nothing plays, and
+  said "KCK pan 3R". Now -/= is the master volume at both depths and [ ] says it has no pan.
+- Master's drawn keys named the wrong jobs: arrows and ; ' are drawn as what they do, dice and
+  ⌫ name the channel they act on (the one you came from).
+- Words: every Procedural dial has a line (`PROC` in ui/words.js, read off the model code);
+  "Studio Kick", not "Studi"; "Master volume 94", not "MASTER vol 94"; groove names.
+- Kit: one spelling of a note (E♭) on keys and pads. Audio: "+ move" no longer covers the dial.
+
+TRAPS: a fit measured before the stylesheet or a look's font lands is wrong and nothing it
+reads changes after, so both look again once a second. `teach` counts depend on the channel
+selected: always pass ch=5 on both builds before calling a lower count a regression.
+
+QA: 1 drag the window from narrow to wide · 2 Master: - = [ ] · 3 Procedural, walk the dials
+· 4 audio channel dials · 5 an empty channel's dice key says "fill it" · 6 save menu.
+NOT TESTED: a real window drag, Tape/Bubblegum/Arcade for the channel row, `keys` after the
+last edits (19 of 950 before them, 18 before this round; the new one is Master's held ⌫).
+
 ## 2026-12-24 — CAN A MODEL HEAR FOR US? Tried two, neither chooses sounds
 
 Gad asked for something that understands audio like a producer. `lab/ears.py bass-1` scores the

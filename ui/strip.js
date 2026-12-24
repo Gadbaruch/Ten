@@ -261,8 +261,10 @@ function tell(c) {
   return '';
 }
 /* for the line above the keys (ui/keys.js): the dial the arrows are on */
-ST.dialSay = () => { const c = V && S.layer === 2 && CARDS.find(x => x.on), d = c && !c.prst && c.dials[c.foc]; if (!d || isNew(c)) return '';
-  const w = word.param(d.lbl, c.rid), say = word.dial(c.rid, w); return w + (say ? ': ' + say : '') + '      ↑↓ ' + (d.sp && d.sp.type === 'enum' ? 'picks' : 'turns') + ' it, ←→ the next one'; };
+ST.pickDrum = () => { const c = V && S.layer === 2 && !S.mSel && CARDS.find(x => x.on); return !!c && c.key === 'pads'; };
+ST.dialSay = () => { if (ST.pickDrum()) return 'play a drum to edit it, or click one';
+   const c = V && S.layer === 2 && CARDS.find(x => x.on), d = c && !c.prst && c.dials[c.foc]; if (!d || isNew(c)) return '';
+  const w = word.param(d.lbl, c.rid), mdl = c.rid === 'osc' && isCodeCh(c.pi), say = (mdl && word.proc(S.presets[c.pi].pmodel || PROCNAMES[0], w)) || word.dial(c.rid, w); return w + (say ? ': ' + say : '') + '      ↑↓ ' + (d.sp && d.sp.type === 'enum' ? 'picks' : 'turns') + ' it, ←→ the next one'; };
 /* folded, the master's line says what is on it */
 const masterLine = v => { const n = g => g.cards.map(c => nameOf(c)), a = n(v.groups[0]), b = n(v.groups[1]); return a.join('  →  ') + (b.length ? (a.length ? '  ·  ' : '') + 'sends: ' + b.join(', ') : ''); };
 const kindLine = v => { const p = S.presets[v.pi], e = ENGINES.find(x => x.k === (engineOf(p) === 'gran' ? 'audio' : engineOf(p))), k = isKit(p) ? '' : isCodeCh(v.pi) ? word.cat(p.pmodel || '') : isAudioCh(v.pi) ? '' : word.cat(p.cat || 'misc'); return (e ? e.n : '') + (k ? ' · ' + k : ''); };
@@ -283,7 +285,7 @@ const sayVal = (c, d) => d.lbl === 'follow' ? chName(d.txt) : d.lbl === 'bus' ? 
 const optsOf = sp => (sp.opts || []).map((o, k) => ({ o: String(o), k })).filter(x => !(sp.skip && sp.skip.has && sp.skip.has(x.k)));
 /* THE SOUND PAGE SHOWS ITS CHOICES (2026-12-15). Engine and type were a − and a
    + over a word: you could not see what there was to choose. [value, word] */
-const pads12 = pre => Array.from({ length: 12 }, (_, i) => [i, NN[i], word.cat((pre.kit && pre.kit[i] && pre.kit[i].cat) || '')]);
+const pads12 = pre => Array.from({ length: 12 }, (_, i) => [i, (ST.pcn || NN)[i], word.cat((pre.kit && pre.kit[i] && pre.kit[i].cat) || '')]);
 function picksOf(lbl, pre) {
   const aud = pre.cat === 'audio', two = (...a) => a.map(x => [x[0], x[1]]), w = L => L.map(c => [c, word.cat(c)]);
   switch (lbl) {
