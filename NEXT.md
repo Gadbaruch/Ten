@@ -1,5 +1,17 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
+## 2026-12-24 — "ch4 playing breaks the app" (Gad): ONE BAD NUMBER SILENCED EVERYTHING
+
+His trigger is NOT found: a fresh set, his last five exported sets and all 198 library sounds play
+ch4 clean. What was found is why ANY such fault takes the app with it, reproduced by feeding ch4 one
+NaN with a filter after it: the master is dead until a reload (2048 of 2048 samples bad), and if any
+channel ducks to ch4, procFollowers throws every tick AHEAD of the scheduler (0 notes fired, 155
+errors). Now `healNaN` looks at the master once a tick (3us), cuts and rebuilds the channel and
+the master, warns `healed: ... ch 4 [name]` in the console, and the scheduler can no longer be stopped
+by it. Same three cases after: all channels sound, 6 to 8 notes fired, 0 errors. No false alarm in
+198 sounds. NEEDED FROM GAD: his exported set, or that console line, to find what ch4 was doing.
+Channel digits are the array index: key 4 is S.presets[4].
+
 ## 2026-12-24 — BASS ROUND 2 IS WAITING FOR GAD, and the phase engine fault is fixed
 
 `lab/bass2.js`: ten PRODUCED recipes (sub, voice, detail, finish). 24 sounds at

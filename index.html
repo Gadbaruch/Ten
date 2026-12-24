@@ -1545,7 +1545,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-24.1357';
+const BUILD='2026-12-24.1426';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -7640,7 +7640,8 @@ function scheduleRange(from,to){
      beat. It is read continuously on the control tick instead — see autoTick. */
 }
 setInterval(()=>{
-  engine.procFollowers();
+  /* the notes come first: nothing that listens may stop them being scheduled */
+  try{engine.healNaN(); engine.procFollowers();}catch(e){console.warn('followers',e);}
   if(!T.playing)return;
   eraseSweep();
   finalizeCaptures(false);
@@ -10393,7 +10394,7 @@ class Engine{
       b.trim.gain.setTargetAtTime(1,AC.currentTime,0.3);
   }
   setDj(keys){                                     // rebuild the dj chain with a crossfade — no clicks
-    const oldRack=this.djRack, oldOut=this.djOutG;
+    const oldRack=this.djRack, oldOut=this.djOutG; this.djKeys=keys;
     this.djRack=[];
     this.followers=this.followers.filter(f=>f.owner!=='dj');
     this.grossList=this.grossList.filter(f=>f.owner!=='dj');
@@ -10408,6 +10409,34 @@ class Engine{
     og.gain.setTargetAtTime(1,n,0.012);
     if(oldOut)oldOut.gain.setTargetAtTime(0.0001,n,0.012);
     setTimeout(()=>{for(const nd of oldRack){try{nd.stop&&nd.stop();}catch(_){} try{nd.disconnect();}catch(_){}}},90);
+  }
+  /* ONE BAD NUMBER IS FOR EVER. A NaN never leaves a filter or a compressor it has
+     entered, and every channel sums into one master: measured, a single bad sample on
+     ch4 with a filter after it silenced the WHOLE app until a reload, and a channel
+     ducking to ch4 made procFollowers throw on every tick, ahead of the scheduler, so
+     not one note was scheduled either. So the master is looked at once a tick; when it
+     is not a number, the channel that did it is cut at once (no crossfade: 0.0001 of
+     NaN is NaN) and built again, and so is the master. Costs one 512 sample read. */
+  healNaN(){
+    const bad=()=>{const a=this.anBuf; for(let i=0;i<a.length;i++)if(a[i]-a[i]!==0)return true; return false;};
+    this.mAn.getFloatTimeDomainData(this.anBuf);
+    if(!bad()&&Number.isFinite(this.comp.reduction))return;
+    const hit=[];
+    this.buses.forEach((b,pi)=>{
+      if(!b||!b.an)return;
+      b.an.getFloatTimeDomainData(this.anBuf); if(!bad())return;
+      hit.push(pi);
+      for(const v of [...(this.act[pi]||[])])try{v.kill(AC.currentTime);}catch(_){}
+      try{b.rackOut.disconnect();}catch(_){}
+      this.rebuildRack(pi);
+    });
+    try{this.mOutG.disconnect();}catch(_){}
+    this.rebuildMaster();
+    if(this.djOutG){try{this.djOutG.disconnect();}catch(_){} this.setDj(this.djKeys||[]);}
+    const old=this.comp; this.comp=AC.createDynamicsCompressor();
+    try{this.master.disconnect(old);}catch(_){} try{old.disconnect();}catch(_){}
+    this.master.connect(this.comp); this.comp.connect(AC.destination);
+    console.warn('healed: a bad number in the sound, ch '+(hit.join(' ')||'master'),hit.map(i=>S.presets[i]&&S.presets[i].name));
   }
   procFollowers(){
     const n=AC.currentTime;
@@ -10425,7 +10454,7 @@ class Engine{
           let s=0; for(let i=0;i<this.anBuf.length;i++)s+=this.anBuf[i]*this.anBuf[i];
           rms[f.src]=Math.min(1,Math.sqrt(s/this.anBuf.length)*5);
         }
-        f.env=Math.max(rms[f.src],f.env*Math.exp(-0.025/f.rel));
+        f.env=Math.max(rms[f.src]||0,(f.env||0)*Math.exp(-0.025/f.rel));   // ||0: a NaN here never decays
         f.g.gain.setTargetAtTime(1-f.amt*f.env,n,0.008);
       }
     }
