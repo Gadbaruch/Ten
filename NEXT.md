@@ -76,6 +76,21 @@ WATCH: an old line written low (C2) gets 16Hz if its bass is swapped for a shelf
 BUG: a play-once recording in the first oscillator ended the note. wood+saw was silent at 0.2s, now -27dB held. With only recordings, the note
 ends when the last one has. Kits and layered voices all leave the voice list (0 left after 24 hits on 9 channels).
 
+## 2026-12-24 — KEYS ROUND 4 JUDGED, ROUND 5 IS UP (http://localhost:3036/lab/audition.html)
+
+"good run! i espesially like the more complex ones you should do more." 29 of 33 kept, no stars. Killed: undertone, picking, dubchord, steel.
+91 new keys kept over four rounds; none are on the shelf yet.
+ROUND 5 (`lab/keys5.js`, 29 sounds, one take each): three or more layers made in different ways that TAKE TURNS. One strikes, one answers, one
+moves while you hold. Dropped before Gad heard them for being too close to another sound: turning, mosaic, typist (3.2 to 4.0, cutoff 4.2).
+interlock sits at 3.9 from round 4's singer and was left in. Everything measured clean; the audition page passed its walk-through.
+NEXT: read `lab/out/picks-keys-5.json`, then shelve the keys (felt's lost velocity routes first) and teach the keys dice.
+
+QA for the bug and the basses (live, build 2026-12-24.1728):
+- Recording in the first oscillator, play once, saw in the second, hold a key: the saw keeps sounding. Before: silence at 0.2s.
+- Any shelf bass, press C: 33Hz, an octave lower than before. Roll a bass: same.
+- Generate a song: its bass line sits where it did. SAGAC is not lowered (Gad's own patch, asked).
+- NOT MEASURED: playing the new low basses below C3, and small speakers, where 33Hz mostly disappears.
+
 ## 2026-12-24 — KEYS ROUND 3 JUDGED, HOW ROUND 4 WAS BUILT
 
 ROUND 3 (`lab/picks/keys-3.json`): 23 of 31 kept, 8 killed, no stars. "NICE work! even MORE variety please!"
