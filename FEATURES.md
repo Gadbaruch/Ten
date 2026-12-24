@@ -3,7 +3,7 @@
 Written by `node tools/features.js` from `ui/features.js`. Do not edit by hand.
 The Find window (⌘F) also lists what the engine names itself: the parts of a sound, every setting, the pads and the note tricks.
 
-105 features. 97 by key and mouse, 8 by key only, 0 by mouse only. All of them in Find.
+106 features. 98 by key and mouse, 8 by key only, 0 by mouse only. All of them in Find.
 
 ## Play
 
@@ -16,8 +16,8 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Silence a channel for a moment | hold ⌫ while the loop plays | press that key |
 | Tempo | left ⇧ + B in time | drag the number |
 | Tempo, step by step | left ⇧ + M + ↑ or ↓ | wheel on the number |
-| Click on, off | left ⇧ + M | click left ⇧, then the key |
-| Scale on, off | left ⌘ + K and with it held: ↑↓ key, ←→ scale | click left ⌘, then the key |
+| Click on, off | left ⇧ + M | click Click, at the top |
+| Scale on, off | left ⌘ + K and with it held: ↑↓ key, ←→ scale | click it at the top. Drag up for the key, across for the scale |
 | Snap your playing to the grid | left ⇧ + Q | click Snap |
 | Choose the snap grid | left ⇧ + Q + 4 1 to 8: beats, 8ths, triplets, 16ths… | Find, Do it |
 | Snap the notes already recorded | left ⇧ + Q + S | Find, Do it |
@@ -56,6 +56,7 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 |---|---|---|
 | Go to a channel | 3 1 to 9, and ←→ | click its name |
 | Go to a clip | 5 + B the digit is the channel, the letter the clip | click it |
+| Start a clip as a copy of another | left ⌘ + V after ⌘ C in the first clip | copy clip, in the empty lane |
 | Every channel to one clip | 0 + B | click the letter above the clips |
 | Go to a scene | 0 + left ⇧ + B | click it |
 | Copy a channel | left ⌘ + C | click left ⌘, then the key |
@@ -153,8 +154,8 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Save somewhere else | left ⌘ + left ⇧ + S | the TEN menu, save on a slot |
 | Open a set | left ⌘ + L | the TEN menu |
 | Start a new set | left ⌘ + N | the TEN menu |
-| Undo | left ⌘ + Z | the TEN menu |
-| Redo | left ⌘ + left ⇧ + Z | the TEN menu |
+| Undo | left ⌘ + Z | the arrow at the top |
+| Redo | left ⌘ + left ⇧ + Z | the second arrow at the top |
 | Go back to an earlier moment | left ⌘ + L then B | the TEN menu, Go back |
 | Export: the set, a WAV, or a WAV per channel | left ⌘ + E | the TEN menu, Export |
 | Import a set file | left ⌘ + I | the TEN menu. Or drop it on the window |

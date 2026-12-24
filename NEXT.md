@@ -1,5 +1,43 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
+## 2026-12-24 — undo in reach, clips you can read, a second version in one click, tips
+
+Gad: "keep going with more rounds to drastically improve intuitiveness and usability and
+clarity and experience and work-flow state of flow and learnability". No key moved.
+
+- **Faults found by walking it.** With a sound open, esc read "back, one dial" and closes the
+  sound: "to the notes" now. A clip with notes in it was drawn EMPTY when its channel was
+  selected and on another clip (`.cur` beat `.full`). With a sound open the Clips panel cut
+  channels 7 to 9 off: nine rows of 10 px now. The top bar ran over the edge below ~1200.
+- **Top bar**: Undo and Redo (rest on one: it says what it takes back), the key (click is
+  on/off, drag up the home note, across the scale), Click beside Snap, both with a light.
+  Measured 0 px over from 1100 to 1881 wide. What gives way: fps, "play, then tab", bar
+  number, key, click, undo, snap. "unsaved set" is "untitled".
+- **COPY CLIP A**: an empty clip offers the one you came from, in its lane (`clipFrom`,
+  index.html). One undo step; changing a note in the copy leaves the first alone. The keys
+  for it are the old ones: ⌘C, go, ⌘V.
+- **TIPS** (ui/start.js, `TIPS`): after First steps, one line "Try this" when what you have
+  makes it worth trying: mute, the last dial, a second clip, a part's letter, a moving dial,
+  the master's pads, saving. Hands still for 4 s, a minute apart, 20 s up, twice at most,
+  gone for good once the ENGINE shows you did it. Kept in 'ten-start'. `STUDIO.tips` for probes.
+- Checks: ui 75 (ch 5) and 76 (ch 8), strip 69 and 57 (master), moves 22, teach 30, mods 45/45,
+  labels 0, features 0 wrong in all six places, keys
+  18 false of 949 on ch 5 (19 on the build before, the same ones: mostly tab and held ⌫, which
+  the probe cannot see act), frames 8.3 ms median, 9.4 max.
+- NOT TESTED: the tips over a real session (only with the minute skipped), a real mouse on the
+  key button (synthetic events), Bone, Bubblegum and the other looks.
+- TRAP: the gstack browser is SHARED by every session. Another session's tab came to the front
+  and took this one's keys. Give each session its own `BROWSE_STATE_FILE`, and ONE browser:
+  four at once spawned dozens and a load of 60.
+
+**QA, most doubtful first.** 1 play with four channels going and stop touching keys: is "Try
+this" help or noise? 2 hold 5, press B, click "copy clip A", change a note, hold 5 press A.
+3 click C major, then drag it. 4 Undo after a dice roll. 5 open a sound: nine clip rows, esc
+says "to the notes". 6 Snap and Click: is the light enough to say on and off?
+
+Open, needs Gad: a KEY for the copy. Digit + ⇧ + letter does the same as without ⇧ today on a
+channel, so "hold 5, ⇧B: go to B as a copy" would cost little. On 0, ⇧ is already scenes.
+
 ## 2026-12-17 — the key map is built, except the live layer
 
 Gad on the proposal: "i like almoast all, except the live button that doesnt need

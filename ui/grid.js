@@ -155,6 +155,22 @@ ST.texts.push(() => {
   }
 });
 
+/* AN EMPTY CLIP OFFERS THE ONE YOU CAME FROM. A second version nearly always
+   begins as the first, so the offer stands in the empty lane until something is in it */
+const CAME = {}, LASTAT = {}, notesIn = (i, k) => { const c = S.clips && S.clips[i] && S.clips[i][k]; return !!(c && c.lane && c.lane.events && c.lane.events.length); };
+const from = document.createElement('button'); from.type = 'button'; from.id = 'sg-from'; let fromK = -1;
+for (const t of ['pointerdown', 'dblclick']) from.addEventListener(t, e => e.stopPropagation());
+from.addEventListener('click', e => { e.stopPropagation(); if (fromK >= 0) clipFrom(S.curPreset, fromK); ST.moved(); });
+ST.texts.push(() => {
+  for (const i of ORDER) if (i) { const at = S.clipAt && S.clipAt[i] || 0; if (LASTAT[i] !== undefined && LASTAT[i] !== at) CAME[i] = LASTAT[i]; LASTAT[i] = at; }
+  const i = S.curPreset, l = lane(i), box = document.getElementById('gl' + i); let k = -1;
+  if (box && l && !l.events.length && !S.mSel && S.layer === 1 && !isAudioCh(i) && !isGranCh(i) && pat().state === 'on' && !ST.unkept() && box.offsetHeight > 200)
+    k = CAME[i] !== undefined && notesIn(i, CAME[i]) ? CAME[i] : CLIPKEYS.split ? CLIPKEYS.split('').findIndex((_, n) => notesIn(i, n)) : CLIPKEYS.findIndex((_, n) => notesIn(i, n));
+  if (k === fromK && (k < 0 || from.parentNode === box)) return;
+  fromK = k; if (k < 0) { from.remove(); ST.moved(); return; }
+  from.textContent = 'copy clip ' + CLIPKEYS[k].toUpperCase(); box.appendChild(from); ST.moved();
+});
+
 /* the pill under the name is the key: a click on it keeps them too */
 addEventListener('pointerdown', e => { if (e.button || !e.target.closest('.sg-keep .sg-gn span')) return; e.preventDefault(); e.stopPropagation(); ST.tap('Tab', { key: 'Tab' }); }, true);
 
@@ -384,6 +400,11 @@ ST.draws.push((g, pos) => {
   }
   g.globalAlpha = 1;
 });
+
+/* the canvas lies over the page: what the lane drew where the button stands goes */
+let fromR = null;
+ST.measures.push(r => { fromR = from.isConnected ? r(from) : null; });
+ST.draws.push(g => { if (fromR && from.isConnected && S.layer === 1) g.clearRect(fromR.x, fromR.y, fromR.w, fromR.h); });
 
 ST.moved();
 })();

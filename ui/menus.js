@@ -43,7 +43,7 @@ addEventListener('keyup', e => { if (e.code === 'Escape' && page === 'master' &&
 const proj = $('st-proj');
 const pm = document.createElement('div');
 pm.id = 'st-pm'; pm.className = 'st-menu';
-pm.innerHTML = `<div class="pm-h">Sets <span>kept in this browser. Click one to open it, an empty one to save here</span></div><div id="pm-slots"></div>
+pm.innerHTML = `<div class="pm-h">Sets <span>kept in this browser. Click one to open it, an empty one to save here. What is open now is kept as you go</span></div><div id="pm-slots"></div>
   <div class="pm-row">
     <button type="button" data-a="save">Save <span class="st-cap">⌘S</span></button>
     <button type="button" data-a="new">New set</button>
@@ -238,7 +238,7 @@ ST.texts.push(() => {
       /* the chain runs into OUT; the sends sit beside it, fed by the channels */
       const used = ms.map((sl, i) => ({ sl, i })).filter(x => x.sl && x.sl.typ), isSend = x => Math.round(x.sl.rt) === 1;
       const box = ({ sl, i }) => `<button type="button" class="pg-slot${i === (S.mSlot | 0) ? ' on' : ''}${sl.off ? ' off' : ''}" data-i="${i}">
-          <span class="pg-sk">${(i + 1) % 10}</span><b>${esc(ST.word.kind('fx', XTYPES[sl.typ] || '?'))}</b><span>${isSend({ sl }) ? 'send' : 'on the mix'} ${XTYPES[sl.typ] === 'limit' ? '' : ' · ' + Math.round(volToF(sl.mix ?? 0))}</span></button>`;
+          <b>${esc(ST.word.kind('fx', XTYPES[sl.typ] || '?'))}</b><span>${isSend({ sl }) ? 'send' : 'on the mix'} ${XTYPES[sl.typ] === 'limit' ? '' : ' · ' + Math.round(volToF(sl.mix ?? 0))}</span></button>`;
       const arrow = '<span class="pg-arrow">→</span>', chain = used.filter(x => !isSend(x)), sends = used.filter(isSend);
       $('pg-chain').innerHTML = '<span class="pg-out">MIX</span>' + arrow + chain.map(x => box(x) + arrow).join('') + '<span class="pg-out">OUT</span>' + (sends.length ? '<span class="pg-out pg-sends">SENDS</span>' + sends.map(box).join('') : '');
     }

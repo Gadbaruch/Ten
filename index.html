@@ -1316,6 +1316,22 @@ function goClip(pi,k,quiet){
   dirty=true; dirtySave=true;
   return true;
 }
+/* A VARIATION STARTS FROM WHAT YOU HAVE. A new letter is an empty bar on
+   purpose (goClip), and until now the only way to begin it from the part you
+   came from was to copy the channel BEFORE leaving, which nobody thinks of
+   until they are standing in the empty one. A copy, never a reference: the two
+   must be able to drift apart, that is the point of the second one. */
+function clipFrom(pi,from){
+  const c=S.clips&&S.clips[pi]&&S.clips[pi][from], k=(S.clipAt&&S.clipAt[pi])||0;
+  if(!c||from===k)return false;
+  UNDO.lastLabel=''; pushUndo('snapshot copy');
+  const u=UNDO.stack[UNDO.stack.length-1];
+  putClip(pi,JSON.parse(JSON.stringify(c)));
+  while(UNDO.stack.includes(u)&&UNDO.stack[UNDO.stack.length-1]!==u)UNDO.stack.pop();   // the sound inside it is not a step of its own
+  flash('ch '+pi+' · snapshot '+CLIPKEYS[k]+' from '+CLIPKEYS[from]);
+  dirty=true; dirtySave=true;
+  return true;
+}
 /* 0+LETTER WALKS THE WHOLE DESK TO THAT LETTER (Gad, 2026-08-28: "my original
    intent was that it will just change all other channels to their respective
    clips, for example 0s will change all channels to be s clips"). Nine goClip
@@ -1529,7 +1545,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-17.0840';
+const BUILD='2026-12-24.1154';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');

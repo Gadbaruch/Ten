@@ -50,10 +50,11 @@ root.innerHTML = `
     <span id="st-pos"></span>
   </div>
   <div id="st-bpm"><span id="st-bpmv"></span><span>BPM</span></div>
-  <span class="st-k" id="st-key"></span>
+  <button type="button" class="st-k" id="st-key"></button>
+  <div id="st-undo"><button type="button" id="st-un" aria-label="Undo"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L2.5 6.5 6 10M3 6.5h6.2a3.6 3.6 0 010 7.2H6.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" id="st-re" aria-label="Redo"><svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M10 3l3.5 3.5L10 10M13 6.5H6.8a3.6 3.6 0 000 7.2h2.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
   <div id="st-flash"></div>
   <div id="st-rec"><div class="ring"></div><span class="w" id="st-recw">REC</span><span id="st-recwhat"></span>
-    <span class="sep"></span><span id="st-mode"></span><span id="st-snap"></span></div>
+    <span class="sep"></span><span id="st-mode"></span><span id="st-snap"></span><span id="st-click"></span></div>
   <span id="st-meter"></span>
 </header>
 <div id="st-body">
@@ -73,7 +74,7 @@ const g = cv.getContext('2d');
 
 const $ = id => document.getElementById(id);
 const el = { set: $('st-set'), play: $('st-play'), pos: $('st-pos'), bpm: $('st-bpmv'), key: $('st-key'),
-  flash: $('st-flash'), rec: $('st-rec'), recwhat: $('st-recwhat'), recw: $('st-recw'), mode: $('st-mode'), snap: $('st-snap'),
+  flash: $('st-flash'), rec: $('st-rec'), recwhat: $('st-recwhat'), recw: $('st-recw'), mode: $('st-mode'), snap: $('st-snap'), click: $('st-click'), un: $('st-un'), re: $('st-re'),
   meter: $('st-meter'), beats: $('st-beats') };
 const ringEl = el.rec.querySelector('.ring');
 
@@ -128,13 +129,22 @@ el.play.addEventListener('click', () => STUDIO.tap('Space', { key: ' ' }));
 /* REC is tab: press and hold records while held, a click is the tap that keeps
    what you just played — the same two gestures as the key */
 el.rec.addEventListener('pointerdown', e => {
-  if (e.target.closest('#st-mode,#st-snap')) return;
+  if (e.target.closest('#st-mode,#st-snap,#st-click')) return;
   e.preventDefault(); STUDIO.keyDown('Tab', { key: 'Tab' });
   const up = () => { STUDIO.keyUp('Tab', { key: 'Tab' }); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); };
   addEventListener('pointerup', up); addEventListener('pointercancel', up);
 });
 el.mode.addEventListener('click', () => STUDIO.global('KeyO'));
 el.snap.addEventListener('click', () => STUDIO.global('KeyQ'));
+el.click.addEventListener('click', () => STUDIO.global('KeyM'));
+/* the most used pair there is, one click away and saying what it would take back */
+el.un.addEventListener('click', () => doUndo()); el.re.addEventListener('click', () => doRedo());
+/* the key: a click is on and off, a drag up or down is the home note, across is the
+   scale. The settings' own rows do it, so there is one way it is written */
+{ const row = (n, d) => { const r = SETTINGS.find(x => x.n === n); if (r) { r.a(d); saveCfg(); } }; let turned = false;
+  STUDIO.dial(el.key, { px: 12, axes: 'xy', wheel: false, down: () => { turned = false; },
+    step: (d, e, ax) => { turned = true; if (!CFG.scaleOn) row('scale', 1); row(ax === 'y' ? 'key' : 'mode', d); },
+    up: e => { if (!turned && e.type === 'pointerup') row('scale', 1); } }); }
 /* the tempo is a dial: drag or wheel, ⇧ for tens */
 STUDIO.dial($('st-bpm'), { px: 4, step: (d, e) => { setBpm(Math.round(T.bpm) + d * (e.shiftKey ? 10 : 1)); flash('bpm ' + T.bpm); } });
 
@@ -163,19 +173,21 @@ const LETTER = i => String.fromCharCode(97 + (i | 0));
 
 function text() {
   const pos = posNow(), bar = Math.floor(pos / 4) + 1, beat = Math.floor(((pos % 4) + 4) % 4) + 1;
-  put(el.set, S.setSlot != null && S.setSlot >= 0 ? 'Set ' + (S.setSlot + 1) % 10 : 'unsaved set');
+  put(el.set, S.setSlot != null && S.setSlot >= 0 ? 'Set ' + (S.setSlot + 1) % 10 : 'untitled');
   put(el.play, T.playing ? 'on' : '', 'class');
   put(el.pos, T.playing ? String(bar).padStart(3, '0') + '.' + beat : 'stopped');
   put(el.bpm, (Math.round(T.bpm * 10) / 10).toFixed(1));
   const sc = SCALES[CFG.scale | 0], scn = sc ? (SCN[sc[0]] || sc[0]) : '';
-  put(el.key, CFG.scaleOn ? KEYN[CFG.key | 0] + ' ' + scn : 'no scale');
+  put(el.key, CFG.scaleOn ? KEYN[CFG.key | 0] + ' ' + scn : 'any note');
+  put(el.un, UNDO.stack.length ? '' : 'none', 'class'); put(el.re, UNDO.redo.length ? '' : 'none', 'class');
   const pat = S.patterns && S.patterns[S.editPat], rec = !!(pat && pat.state === 'rec');
   const uk = !rec && STUDIO.unkept && STUDIO.unkept();
   put(el.rec, rec ? 'on' : uk ? 'keep' : '', 'class'); put(el.recw, uk ? 'KEEP ' + uk.n : 'REC');
   const ch = S.curPreset;
   put(el.recwhat, rec ? 'ch ' + ch + ' · clip ' + LETTER(S.clipAt[ch]) + (LATCH.on ? ' · latched' : '') : 'play, then tab');
   put(el.mode, ['Replace', 'Layer', 'Duck'][CFG.overdub | 0] + ' ⇧O');
-  put(el.snap, (CFG.qOn ? 'Snap on' : 'Snap off') + ' ⇧Q');
+  put(el.snap, 'Snap ⇧Q'); put(el.snap, CFG.qOn ? 'lit' : '', 'class');
+  put(el.click, 'Click ⇧M'); put(el.click, S.metro ? 'lit' : '', 'class');
   const on = performance.now() < flashUntil;
   put(el.flash, on ? ST9say(flashMsg) : (last.get('st-flash') || ''));
   put(el.flash, on ? 'on' : '', 'class');

@@ -53,7 +53,7 @@ const TIP = {
   filter: ['colour', 'the filter: makes the sound darker, brighter or thinner'], env: ['over time', 'an envelope: how the sound starts, holds and dies away'],
   lfo: ['wobble', 'an LFO: moves something up and down by itself'], delay: ['echoes', 'a delay: repeats what you play'], reverb: ['space', 'a reverb: puts the sound in a room'],
   sat: ['grit', 'saturation: warmth first, then distortion'], quality: ['lo-fi', 'quality: wears the sound down'], arp: ['note runs', 'an arpeggio: hold a chord, it plays the notes one by one'],
-  euc: ['rhythm', 'a Euclidean rhythm: spreads hits evenly while you hold a note'], phase: ['swirl', 'phaser, flanger and tremolo: slow movement in the tone'], grain: ['clouds', 'grains: breaks the sound into a cloud of small pieces'],
+  euclid: ['rhythm', 'a Euclidean rhythm: spreads hits evenly while you hold a note'], euc: ['rhythm', 'a Euclidean rhythm: spreads hits evenly while you hold a note'], phase: ['swirl', 'phaser, flanger and tremolo: slow movement in the tone'], grain: ['clouds', 'grains: breaks the sound into a cloud of small pieces'],
   comp: ['punch', 'a compressor: evens out the loud and the quiet'], buffer: ['repeats', 'a buffer: catches what just played and repeats it'], fx: ['any effect', 'the next effect in the rack, of any kind'],
   mod: ['move this', 'makes something move the dial you are on'], random: ['surprise', 'a random source: jumps to a new value over and over'], track: ['by note', 'key tracking: high notes and low notes get different amounts'],
   osc: ['raw tone', 'the oscillators: the raw sound everything else works on'], feel: ['how hard', 'how hard the notes play'], notes: ['pitch', 'the pitch of the notes'],
@@ -70,7 +70,7 @@ const TIP = {
   tap: ['in time', 'tap it in time and the tempo follows'],
   /* bare */
   dice: ['vary it', 'the dice: plays variations on the notes you have'], rec: ['tap: keep it', 'tap it to keep what you just played, or hold it and play. Held, the digits and arrows work the loop'], 'play · stop': ['start and stop the loop', 'start and stop the loop'],
-  'oct −': ['lower', 'your keys play an octave lower'], 'oct +': ['higher', 'your keys play an octave higher'], presets: ['try them out', 'walk the presets and hear each one. Return keeps it, esc goes back'], 'keep it': ['this preset', 'keep the preset you are hearing'], close: ['back to the desk', 'close the sound and go back to the desk'], 'add one': ['a new slot', 'add a slot here'], 'pick a dial': ['to move', 'choose the dial this modulator moves'], edit: ['the sound', 'open this channel’s sound: what it is made of, dial by dial'],
+  'oct −': ['lower', 'your keys play an octave lower'], 'oct +': ['higher', 'your keys play an octave higher'], presets: ['try them out', 'walk the presets and hear each one. Return keeps it, esc goes back'], 'keep it': ['this preset', 'keep the preset you are hearing'], close: ['to the notes', 'close the sound and go back to the notes'], 'add one': ['a new slot', 'add a slot here'], 'pick a dial': ['to move', 'choose the dial this modulator moves'], edit: ['the sound', 'open this channel’s sound: what it is made of, dial by dial'],
   'vol −': ['quieter', 'this channel quieter'], 'vol +': ['louder', 'this channel louder'], 'pan L': ['left', 'move this channel to the left'], 'pan R': ['right', 'move this channel to the right'],
   sound: ['hold: presets', 'hold it and the digits are presets'], options: ['hold: snap, click, mute', 'hold it for the whole instrument: snap, click, tempo, mute'], 'big steps': ['hold with the arrows', 'hold it and the arrows take bigger steps'],
   parts: ['hold + key', 'hold it, then a letter: filter, delay, envelope…'], tools: ['hold + key', 'hold it, then a letter: copy, undo, save…'], latch: ['hold + play', 'hold it and play: the notes stay on'],
@@ -93,7 +93,7 @@ const TIP = {
   find: ['anything', 'search everything TEN can do'],
   keep: ['what you played', 'keep the notes you just played: they become the loop'],
   Build: ['rises', 'a rise: thins the mix and lets it wash out'],  Delay: ['echoes', 'throws the mix into an echo'], Reverb: ['wash', 'washes the mix in reverb'], Roll: ['loops it', 'loops the last moment while you hold it'], Saturate: ['distorts', 'distorts the whole mix'], Tape: ['wears it', 'runs the mix through tape'], Gate: ['chops it', 'chops the mix in rhythm'],
-  scatter: ['jumps', 'notes jump to other places in the grid'], 'r-pitch': ['any pitch', 'random pitch, in the scale when one is on'], chop: ['shorter', 'every note cut to a third of itself'], 'oct dice': ['octaves', 'notes leap an octave at random'],
+  scatter: ['jumps', 'notes jump to other places in the grid'], 'r-pitch': ['new notes', 'random pitch, in the scale when one is on'], chop: ['shorter', 'every note cut to a third of itself'], 'oct dice': ['leaps', 'notes leap an octave at random'],
   ratchet: ['bursts', 'every note becomes a burst of three'], dropout: ['gaps', 'a third of the notes go missing'], ghost: ['soft', 'everything soft except the downbeats']
 };
 /* ---- the settings: [name, what it does], by the engine's own row name, and the
@@ -125,7 +125,7 @@ const TRICK = { scatter: 'Scatter', 'r-pitch': 'Any pitch', chop: 'Chop', 'oct d
 const nameCh = i => named(S.presets[i] && S.presets[i].name) || 'ch ' + i;
 const BACK = '      ⌘ Z takes it back', bars = n => n + (String(n) === '1' ? ' bar' : ' bars'), len = s => s.replace(/(\d+) 16ths?\b/, (m, n) => n % 16 ? n + (n === '1' ? ' step' : ' steps') : bars(n / 16)).replace(/(\d+) ?bars?\b/, (m, n) => bars(n));
 const PLAYIT = () => T.playing ? '' : '      space plays it';
-const WHAT = { 'note added': 'the note', 'note removed': 'removing the note', 'note moved': 'moving the note', step: 'the step', 'cell clear': 'clearing the step', retro: 'the recording', take: 'the recording', notes: 'the new notes', sound: 'the new sound', stretch: 'the speed', loop: 'the loop length', volume: 'the volume', mix: 'the volume', paste: 'the paste', snapshot: 'the clip', 'lane gen': 'the dice', mute: 'the mute', solo: 'the solo' };
+const WHAT = { 'note added': 'the note', 'note removed': 'removing the note', 'note moved': 'moving the note', step: 'the step', 'cell clear': 'clearing the step', retro: 'the recording', take: 'the recording', notes: 'the new notes', sound: 'the new sound', stretch: 'the speed', loop: 'the loop length', volume: 'the volume', mix: 'the volume', paste: 'the paste', snapshot: 'the clip', 'snapshot copy': 'copying the clip', 'lane gen': 'the dice', mute: 'the mute', solo: 'the solo' };
 const what = l => WHAT[l.replace(/^(vel )?roll ?/, '')] || (/roll/.test(l) ? 'the dice' : l);
 const SAID = [
   [/^ch (\d) .* (MUTE|SOLO)( off)?$/, m => nameCh(+m[1]) + (m[2] === 'MUTE' ? (m[3] ? ' is back' : ' muted      left ⇧ ' + m[1] + ' brings it back') : m[3] ? ': everyone plays again' : ' alone      the same keys bring the rest back')],
@@ -133,6 +133,7 @@ const SAID = [
   [/^(filter|env|lfo|delay|reverb|grain|saturation|phase|comp|quality|buffer|sound|fx|random|keytrack|mod)( \d+)? · (\w+) (.+)$/, m => (m[1] === 'sound' ? 'osc' : m[1]) + (m[2] || '') + ' · ' + (m[3] === 'freq' && m[1] !== 'filter' ? 'freq' : PARAM[m[3]] || m[3]) + ' ' + m[4]],
   [/^ch (\d) (mute|solo) on the next/, m => nameCh(+m[1]) + ': ' + m[2] + ' lands on the next beat line'],
   [/^ch (\d) · snapshot (\w)( — new)?$/, m => nameCh(+m[1]) + ', clip ' + m[2].toUpperCase() + (m[3] ? '      new and empty: play, then tap tab' : '')],
+  [/^ch (\d) · snapshot (\w) from (\w)$/, m => nameCh(+m[1]) + ', clip ' + m[2].toUpperCase() + ' starts as clip ' + m[3].toUpperCase() + '      change it, ' + m[3].toUpperCase() + ' stays as it was' + BACK],
   [/^scene (\w)( — new)?/, m => 'scene ' + m[1].toUpperCase() + (m[2] ? '      new: it remembers the whole desk' : '')],
   [/^holding .* silent/, () => nameCh(S.curPreset) + ' is silent while you hold ⌫      right ⇧ ⌫ clears its notes'],
   [/^⇧⌫ clears the lane/, () => 'right ⇧ ⌫ clears the notes of ' + nameCh(S.curPreset)],
@@ -156,7 +157,7 @@ ST.word = {
   name: named, trick: s => TRICK[s] || s,
   cat: c => CATW[c] || String(c).charAt(0).toUpperCase() + String(c).slice(1),
   engine: k => ({ synth: 'built from oscillators and filters', kit: 'a drum on every key', proc: 'a real instrument, modelled', audio: 'a recording or a sample that loops' })[k] || '',
-  flash: m => { for (const [re, f] of SAID) { const x = re.exec(m); if (x) return f(x); } return m; },
+  what, flash: m => { for (const [re, f] of SAID) { const x = re.exec(m); if (x) return f(x); } return m; },
   rack: n => RACK[n] || n,
   set: n => (SETW[n] || [n])[0], setSay: n => (SETW[n] || ['', ''])[1] || '', setVal: (n, v) => n === 'defLen' ? String(v).replace(/(\d+) ?bar/, (m, k) => k + (k === '1' ? ' bar' : ' bars')) : (SETV[n] && SETV[n][v]) || v,
   tip: w => (TIP[w] || [''])[0], say: w => (TIP[w] || ['', ''])[1],

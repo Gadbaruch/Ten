@@ -124,7 +124,7 @@ const PCN = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭
    code → [word, small print, class], a line for the header, and `keep` — the
    keys that still do what they did (notes under a riding or latched scope). ---- */
 const W = () => ST.word, safe9 = f => { try { return f(); } catch (_) { return null; } };
-const SCN = { keytrack: 'track', saturation: 'sat', quality: 'quality', mod: 'mod', sound: 'osc' };
+const SCN = { euc: 'euclid', keytrack: 'track', saturation: 'sat', quality: 'quality', mod: 'mod', sound: 'osc' };
 const scopeWord = T2 => SCN[T2.name] || T2.name;
 const SHIFT = { KeyQ: 'snap', KeyO: 'overdub', KeyB: 'tap', KeyM: 'click', KeyP: 'steps', Semicolon: 'mute', Quote: 'solo' };
 /* Q and M are left out: ⌘Q ⌘M are the Mac's before they are ours; snap and click
@@ -254,7 +254,7 @@ function layerNow() {
     return { id: 'tools', desk: true, dead: 'Minus Equal BracketLeft BracketRight Backquote Backslash Comma Period', out, hue: '#FFB547', line: 'tools · with ⇧: redo, save as, whole patch · arrows turn finely' }; }
   if (S.mSel) { const out = {}; for (const c in DJCODE) out[c] = [W().pad(djName(DJCODE[c])).replace('High-pass', 'Hi‑pass').replace('Low-pass', 'Lo‑pass').replace('Build-up', 'Build'), djName(DJCODE[c]) === 'roll' ? ST.padName(DJCODE[c]).slice(5) : printed(c), 'lay pad' + (djHeld[DJCODE[c]] || djLatch[DJCODE[c]] ? ' now' : '')];
     for (const c in GMCODE) out[c] = [W().trick(GMFX[GMCODE[c]].n).replace('Any pitch', 'Pitch'), W().tip(GMFX[GMCODE[c]].n), 'lay pad' + (gmHeld[GMCODE[c]] || gmLatch[GMCODE[c]] ? ' now' : '')];
-    out.Enter = S.layer >= 2 ? [onEnter(), onEnter() === 'close' ? 'back to the desk' : 'an effect', 'lay'] : ['edit', 'the effects', 'lay'];
+    out.Enter = S.layer >= 2 ? [onEnter(), onEnter() === 'close' ? 'to the notes' : 'an effect', 'lay'] : ['edit', 'the effects', 'lay'];
     return { id: 'pads', desk: true, dead: 'Backquote Backslash', play: /^Key[QWERTYUIOP]$/, out, hue: '#F7F4FF', stay: true, line: 'hold a pad: effects on the home row, note tricks under it' }; }
   return null;
 }
@@ -354,7 +354,7 @@ ST.texts.push(() => {
       const ln = i && S.patterns[S.editPat] && S.patterns[S.editPat].lanes[i];
       top = i ? (pr && W().name(pr.name).replace(/^(\w+) Snare$/, '$1 Snr')) || 'ch ' + i : 'Master'; sub = i ? (ln && ln.mute ? 'muted' : ln && ln.solo ? 'solo' : '') : '';
       kind = 'ch' + (top.length > 7 ? ' long' : '') + ((i === 0 ? S.mSel : i === S.curPreset && !S.mSel) ? ' sel' : ''); hue = HUE[i];
-    } else if (c === 'Escape') { top = escDoes(); sub = S.layer === 1 && !LY ? 'hold: mic' : ''; kind = 'go';
+    } else if (c === 'Escape') { top = escDoes(); sub = top === 'back' ? 'to the notes' : S.layer === 1 && !LY ? 'hold: mic' : ''; kind = 'go';
     } else if (CTRL[c]) { [top, sub, kind] = CTRL[c]; if (!top) { top = sub; sub = ''; } }
     else if (MIX[c] && S.layer >= 1 && !(S.mSel && /^Bracket/.test(c))) [top, sub, kind] = MIX[c];
     else { top = printed(c); sub = ''; }
