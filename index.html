@@ -1576,7 +1576,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-24.1452';
+const BUILD='2026-12-24.1518';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -7706,7 +7706,11 @@ function distCurve(typ,drv){
       case 'soft': y=Math.tanh(k*x); break;
       case 'hard': y=clamp(k*x,-1,1); break;
       case 'fold': {let t=k*x; t=fmod(t+1,4); y=t<2?t-1:3-t;} break;
-      case 'tube': y=x>=0?Math.tanh(k*x):Math.tanh(k*x*0.6); break;
+      /* NO CORNER (Gad, 2026-12-24: "something sounds plasticy"; then "Replace it"). This was
+         two slopes meeting at zero, and a corner buzzes under a note however quiet it gets.
+         One curve now, leaning to one side: the same warmth, within 2dB of the old level at
+         every drive, and it cleans up as the note fades. */
+      case 'tube':{const b=Math.min(1.2*drv,0.35); y=Math.tanh(0.8*k*x+b)-Math.tanh(b);} break;
       case 'fuzz': y=Math.sign(x)*(1-Math.exp(-Math.abs(k*x))); break;
       case 'crush':{const L=2+Math.round((1-drv)*30); y=Math.round(x*L)/L;} break;
       case 'sat':  y=x*(1+k*0.4)/(1+Math.abs(k*x)); break;

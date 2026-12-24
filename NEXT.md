@@ -41,12 +41,19 @@ Gad: "keep going with more rounds". No key was remapped, no save-format change.
 NOT TESTED: a real microphone, a real file dropped by hand, an export to its end by ear.
 `teach` counts 21 on this build AND on the one before it; `keys` 19 of 950 (20 before).
 
+## 2026-12-24 — THE TUBE CURVE HAS NO CORNER ANY MORE (Gad: "Replace it")
+
+`distCurve`, one line, so the effect, the drawn curve, the library and the dice all have it: tanh(.8kx+b)-tanh(b), b up to
+.35. Not a copy of `asym`, which is up to 4.6dB quieter on heavily driven sounds. On a sine: within 1.6dB of the old level at every
+drive tried, buzz above 3k on a quiet note -70dB to none. 17 library sounds use it; 16 played old and new: loudness within
+about 2dB, no bad numbers. Sounds with noise or free phase move up to 3.5dB against THEMSELVES, so read those with care.
+Heavily driven sounds barely change up top: there the drive itself is the brightness. No save-format change.
+
 ## 2026-12-24 — BASS ROUND 4 JUDGED, ROUND 5 READY (http://localhost:3036/lab/audition.html)
 
 Round 4: 15 of 18 new kept, 2 of them starred (scream-0, colour-2). Killed: jump-2, tear-3, growl-1 (sub only 26%).
 THE PAIRS: `asym` kept 3 of 3; the same sounds on `tube` killed 2 of 3 (model, reese; acid kept both ways). Small, but it
-agrees with the measurement below. OPEN, needs Gad's yes: the engine's own `tube` still has the corner, and so do the
-library and the dice.
+agrees with the measurement below. The engine's own `tube` was replaced after this, see above.
 Gad: "keeps getting better, less cheap, could go dirtier at times... even more expensive and polished".
 EXPENSIVE, measured (`lab/ref.py`, 346 bass one shots from Gad's own folders, medians): 2-5k -28dB against our -43,
 5-10k -39 against -70, sides up high -26 (wide ones -12) against none. Both stars were among the only 3 wide sounds.
