@@ -65,7 +65,19 @@ Gad: "keep going with more rounds". No key was remapped, no save-format change.
 NOT TESTED: a real microphone, a real file dropped by hand, an export to its end by ear.
 `teach` counts 21 on this build AND on the one before it; `keys` 19 of 950 (20 before).
 
-## 2026-12-24 — KEYS ROUND 1 JUDGED, ROUND 2 IS UP (http://localhost:3036/lab/audition.html)
+## 2026-12-24 — KEYS ROUND 2 JUDGED, ROUND 3 IS UP (http://localhost:3036/lab/audition.html)
+
+ROUND 2 (`lab/picks/keys-2.json`): 25 of 36 kept, NO stars, 11 killed. "lots of repetition, we need much more variation of textures".
+Killed: both stage, both suitcase, both digital, phased, bowl, one house, one upright, one thumb. The rhodes is out for now: two tries, two kills.
+Kept: wurli x2, tape x2, and nearly all the struck ones. Hammer noise twins: no answer (both upright takes kept, thumb kept only without it).
+WHY IT WAS REPETITIVE, measured: 216 of about 330 working oscillators in rounds 1 and 2 were plain sines, most with the same pong delay and room.
+Two takes of one recipe sit 1.0 to 2.5 apart on `lab/texture.py`, where two instruments sit about 10.
+ROUND 3 (`lab/keys3.js`): 31 sounds, ONE take each, each made a different way (breath, bow, sync, ring, phase, grain, tables, folding,
+crushed, reeds, vowels, motion). Closest pair 4.6 (round 2: 1.0), typical 13.1 (10.4). One thrown out for being too near.
+Also found: `verb` mode 3 (room) is MONO, so a patch with only that has no width at all.
+RULE FROM HERE: new rounds go through lab/texture.py against everything already judged, and no two takes of one recipe in a round.
+
+## 2026-12-24 — KEYS ROUND 1 JUDGED, HOW ROUND 2 WAS BUILT
 
 ROUND 1 (`lab/picks/keys-1.json`): 11 of 18 kept, stars on felt and tongue, 1 of 3 of today's keys kept (KE06). No notes, but in chat:
 "add more variations, some i killed just cause of execusion but direction was good".

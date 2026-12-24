@@ -34,6 +34,7 @@ const kit = h => {
 const tine = (s, h, { bark = 0.2, ping = 0.12, bar = 0.3, len = 3, thud = 0.35 } = {}) => { const A = s.A;
   const c = s.o('sin', 1, 0.6), m = s.fm(1, bark, c), t = s.o('sin', h.pick([6.27, 7.1]), ping), b = s.o('sin', 1, bar, { fine: h.r(1.5, 3, 1) }), n = s.o('brwn', 1, thud);
   s.amp(0.001, len, 0, h.r(0.18, 0.3), -20); s.fall(h.r(0.2, 0.35), t); s.env(0.001, len * 0.6, 0.15, 0.3, 0, [A.lvl(m), 85]); s.fall(0.05, n); return { c, m, t, b, n }; };
+LAB.kit = kit;
 LAB.keys2 = {
  /* STAGE: neo soul Rhodes. Round, close, almost no effects, the bell only when you ask */
  stage: h => { const s = kit(h), A = s.A, q = tine(s, h, { bark: h.r(0.1, 0.18), ping: h.r(0.05, 0.1), len: h.r(3, 4.2) });
