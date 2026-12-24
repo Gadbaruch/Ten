@@ -21,7 +21,9 @@ def pick(rd, pre, metas, want, yard):
     rnd = random.Random(rd); P = {}
     for f in sorted(glob.glob(os.path.dirname(O)+'/picks/bass-*.json')): P.update({p['id']: p for p in json.load(open(f))['picks'].values() if p.get('v')})
     old = {p['id']: {'src': 'kept', 'arch': p['id'], 'data': p['data']} for p in P.values() if p['v'] != 'kill'}
-    a = [(k, meta[k]) for k in got]+[(k, old[k]) for k in rnd.sample(sorted(old), yard)]; rnd.shuffle(a)
+    # out/meta-pairs-<round>.json, if there is one: the same sound twice with one thing changed, to settle a question by ear
+    pr = f'{O}/meta-pairs-{rd}.json'; pairs = json.load(open(pr)) if os.path.exists(pr) else {}
+    a = [(k, meta[k]) for k in got]+[(k, old[k]) for k in rnd.sample(sorted(old), yard)]+list(pairs.items()); rnd.shuffle(a)
     json.dump([{'n': i+1, 'id': k, **m} for i, (k, m) in enumerate(a)], open(f'{O}/{rd}-key.json', 'w'))
     D = [np.linalg.norm(V[a]-V[b]) for a in got for b in got if a < b]; print('how far apart, median', round(float(np.median(D)))); print(len(got), 'new', {k: sum(g.split('-')[1] == k for g in got) for k in by}, yard, 'kept before')
 def save(f, x):

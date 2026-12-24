@@ -41,6 +41,21 @@ Gad: "keep going with more rounds". No key was remapped, no save-format change.
 NOT TESTED: a real microphone, a real file dropped by hand, an export to its end by ear.
 `teach` counts 21 on this build AND on the one before it; `keys` 19 of 950 (20 before).
 
+## 2026-12-24 — BASS ROUND 3 JUDGED, ROUND 4 READY (http://localhost:3036/lab/audition.html)
+
+Round 3: 17 of 20 new kept (round 2: 6), 4 of 4 earlier keeps kept. Killed: slung, solid, worn. `lab/picks/bass-3.json`.
+Gad: "a big step up, still something sounds too cheap digital, maybe a distortion layer that is subtle... plasticy".
+PLASTIC: the `tube` curve is tanh(kx) above zero and tanh(.6kx) below, a CORNER at zero. Its buzz sits at -54dB under
+the note at every level (soft and a biased tanh: under -165). 10 of the 17 keeps use it. `asym` is the smooth one.
+Same sound, `asym` for `tube`, held note, above 3kHz: model -58.9 to -85.0, reese -61.1 to -83.0, acid -54.2 to -83.2.
+NOT PROVED BY EAR: round 4 holds those three both ways, unmarked (src pair-tube / pair-smooth in the key).
+The engine's `tube` is untouched: changing it changes every saved sound that has it. Gad's call, after the pairs.
+Round 4: `lab/bass4.js`, 16 modern recipes, 18 new + 3 pairs. 64 rolled, 62 clean, 0 late, no clipping.
+Found on the way, each measured with one LFO on one dial: `ltr` 0 is RETRIG, 1 is FREE (round 3's growl was free by
+mistake); two modulators on one fx dial, the LFO is not heard; fm level on the phase engine moved the colour x1.10, on
+the normal engine x2.05; the fx `vowel` filter did not answer an LFO on p1 at all (x1.00), the `vowl` voice filter does.
+NEXT: join picks with the key, read the pairs first, then shelve what won.
+
 ## 2026-12-24 — "ch4 still breaks the app" (Gad): FOUND, FIVE CHORD SLOTS
 
 He pasted the sound (KE02). Five play slots, each a chord, each chording the notes of the one before:
