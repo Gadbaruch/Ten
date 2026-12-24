@@ -28,8 +28,13 @@ ST.chord = k => { const fl = {}; for (const c of k.slice(0, -1)) { if (FLAG[c]) 
 /* ---- what the engine can list itself, so it is never out of date ---- */
 function derived() {
   const out = [], SC = { arp: 'Arpeggiator', euc: 'Rhythm gate', delay: 'Delay', env: 'Envelopes', filter: 'Filter', lfo: 'LFO', keytrack: 'Follow the keys', mod: null, random: 'Chance', reverb: 'Reverb', grain: 'Grain', saturation: 'Saturation', phase: 'Chorus, flanger, phaser', comp: 'Compressor', quality: 'Lo‑fi', buffer: 'Repeat, reverse, stop', sound: 'Oscillators' };
+  const TOO = { arp: 'arpeggio', euc: 'euclid euclidean', delay: 'echo dub', env: 'envelope adsr attack decay sustain release', filter: 'cutoff lowpass highpass muffled', lfo: 'wobble vibrato movement tremolo', reverb: 'room hall space', saturation: 'distortion overdrive warm drive', comp: 'sidechain side chain duck ducking pump pumping limiter clip glue louder', quality: 'bitcrusher crush', buffer: 'stutter', random: 'probability', lsh: 'eq equaliser equalizer bass', hsh: 'eq equaliser equalizer treble', peq: 'eq equaliser equalizer bell', hmnz: 'human loose feel', rtc: 'roll repeat trap', chord: 'chords harmony triad', grv: 'swing shuffle', len: 'staccato short sustain long' };
   for (const c in OPTRACK) { const T = OPTRACK[c], n = SC[T.name]; if (n === null) continue; const ch = c === 'Slash';
-    out.push({ id: 'sc-' + c, g: 'Parts of a sound', n: n || W.title(T.id, T.name, true), k: ch ? ['AltLeft', 'KeyM'] : ['AltLeft', c], hold: 1, t: ch ? 'then /' : T.nav ? 'then the arrows. ⌫ removes it' : 'then ↑↓', at: 'edit', sel: '.ss-rk-add', m: 'in the editor', w: T.name + ' ' + T.id + ' effect' }); }
+    out.push({ id: 'sc-' + c, g: 'Parts of a sound', n: n || W.title(T.id, T.name, true), k: ch ? ['AltLeft', 'KeyM'] : ['AltLeft', c], hold: 1, t: ch ? 'then /' : T.nav ? 'then the arrows. ⌫ removes it' : 'then ↑↓', at: 'edit', sel: '.ss-rk-add', m: 'in the editor', s: T.name === 'comp' ? 'its type Duck is sidechain: it dips when another channel plays' : '', w: T.name + ' ' + T.id + ' effect ' + (TOO[T.name] || '') }); }
+  /* and each kind of part the + offers, with the words people know it by */
+  const seen = new Set(out.map(f => f.n).concat(['Comp', 'Saturate', 'Phase', 'Arp', 'Euclid', 'Envelope', 'Quality', 'Buffer', 'Repeats']));
+  for (const [rid, what] of [['osc', 'an oscillator'], ['flt', 'a filter'], ['mod', 'a modulator'], ['fx', 'an effect'], ['ply', 'a play style']]) for (const [n, does, o] of ST.addable(rid)) { if (seen.has(n)) continue;
+    out.push({ id: 'add-' + rid + '-' + o, g: 'Parts you can add', n, s: what + (does ? ': ' + does : ''), at: 'edit', sel: '.ss-rk-add[data-r="' + rid + '"]', m: 'the + by its group', w: 'add ' + (TOO[o] || '') }); }
   for (const x of setVis()) if (x.g !== 'Look') out.push({ id: 'set-' + x.n, g: 'Settings', n: W.set(x.n), s: W.setSay(x.n) || '', at: 'set', sel: '#pg-sr' + SETTINGS.indexOf(x), m: 'Settings', w: x.n });
   for (const c in DJCODE) { const n = djName(DJCODE[c]); if (n && n !== 'off') out.push({ id: 'dj-' + c, g: 'Master', n: 'Pad: ' + W.pad(n), k: [c], hold: 1, t: 'after 0', at: 'page', sel: '#pg-pads', m: 'the Master page', w: n + ' performance effect dj' }); }
   for (const c in GMCODE) { const x = GMFX[GMCODE[c]]; out.push({ id: 'gm-' + c, g: 'Master', n: 'Trick: ' + W.trick(x.n), s: x.d, k: [c], hold: 1, t: 'after 0', at: 'page', sel: '#pg-notes', m: 'the Master page', w: x.n }); }
@@ -46,13 +51,13 @@ const place = () => { const b = $('st-body').getBoundingClientRect(), s = $('st-
 function toggle(on) { open = on == null ? !open : on; el.className = open ? 'open' : ''; nav.className = open ? 'on' : ''; if (open) { all = ST.allFeats(); q.value = ''; place(); draw(); q.focus(); } else { q.blur(); ST.hold = null; } }
 ST.find = toggle;
 const score = (f, ws) => { const n = f.n.toLowerCase(), r = (f.g + ' ' + (f.s || '') + ' ' + (f.m || '') + ' ' + (f.w || '')).toLowerCase(); let s = 0;
-  for (const w of ws) { if (n.startsWith(w)) s += 6; else if (n.includes(w)) s += 4; else if (new RegExp('(^|[^a-z])' + w.replace(/[^\w]/g, '\\$&')).test(r)) s += 2; else if (r.includes(w)) s += 1; else return 0; } return s; };
+  for (const w of ws) { if (n.startsWith(w)) s += 6; else if (new RegExp('(^|[^a-z])' + w.replace(/[^\w]/g, '\\$&')).test(n)) s += 4; else if (new RegExp('(^|[^a-z])' + w.replace(/[^\w]/g, '\\$&')).test(r)) s += 2; else return 0; } return s; };
 function draw() {
   const ws = q.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  rows = ws.length ? all.map((f, i) => [score(f, ws), i, f]).filter(x => x[0]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(x => x[2]) : all.filter(f => !/^(set-|dj-|gm-)/.test(f.id));
+  rows = ws.length ? all.map((f, i) => [score(f, ws), i, f]).filter(x => x[0]).sort((a, b) => b[0] - a[0] || a[1] - b[1]).map(x => x[2]) : all.filter(f => !/^(set-|dj-|gm-|add-)/.test(f.id));
   sel = Math.min(sel, Math.max(0, rows.length - 1)); let g = '';
   list.innerHTML = rows.map((f, i) => { const h = !ws.length && f.g !== g ? `<h4>${esc(g = f.g)}</h4>` : '';
-    return h + `<div class="fd-r${i === sel ? ' on' : ''}" data-i="${i}"><div><b>${esc(f.n)}</b><span>${esc([f.s, f.m && 'Mouse: ' + f.m].filter(Boolean).join('. '))}</span></div><p>${ready(f) ? (f.hold ? '<i>hold</i>' : '') + caps(f) + (f.t ? `<i>${esc(f.t)}</i>` : '') : '<i>mouse only</i>'}</p>${f.run ? '<button type="button" class="fd-go">Do it</button>' : ''}</div>`; }).join('')
+    return h + `<div class="fd-r${i === sel ? ' on' : ''}" data-i="${i}"><div><b>${esc(f.n)}</b><span>${esc([f.s, f.m && 'Mouse: ' + f.m].filter(Boolean).join('. '))}</span></div><p>${ready(f) ? (f.hold ? '<i>hold</i>' : '') + caps(f) + (f.t ? `<i>${esc(f.t)}</i>` : '') : /^add-/.test(f.id) ? '<i>click to see where</i>' : '<i>mouse only</i>'}</p>${f.run ? '<button type="button" class="fd-go">Do it</button>' : ''}</div>`; }).join('')
     || '<div class="fd-no">Nothing by that name. Try a plainer word, like “louder” or “record”.</div>';
 }
 /* its keys, lit on the drawn keyboard while the line is under the mouse */

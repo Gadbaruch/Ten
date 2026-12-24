@@ -3,7 +3,7 @@
 Written by `node tools/features.js` from `ui/features.js`. Do not edit by hand.
 The Find window (⌘F) also lists what the engine names itself: the parts of a sound, every setting, the pads and the note tricks.
 
-107 features. 99 by key and mouse, 8 by key only, 0 by mouse only. All of them in Find.
+108 features. 99 by key and mouse, 8 by key only, 1 by mouse only. All of them in Find.
 
 ## Play
 
@@ -86,6 +86,7 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Change what a part is | left ⌥ + ] or [ | the first menu on the part |
 | Change its mode, or where it goes | left ⌥ + ' or ; and , . for the next one. ↑↓ when there are more | the menus on the part |
 | Go to the next part | ' or ;. Also ⌥ ←→, from the main screen too | click it |
+| One note at a time, or many. Glide | **none** | the Voice part |
 | Add a part | left ⌥ + = | the + by each group |
 | Remove a part | left ⌥ + - | remove, on the part |
 | This sound as text | left ⌘ + J | click left ⌘, then the key |

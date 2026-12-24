@@ -513,9 +513,12 @@ ST.order = (specs, M) => { const ix = specs.map((x, i) => i);
   if (M && M.prs) return ix.filter(i => !inSide(S.presets[S.editSnd], specs[i].k));      // the engine and the sounds are the list's, not the arrows'
   const hd = specs.map(sp => { const d = { sp: sp && sp.type ? sp : null, lbl: sp && (sp.lbl || sp.k) }; d.kind = ctlKind(d); return isHead(d); });
   return ix.filter(i => hd[i]).concat(ix.filter(i => !hd[i])); };
+/* everything a group's + offers, for Find: [name, what it does, the engine's word] */
+ST.addable = rid => { const M = MODULES.find(m => m && m.id === rid), sp = M && M.params && M.params({ typ: 0, src: 0, wave: 0 })[0]; if (!sp) return [];
+  return optsOf(sp).filter(x => x.k > 0).map(x => [ST.word.kind(rid, x.o), ST.word.does(rid, sp.lbl, x.o), String(x.o)]); };
 const X = c => c.rm ? `<button type="button" class="sc-x" title="remove this slot (undo brings it back)">×</button>` : '';
 function tileHtml(c) {
-  return `<div class="tl" id="${ID(c, 'c')}"><i class="tl-p${c.ek ? '' : ' none'}" id="${ID(c, 'm')}"></i><div class="tl-h"><span class="sc-t" id="${ID(c, 't')}"></span><span class="tl-v" id="${ID(c, 'mv')}"></span></div>${X(c)}</div>`;
+  return `<div class="tl${c.rid === 'vox' ? ' tl-voice' : ''}" id="${ID(c, 'c')}"><i class="tl-p${c.ek ? '' : ' none'}" id="${ID(c, 'm')}"></i><div class="tl-h"><span class="sc-t" id="${ID(c, 't')}"></span><span class="tl-v" id="${ID(c, 'mv')}"></span></div>${X(c)}</div>`;
 }
 /* ADDING SHOWS WHAT THERE IS TO ADD (2026-12-15). The + gave you a slot called
    'new', a menu saying Off, and an empty page. ↑↓ still walks the kinds. */
@@ -629,7 +632,7 @@ function build(v) {
   closeMenu();
   const sl = cellsEl.scrollLeft;
   CARDS = allCards(v); CARDS.forEach(prep);
-  const head = (j, name, add) => `<div class="ss-rk" data-j="${j}" id="ss-rk${j}">${esc(name)}${add ? `<button type="button" class="ss-rk-add" data-g="${j}" title="add a ${esc(name.toLowerCase())} slot" aria-label="add to ${esc(name.toLowerCase())}">+</button>` : ''}</div>`;
+  const head = (j, name, add) => `<div class="ss-rk" data-j="${j}" id="ss-rk${j}">${esc(name)}${add ? `<button type="button" class="ss-rk-add" data-g="${j}" data-r="${(v.groups[j] || {}).key || ''}" title="add a ${esc(name.toLowerCase())} slot" aria-label="add to ${esc(name.toLowerCase())}">+</button>` : ''}</div>`;
   cellsEl.innerHTML = (v.prst && !v.prst.bare ? `<div class="sg" id="ss-gp">${head('p', S.presets[v.pi].cat === 'kit' ? 'Pad' : 'Setup', false)}<div class="sg-t">${tileHtml(v.prst)}</div></div>` : '')
     + v.groups.map((g, gi) => `<div class="sg" id="ss-g${gi}">${head(gi, ST.word.rack(g.name), g.add)}<div class="sg-t">`
       + g.cards.map(c => tileHtml(c)).join('')
@@ -791,7 +794,7 @@ ST.texts.push(() => {
   const tied = v.master || !shape ? new Set() : links(v);
   for (const c of CARDS) {
     if (!c.el) continue;                  // the browser's own: no tile
-    put($(ID(c, 'c')), 'tl' + (c.on ? ' on' : '') + (c.off ? ' off' : '') + (c === L && shape ? ' lens' : '') + (tied.has(c.key) ? ' tied' : '') + (XY === c.key ? ' pad' : '') + (c.rid === 'mod' ? ' md' : ''), 'class');
+    put($(ID(c, 'c')), 'tl' + (c.rid === 'vox' ? ' tl-voice' : '') + (c.on ? ' on' : '') + (c.off ? ' off' : '') + (c === L && shape ? ' lens' : '') + (tied.has(c.key) ? ' tied' : '') + (XY === c.key ? ' pad' : '') + (c.rid === 'mod' ? ' md' : ''), 'class');
     { /* at rest: its name and its one number. Under a drag: both params, by name */
       const q = xyOf(c), m = c.dials[mainOf(c)], dx = c.dials[q.x], dy = c.dials[q.y], pad = XY === c.key;
       const pn = d => word.param(d.lbl, c.rid);

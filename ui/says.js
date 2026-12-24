@@ -23,7 +23,13 @@ const part = s => PART[String(s).toLowerCase()] || String(s).toLowerCase(), a1 =
 const dest = s => { const p = W.place(s); return p === s ? s.replace('·', ' ') : p; }, src = s => ({ env: 'an envelope', lfo: 'an LFO', vel: 'velocity', key: 'the key', rnd: 'chance', press: 'pressure', flw: 'another channel', macro: 'a macro' })[s] || s;
 const dial = s => W.param(s);
 const silent = () => { try { return S.patterns[S.editPat].lanes.every((l, i) => !i || !l || !l.events.length); } catch (_) { return false; } };
+/* the engine says '~ notes' for a roll on an empty channel too. How many there
+   were is what the last tick saw, so the line is worked out once per message */
+const had = {}; let rollAt = 0, rollSaid = '';
+const rolled = m => { if (flashUntil === rollAt) return rollSaid; rollAt = flashUntil; return rollSaid = (had[m[1]] === 0 ? 'wrote notes on ' : 'varied the notes on ') + chn(m[1]) + BACK; };
+if (window.STUDIO.texts) window.STUDIO.texts.push(() => { const r = /^~ (?:varied )?notes · ch (\d)/.exec(flashMsg); if (r) rolled(r); const p = S.patterns[S.editPat]; for (let i = 1; i < 10; i++) had[i] = p && p.lanes[i] ? p.lanes[i].events.length : 0; });
 const RX = [
+  [/ · (?:↑↓|\[ \]|←→) .+ · /, m => /has no/.test(m.input) ? null : ''],
   [/^scene (\w) from (\w)$/, m => 'scene ' + m[1].toUpperCase() + ' starts as scene ' + m[2].toUpperCase() + GAP + 'change it, ' + m[2].toUpperCase() + ' stays as it was' + BACK], [/^row (\w) from (\w)$/, m => 'every clip ' + m[1].toUpperCase() + ' starts as clip ' + m[2].toUpperCase() + GAP + 'change them, ' + m[2].toUpperCase() + ' stays as it was' + BACK],
   [/^drop audio → channel (\d)( · the cloud)?/, m => 'let go to put it on ' + chn(m[1]) + (m[2] ? ' as a cloud of grains' : GAP + 'hold ⌥ for a cloud of grains')], [/^sample → op (\d) · (.+)/, m => m[2] + ' is on oscillator ' + m[1]], [/^granular → channel (\d) · (.+?) —/, m => m[2] + ' is a cloud on ' + chn(m[1]) + GAP + 'the letters play it' + BACK], [/^audio → channel (\d) · (.+) \(([\d.]+)s\)/, m => m[2] + ' is on ' + chn(m[1]) + ', ' + m[3] + ' seconds' + (T.playing ? '' : GAP + 'space plays it') + BACK],
   [/^⟳ mic latched/, () => 'the microphone stays open' + GAP + 'esc closes it'], [/^⟳ (.+?) latched — digits/, m => m[1] + ' stays on: the digits keep doing it' + GAP + 'esc ends it'], [/^⟳ (.+?) latched — play/, m => 'the ' + part(m[1]) + ' stays open while you play' + GAP + 'esc closes it'], [/^latch — released (\d+)/, m => 'let go of ' + some(m[1], 'note')], [/^released a stuck/, () => ''],
@@ -141,6 +147,7 @@ function tidy(m) {
 }
 W.flash = m => {
   const u = /^(undo|redo): (.*)/.exec(m); if (u) return (u[1] === 'undo' ? 'took back ' : 'put back ') + W.what(u[2]) + GAP + (u[1] === 'undo' ? '⌘ ⇧ Z puts it back' : '⌘ Z takes it back');
+  if (/^~ (?:varied )?notes · ch \d/.test(m)) return rolled(/ch (\d)/.exec(m));
   const a = old(m); if (a !== m) return a;
   for (const [re, f] of RX) { const x = re.exec(m); if (!x) continue; const s = f(x); if (s != null) return s; }
   return tidy(m);

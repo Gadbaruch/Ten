@@ -154,7 +154,7 @@ function scopeLayer(H) {
     const uk = magCur(H, C), up = w(uk), sk = magAx(C)[1], side = w(sk);
     if (up) out.ArrowUD = [up, W().tip(up), 'lay now']; two('ArrowLeft', 'ArrowRight', side, ...ways(sk));
     const pairs = [];
-    for (const P of MAGPAIR) { if (P.grow) { out.Minus = ['remove', 'this one', 'lay']; out.Equal = ['add', 'another', 'lay']; continue; } const k = magCell(C, P.cell), x = w(k); two(P.lo, P.hi, x, ...ways(k)); if (x) pairs.push(P.lbl + ' ' + x + val(k)); }
+    for (const P of MAGPAIR) { if (P.grow) { out.Minus = ['remove', 'this one', 'lay']; const room = !C.holder || !C.holder[T2.id] || C.list.length < C.holder[T2.id].length; out.Equal = room ? ['add', 'another', 'lay'] : ['full', 'no more fit', 'lay empty']; continue; } const k = magCell(C, P.cell), x = w(k); two(P.lo, P.hi, x, ...ways(k)); if (x) pairs.push(P.lbl + ' ' + x + val(k)); }
     /* the letter still down: its sub-fields (env: a d s r). Riding: the next scope */
     if (!riding && !latched && C.mag.keys) for (const c in C.mag.keys) { const x = w(C.mag.keys[c]); if (x) out[c] = [x, printed(c), 'lay' + (C.mag.keys[c] === H.fld ? ' now' : '')]; }
     C.list.slice(0, 9).forEach((si, n) => { out['Digit' + (n + 1)] = [scopeWord(T2), si === C.si ? 'this one' : 'number ' + (n + 1), 'lay' + (si === C.si ? ' now' : '')]; });
@@ -177,7 +177,7 @@ function scopeLayer(H) {
   out[H.c] = [scopeWord(T2), printed(H.c), 'lay now'];
   /* a rack scope swallows every pair, the ones it has no dial for too; the arp
      and euclid leave the rest of the desk alone */
-  return { id: 'scope', out, hue, keep: riding || latched, desk: !H.nav, dead: 'Backquote ' + (H.nav ? 'Minus Equal BracketLeft BracketRight Semicolon Quote Comma Period ' : T2.size ? '' : 'Comma Period ') + (latched ? '' : 'Backslash Slash Backspace'), line: scopeWord(T2) + ' · ch ' + H.ch + '   ' + line };
+  return { id: 'scope', out, hue, keep: riding || latched, desk: !H.nav, dead: 'Backquote ' + (H.nav ? 'Minus Equal BracketLeft BracketRight Semicolon Quote Comma Period ' : T2.size ? '' : 'Comma Period ') + (latched ? '' : 'Backslash Slash Backspace'), line: scopeWord(T2) + ' on ' + nm(H.ch) + '      ' + line };
 }
 function layerNow() {
   /* one of the engine's windows is up (ui/find.js draws it): every key is its */
@@ -216,7 +216,7 @@ function layerNow() {
   if (HOLD.v || HOLD.n) { const v = HOLD.v, c = v ? 'KeyV' : 'KeyN', out = { ArrowUD: [v ? 'feel' : 'octave', v ? 'soft, hard' : 'up, down', 'lay now'], ...(v ? {} : { ArrowLeft: ['semi', 'down', 'lay'], ArrowRight: ['semi', 'up', 'lay'] }), Slash: ['dice', v ? 'vary feel' : 'vary notes', 'lay'] };
     out[c] = [v ? 'feel' : 'notes', printed(c), 'lay now'];
     if (!v) out.Backspace = ['clear notes', '⌫', 'lay'];
-    return { id: v ? 'feel' : 'notes', desk: true, dead: 'Minus Equal Backquote Backslash Comma Period' + (v ? ' Backspace ArrowLeft ArrowRight' : ''), out: others(out, 'lay empty'), hue: HUE[S.curPreset], line: (v ? 'how hard ch ' + S.curPreset + ' plays   ↑↓' : 'the pitch of ch ' + S.curPreset + '   ↑↓ octave   ←→ semitone') + '   / dice' }; }
+    return { id: v ? 'feel' : 'notes', desk: true, dead: 'Minus Equal Backquote Backslash Comma Period' + (v ? ' Backspace ArrowLeft ArrowRight' : ''), out: others(out, 'lay empty'), hue: HUE[S.curPreset], line: (v ? 'how hard ' + nm(S.curPreset) + ' plays   ↑↓' : 'the pitch of ' + nm(S.curPreset) + '   ↑↓ octave   ←→ semitone') + '   / dice' }; }
   /* held from inside another hold: each of these is a window of its own */
   if (HOLD.q) { const out = { KeyQ: ['snap', 'held', 'lay now'], KeyS: ['snap now', 'what is there', 'lay'], KeyM: ['hear it', 'grid or live', 'lay'], Digit0: ['off', 'no snap', 'lay' + (CFG.qOn ? '' : ' now')] }, G = ['', 'beats', '8ths', '8 triplet', '16ths', '8 dotted', '16 triplet', '7ths', '32nds'];
     for (let n = 1; n < 9; n++) out['Digit' + n] = [G[n], 'the grid', 'lay' + (CFG.qOn && Math.abs(CFG.grid - GRIDS[n]) < 1e-6 ? ' now' : '')];
@@ -226,7 +226,7 @@ function layerNow() {
   if (HOLD.r) return { id: 'dice', desk: true, keep: true, out: { Slash: ['dice', 'let go: roll', 'lay now'], ArrowUD: ['wild', (CFG.wild ?? 35) + '%', 'lay now'] }, hue: '#A88BFF', line: 'let go to roll      ↑↓ how wild: ' + (CFG.wild ?? 35) + '%' };
   if (KM.metaR && S.layer >= 2 && !S.mSel) return { id: 'note', desk: true, keep: true, out: { ArrowUD: ['this note', 'and no other', 'lay now'] }, hue: HUE[S.editSnd], line: 'the lit dial, for the last note you played only      ↑↓' };
   if (KM.tl && KM.scp && KM.shl) return { id: 'tools', desk: true, dead: 'Minus Equal BracketLeft BracketRight Backquote Backslash Comma Period', out: CHSEL.size > 1 ? { KeyK: ['one kit', 'of these', 'lay now'] } : {}, hue: '#FFB547', line: CHSEL.size > 1 ? 'K makes these ' + CHSEL.size + ' channels one kit' : 'pick channels first: right ⇧ and their digits' };
-  if (KM.scp || KM.altLatch) { const out = racks({}), deep = S.layer >= 2, P = deep ? safe9(() => partHere()) : null; let line = 'hold a letter to open that part of ch ' + S.curPreset + (deep ? '' : ': it stays open   ←→ the parts   [ ] its kind   - = remove, add');
+  if (KM.scp || KM.altLatch) { const out = racks({}), deep = S.layer >= 2, P = deep ? safe9(() => partHere()) : null; let line = 'hold a letter to open that part of ' + nm(S.curPreset) + (deep ? '' : ': it stays open   ←→ the parts   [ ] its kind   - = remove, add');
     if (KM.altLatch) { line = 'parts stay on: ' + line; out.AltLeft = ['done', 'letters play', 'lay now']; }
     if (!deep && !S.mSel) { const w = (a, b, x, y, z) => { out[a] = [x, y, 'lay']; out[b] = [x, z, 'lay']; }; w('ArrowLeft', 'ArrowRight', 'part', 'previous', 'next'); w('BracketLeft', 'BracketRight', 'kind', 'previous', 'next'); w('Semicolon', 'Quote', '2nd menu', 'previous', 'next'); w('Comma', 'Period', '3rd menu', 'previous', 'next'); out.Minus = ['remove', 'this part', 'lay']; out.Equal = ['add', 'a part', 'lay']; out.Slash = ['dice', 'this part', 'lay']; }
     if (deep) {
@@ -339,7 +339,7 @@ function standing() {
   if (CHSEL.size) return nm([...CHSEL][0]) + ' is picked      right ⇧ and another digit adds one      esc lets go';
   if (S.mSel || !p) return '';
   const solo = CHANS().filter(i => i && p.lanes[i] && p.lanes[i].solo);
-  if (solo.length) return 'you only hear ' + solo.map(nm).join(', ') + "      left ⇧ and ' ends it" + (solo.includes(ch) ? '' : ', on ch ' + solo[0]);
+  if (solo.length) return 'you only hear ' + solo.map(nm).join(', ') + "      left ⇧ and ' ends it" + (solo.includes(ch) ? '' : ', on ' + nm(solo[0]));
   if (p.lanes[ch] && p.lanes[ch].mute) return nm(ch) + ' is muted      left ⇧ and ' + ch + ' brings it back';
   return '';
 }
@@ -439,7 +439,7 @@ ST.measures.push(r => {
   const u = Math.max(28, Math.min((b.width - 14 * 6) / 15, (b.height - 40 - 4 * 6) / 5));
   host.style.setProperty('--u', u.toFixed(1) + 'px');
   /* height is what runs out, not width: a key is as wide as a word needs */
-  host.style.setProperty('--uw', Math.min((b.width - 14 * 6) / 15, u * 1.42).toFixed(1) + 'px');
+  host.style.setProperty('--uw', Math.min((b.width - 14 * 6) / 15, u * 1.72).toFixed(1) + 'px');
   R = {};
   for (const c in K) R[c] = r(K[c].n);
 });

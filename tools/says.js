@@ -9,7 +9,7 @@
 const fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 const src = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const names = ['', 'Kick', 'Snare', 'Hats', 'Perc', 'Bass', 'Chords', 'Keys', 'Lead', 'Cloud'];
-Object.assign(globalThis, { window: globalThis, STUDIO: {}, S: { presets: names.map(n => n ? { name: n, mix: { pan: 0.3 } } : null), curPreset: 4 }, T: { playing: false }, focusCh: () => 4, procPresets: () => [], document: { getElementById: () => null } });
+Object.assign(globalThis, { window: globalThis, STUDIO: {}, S: { presets: names.map(n => n ? { name: n, mix: { pan: 0.3 } } : null), curPreset: 4 }, T: { playing: false }, flashUntil: 0, focusCh: () => 4, procPresets: () => [], document: { getElementById: () => null } });
 for (const f of ['words', 'says']) (0, eval)(fs.readFileSync(path.join(root, 'ui/' + f + '.js'), 'utf8').replace('"use strict";', ''));
 /* the hardware pages: a board's own diagnostics, read by whoever is wiring one up */
 const HARD = /^(hid|LEARN|learn |CALIBRATE|calibration|soft |now 10|hard |those two passes|◎ (calibrated|hid)|yellow = |lights back|write failed|fun60|led write|window — velocity|floor — |the board sent|code error|retune|auto-roll stopped|unhandled|slot 65|· \S+ (→|—)|focused|timeline O)/;

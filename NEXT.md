@@ -1,5 +1,23 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
+## 2026-12-24 — CLIPS ON A LAPTOP, AND FIND ANSWERS MUSIC WORDS
+
+Gad: "keep going with more rounds". No key moved, no save-format change, engine untouched.
+
+- **At 1280 wide and under, clips, scenes and the meters were not there at all.** They stay down to
+  1160 now, 196px wide. Below that they still go. Keys use the width they have ("Chor..." is
+  "Chords"): 0 cut names and 0 overflow at 1000 to 1728, in Plum, Night and Bone.
+- **Find did not know "sidechain", "glide", "chord", "mono", "arpeggio" or "mixer"**, and "verse" found
+  "reverse". It lists every kind of part the + offers, from the names in ui/words.js
+  (`ST.addable`), so a new kind is in Find by itself. Other words people use: `TOO` in ui/find.js.
+  Sidechain = the Compressor's type Duck, and the line says so. A word matches from its start only.
+  "pitch bend" finds nothing: nothing here is called that.
+- / on an empty channel said "varied the notes": it says "wrote notes on Keys".
+- A held part names the channel ("filter on Keys"), a full rack says "full" on = instead of "add".
+
+ui 75/0, strip 62/0, moves 22/0, mods 45/45, teach 21/0, features 0 wrong of 215, hints 49 true,
+keys 19 flagged as before (holds, dice, ends of a range), frames 8.2ms median, p95 10.9.
+
 ## 2026-12-24 — EVERY MESSAGE IN WORDS, AND A NEW SCENE THAT IS NOT SILENCE
 
 Gad: "keep going with more rounds". No key was remapped, no save-format change.
