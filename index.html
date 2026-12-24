@@ -796,6 +796,19 @@ const CHEXT=[['—',[]],['7',[10]],['M7',[11]],['9',[10,14]],['11',[10,14,17]],[
    voicing params, replay to hear it. Keys you never touched fall back to the
    LAYOUT: 'key' builds the diatonic triad of the played degree from the
    global scale; 'free' plays the slot's own chord. rt shifts a key's root. */
+/* CHORD SLOTS MULTIPLY, SO A STACK OF THEM HAS TO BE BOUNDED (Gad, 2026-12-24: "ch4
+   still breaks the app... a short noise and then no more sound but meters are
+   jumping in slow frame rate"). Each slot chords every note the one before it made:
+   his KE02 had five slots of a six note chord, 7776 notes from ONE key. The voice cap
+   steals only after each is built, so the audio ran at 8% of real time. A pitch now
+   sounds once however many slots land on it, and past 24, the most voices a channel
+   keeps, the notes nearest the key you pressed stay. One slot is untouched. */
+const CHORDMAX=24;
+function chordStack(ms,sl,root){
+  const out=[...new Set(ms.flatMap(m=>{const q=chordShapeFor(sl,m);return q.iv.map(o=>m+q.rt+o);}))];
+  return out.length<=CHORDMAX?out
+    :out.sort((a,b)=>Math.abs(a-root)-Math.abs(b-root)||a-b).slice(0,CHORDMAX).sort((a,b)=>a-b);
+}
 function chordShapeFor(sl,midi){
   if(Math.round(sl.map||0)!==1)return {iv:chordShape(sl),rt:0};
   const pc=pcOf(midi);
@@ -1563,7 +1576,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-24.1431';
+const BUILD='2026-12-24.1445';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -13012,8 +13025,8 @@ class Engine{
       const sl=p.ply[i2];
       if(sl.typ===1&&!sl.off&&(arpIdx<0||i2<arpIdx)){
         if(durSec!=null)continue;              // already in the lane, do not chord it twice
-        midis=midis.flatMap(m=>{const q=chordShapeFor(sl,m);return q.iv.map(o=>m+q.rt+o);});
-        pads=pads.flatMap(m=>{const q=chordShapeFor(sl,m);return q.iv.map(o=>m+q.rt+o);});
+        midis=chordStack(midis,sl,midi);
+        pads=midis.slice();                    // both start as [midi] and take the same steps
         strum=sl.p2||0;   // a chord on a kit still spans pads
         chordPre=true;                         // record the CHORD, never the root
       }
@@ -13331,7 +13344,7 @@ const b2=gridBeatsAt(t);for(const en of entries)en.until=Math.min(en.until,b2);}
         for(const pick of picks){
         let hits=[pick.midi];          // chord slots placed AFTER the arp chord every step
         for(const cs of postChords){
-          hits=hits.flatMap(m=>{const q=chordShapeFor(cs,m);return q.iv.map(o=>m+q.rt+o);});
+          hits=chordStack(hits,cs,pick.midi);
         }
         const rpA=rack.find(sl=>sl.typ===13&&!sl.off);
         for(const m of hits){

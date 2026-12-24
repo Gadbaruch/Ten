@@ -23,7 +23,17 @@ Gad: "keep going with more rounds". No key was remapped, no save-format change.
 NOT TESTED: a real microphone, a real file dropped by hand, an export to its end by ear.
 `teach` counts 21 on this build AND on the one before it; `keys` 19 of 950 (20 before).
 
-## 2026-12-24 — "ch4 playing breaks the app" (Gad): ONE BAD NUMBER SILENCED EVERYTHING
+## 2026-12-24 — "ch4 still breaks the app" (Gad): FOUND, FIVE CHORD SLOTS
+
+He pasted the sound (KE02). Five play slots, each a chord, each chording the notes of the one before:
+6^5 = 7776 notes from ONE key. The voice cap steals only after a voice is built. Three keys: 23328 voices,
+audio at 0.08 of real time, worst frame 975ms, 31fps: his "short noise, then no sound, meters in slow frame rate".
+`chordStack` (both places, before and after an arp): a pitch sounds once, 24 notes at most, nearest the key kept.
+After: 72 voices, real time 1.00, worst frame 15ms. One slot is unchanged; two slots lose only their doubled notes.
+OPEN, not touched: a new play slot starts as a chord whose `ext` is p4 60, which clamps to the LAST extension, so
+"add a play slot" gives a six note chord. The `healNaN` guard below was a different, real fault, not this one.
+
+## 2026-12-24 — the first look at ch4: ONE BAD NUMBER SILENCED EVERYTHING
 
 His trigger is NOT found: a fresh set, his last five exported sets and all 198 library sounds play
 ch4 clean. What was found is why ANY such fault takes the app with it, reproduced by feeding ch4 one
