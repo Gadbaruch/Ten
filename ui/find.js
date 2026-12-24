@@ -16,8 +16,8 @@
 const ST = window.STUDIO, $ = id => document.getElementById(id), W = ST.word, P = ST.printed;
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const pause = ms => new Promise(r => setTimeout(r, ms));
-const FLAG = { MetaLeft: 'metaKey', MetaRight: 'metaKey', ShiftLeft: 'shiftKey', ShiftRight: 'shiftKey', ControlLeft: 'ctrlKey', AltLeft: 'altKey' };
-const SIDE = { MetaLeft: 'left ⌘', MetaRight: 'right ⌘', ShiftLeft: 'left ⇧', ShiftRight: 'right ⇧', ControlLeft: 'left ⌃', AltLeft: 'left ⌥', Escape: 'esc', Backspace: '⌫', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Backquote: '`' };
+const FLAG = { MetaLeft: 'metaKey', MetaRight: 'metaKey', ShiftLeft: 'shiftKey', ShiftRight: 'shiftKey', ControlLeft: 'ctrlKey', AltLeft: 'altKey', AltRight: 'altKey' };
+const SIDE = { MetaLeft: 'left ⌘', MetaRight: 'right ⌘', ShiftLeft: 'left ⇧', ShiftRight: 'right ⇧', ControlLeft: 'left ⌃', AltLeft: 'left ⌥', AltRight: 'right ⌥', Escape: 'esc', Backspace: '⌫', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Backquote: '`' };
 const cap = c => SIDE[c] || (P(c).length === 1 ? P(c).toUpperCase() : P(c));
 const caps = f => (f.k || []).map(c => `<kbd>${esc(cap(c))}</kbd>`).join('');
 const ready = f => f.k && f.k.length;

@@ -38,7 +38,7 @@ const CTRL = {
   Comma: ['oct −', ',', 'go'], Period: ['oct +', '.', 'go'], Enter: ['in', 'return', 'go'],
   Backspace: ['', '⌫', 'plain'], ShiftLeft: ['options', '⇧', 'mod'], ShiftRight: ['big steps', '⇧', 'mod'],
   ControlLeft: ['', '⌃', 'plain'], AltLeft: ['parts', '⌥', 'mod'], MetaLeft: ['tools', '⌘', 'mod'], MetaRight: ['', '⌘', 'mod'],
-  AltRight: ['', '⌥', 'mod'], CapsLock: ['', '⇪', 'plain'],
+  AltRight: ['clips', '⌥', 'mod'], CapsLock: ['', '⇪', 'plain'],
   ArrowLeft: ['', '←', 'arrow'], ArrowRight: ['', '→', 'arrow'], ArrowUD: ['', '↑↓', 'arrow']
 };
 /* on the desk and inside a sound alike, these four are the channel's mix (the
@@ -81,7 +81,7 @@ addEventListener('blur', () => down.clear());
    or a real key says otherwise): the board is drawn to be explored, and one
    pointer cannot hold two keys. The rest of the modifiers are not buttons. ---- */
 const NOCLICK = /^(Shift|Control|Alt|Meta|Caps)/;
-const STICK = { AltLeft: ['Alt', 'altKey'], MetaLeft: ['Meta', 'metaKey'], ShiftLeft: ['Shift', 'shiftKey'] };
+const STICK = { AltLeft: ['Alt', 'altKey'], AltRight: ['Alt', 'altKey'], MetaLeft: ['Meta', 'metaKey'], ShiftLeft: ['Shift', 'shiftKey'] };
 let stuck = null;
 const mods = () => stuck ? { [STICK[stuck][1]]: true } : {};
 const unstick = () => { if (!stuck) return; const c = stuck; stuck = null; ST.keyUp(c, { key: STICK[c][0] }); down.delete(c); };
@@ -217,6 +217,12 @@ function layerNow() {
     out[c] = [v ? 'feel' : 'notes', printed(c), 'lay now'];
     if (!v) out.Backspace = ['clear notes', '⌫', 'lay'];
     return { id: v ? 'feel' : 'notes', desk: true, dead: 'Minus Equal Backquote Backslash Comma Period' + (v ? ' Backspace ArrowLeft ArrowRight' : ''), out: others(out, 'lay empty'), hue: HUE[S.curPreset], line: (v ? 'how hard ' + nm(S.curPreset) + ' plays   ↑↓' : 'the pitch of ' + nm(S.curPreset) + '   ↑↓ octave   ←→ semitone') + '   / dice' }; }
+  /* right ⌥: the clips, walked like the grid they are drawn in */
+  if (KM.clp && S.layer >= 1 && !HOLD.opt) { const pi = focusCh(), sc = KM.sr || KM.shl, out = {}, who = sc ? 'scene' : pi ? nm(pi) : 'every channel';
+    const at = sc ? S.sceneAt | 0 : (S.clipAt && S.clipAt[pi || 1]) | 0, has = k => sc ? S.scenes && S.scenes[k] : (pi ? [pi] : CHANS()).some(i => S.clips && S.clips[i] && S.clips[i][k]);
+    for (let k = 0; k < 26; k++) out['Key' + String.fromCharCode(65 + k)] = [(sc ? 'scene ' : pi ? 'clip ' : 'all ') + CLIPKEYS[k].toUpperCase(), k === at ? 'here now' : has(k) ? 'play it' : 'empty', k === at ? 'lay now' : has(k) ? 'lay' : 'lay empty'];
+    const w = sc ? 'scene' : 'clip'; out.ArrowLeft = [w, 'before', 'lay']; out.ArrowRight = [w, 'next, or new', 'lay']; out.ArrowUD = ['channel', 'up, down', 'lay']; const bare = (pi && !sc ? [pi] : CHANS()).every(i => { const l = S.patterns[S.editPat].lanes[i]; return !l || !l.events.length; }); out.Enter = bare ? ['copy here', 'the one you left', 'lay'] : ['copy here', 'if it is empty', 'lay empty'];
+    return { id: 'clipgrid', out, hue: sc || !pi ? '#C9C4D8' : HUE[pi], desk: true, line: (sc ? 'scenes' : 'clips of ' + who) + '      ←→ the one beside it   ↑↓ channel' + (bare ? '   return copies the last one here' : '') + (sc ? '' : '   ⇧ scenes') }; }
   /* held from inside another hold: each of these is a window of its own */
   if (HOLD.q) { const out = { KeyQ: ['snap', 'held', 'lay now'], KeyS: ['snap now', 'what is there', 'lay'], KeyM: ['hear it', 'grid or live', 'lay'], Digit0: ['off', 'no snap', 'lay' + (CFG.qOn ? '' : ' now')] }, G = ['', 'beats', '8ths', '8 triplet', '16ths', '8 dotted', '16 triplet', '7ths', '32nds'];
     for (let n = 1; n < 9; n++) out['Digit' + n] = [G[n], 'the grid', 'lay' + (CFG.qOn && Math.abs(CFG.grid - GRIDS[n]) < 1e-6 ? ' now' : '')];

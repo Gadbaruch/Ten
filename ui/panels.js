@@ -158,8 +158,9 @@ function deskOffer() {
   const ro = r >= 0 && rCame !== undefined && rCame !== r && CHANS().some(i => full(((S.clips || {})[i] || {})[rCame])) ? { k: rCame } : null;
   return rowLast ? ro || sc : sc || ro;
 }
+ST.copyDesk = () => { if (!deskK) return false; (deskK.scene ? sceneFrom : rowFrom)(deskK.k); ST.moved(); return true; };
 nB.addEventListener('click', e => {
-  if (e.target.closest('#sp-from')) { if (deskK) (deskK.scene ? sceneFrom : rowFrom)(deskK.k); ST.moved(); return; }
+  if (e.target.closest('#sp-from')) { ST.copyDesk(); return; }
   const c = e.target.closest('.sp-s'); if (!c) return;
   const k = +c.dataset.k; if (!goScene(k)) recClip(0, k);
 });

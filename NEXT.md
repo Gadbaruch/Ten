@@ -1,5 +1,29 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
+## 2026-12-24 — REPLACE KEEPS WHAT YOU HEARD, AND RIGHT ⌥ IS THE CLIPS
+
+Gad: "when recording lots of notes on top of each other in replace mode there are extra notes
+generated where there were overwrites, expected is that it will always sound as you played".
+
+- **Nothing was added; old notes came back.** A key silences the old notes up to the lookahead
+  (150ms), and letting go lifted the marks from those the playhead had not reached: silent in the
+  take, there on the next pass. Three more of the same kind: an old note on the grid point of the
+  new one stayed, an old long note rang on under it, and **with a chord, arp or ratchet on the
+  channel Replace never erased at all**.
+- Now (`replaceUnder`, `replaceTails`): what the hold silenced goes, what lies under the new note
+  goes, a tail ends where you came in. OLD = from an earlier pass (`isOld`): two quick keys on one
+  grid point both stay. Measured, three dense passes: 10 notes played last, clip held 17 (snap off)
+  and 15 (snap on), now 10 and 10. Layer mode: 34 before and after.
+- **What it costs**: an old note up to 150ms after you let go is erased with the rest. It was
+  already silent in the take. If he wants it kept it has to SOUND, i.e. be scheduled again.
+- NOT CHANGED: tab afterwards (retro) on a midi channel still adds on top, because you hear the
+  loop while you play. Audio channels had this rule since August.
+
+**Right ⌥ did nothing. It is the clips now** (`clipKey`): ←→ the clip beside it, a new one past the
+last; ↑↓ the channel; a letter goes there; return copies the last one into an empty one; on Master
+all channels; with ⇧ the scenes. One press, one clip. No key that did something was moved.
+Right ⌘ is still a second ⌘ plus "this note only" inside a sound.
+
 ## 2026-12-24 — CLIPS ON A LAPTOP, AND FIND ANSWERS MUSIC WORDS
 
 Gad: "keep going with more rounds". No key moved, no save-format change, engine untouched.

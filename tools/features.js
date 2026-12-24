@@ -11,7 +11,7 @@ const FEATS = eval(src.slice(src.indexOf('/*FEATS*/') + 9, src.indexOf('/*END*/'
 const ids = new Set(FEATS.map(f => f.id));
 /* signature → feature ids, or '-reason' for plumbing that is not a feature */
 const CLAIMS = {
-  'MetaRight': '-a second ⌘', 'ArrowRight': 'micdev', 'sh ArrowUp': 'notetweak', 'Equal': 'addslot', 'ArrowRight/ArrowUp': '-the loop says it is at its end', 'ArrowUp': 'looplen', 'Semicolon': 'micmon', 'ArrowLeft/ArrowRight': 'micdev walk', 'Escape': 'back',
+  'AltRight': 'clipwalk clipcopy', 'MetaRight': '-a second ⌘', 'ArrowRight': 'micdev', 'sh ArrowUp': 'notetweak', 'Equal': 'addslot', 'ArrowRight/ArrowUp': '-the loop says it is at its end', 'ArrowUp': 'looplen', 'Semicolon': 'micmon', 'ArrowLeft/ArrowRight': 'micdev walk', 'Escape': 'back',
   'dpick Escape': '-the old destination list', 'ArrowUp/ArrowDown': 'walk', 'Backspace': 'silence reset clearmoves rmslot', 'Enter': 'edit', 'ControlLeft': '-the Mac\'s, left alone', 'sh Slash': 'dice dicenew dicewild', '` Enter': 'browser', 'ArrowLeft': 'browser',
   'ShiftLeft': 'settings', 'ShiftRight': 'walk', 'cmd KeyS': 'save saveas', 'cmd KeyN': 'newset', 'cmd KeyL': 'open bak', 'cmd+sh KeyK': 'fold', 'sh KeyP': 'steps', 'ms Digit': 'mute solo',
   '`+cmd KeyS': 'savepre', 'cmd KeyG': 'fold', 'ctl+dpick Slash': 'diceslot', 'KeyM': 'modadd', 'sh KeyI': 'import drop cloud', 'cmd Semicolon/Quote': 'nextpart', 'Backspace/Digit': '-a kit asks for a drum first', 'Digit': 'channel', 'Equal/Minus': 'addslot rmslot', 'Comma/Period': 'octave', 'dig Letter': 'clip scene cliprow',
@@ -34,7 +34,7 @@ const un = [], gaps = [], bad = [];
 for (const s in sigs) { const c = CLAIMS[s]; if (!c) un.push(s); else if (c.startsWith('GAP')) gaps.push(s + ' (' + c.slice(4) + ')'); else if (c[0] !== '-') for (const id of c.split(' ')) if (!ids.has(id)) bad.push(s + ' → ' + id); }
 const stale = Object.keys(CLAIMS).filter(s => !sigs[s]);
 const dup = FEATS.map(f => f.id).filter((x, i, A) => A.indexOf(x) !== i);
-const cap = { MetaLeft: 'left ⌘', MetaRight: 'right ⌘', ShiftLeft: 'left ⇧', ShiftRight: 'right ⇧', ControlLeft: 'left ⌃', AltLeft: 'left ⌥', Backspace: '⌫', Backquote: '`', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Equal: '=', Minus: '-', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'return', Escape: 'esc' };
+const cap = { MetaLeft: 'left ⌘', MetaRight: 'right ⌘', ShiftLeft: 'left ⇧', ShiftRight: 'right ⇧', ControlLeft: 'left ⌃', AltLeft: 'left ⌥', AltRight: 'right ⌥', Backspace: '⌫', Backquote: '`', Comma: ',', Period: '.', Slash: '/', Semicolon: ';', Quote: "'", BracketLeft: '[', BracketRight: ']', Equal: '=', Minus: '-', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Enter: 'return', Escape: 'esc' };
 const kt = f => f.k ? (f.hold ? 'hold ' : '') + f.k.map(c => cap[c] || c.replace(/^(Key|Digit)/, '').replace('Space', 'space').replace('Tab', 'tab')).join(' + ') + (f.t ? ' ' + f.t : '') : '';
 const cell = s => String(s || '').replace(/\|/g, '\\|').replace(/`/g, '\\`');
 let md = '# TEN: everything it does\n\nWritten by `node tools/features.js` from `ui/features.js`. Do not edit by hand.\nThe Find window (⌘F) also lists what the engine names itself: the parts of a sound, every setting, the pads and the note tricks.\n\n';
