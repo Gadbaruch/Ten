@@ -41,6 +41,16 @@ Gad: "keep going with more rounds". No key was remapped, no save-format change.
 NOT TESTED: a real microphone, a real file dropped by hand, an export to its end by ear.
 `teach` counts 21 on this build AND on the one before it; `keys` 19 of 950 (20 before).
 
+## 2026-12-24 — BASS ROUND 5 JUDGED: 15 OF 16, THREE STARS. BASS IS READY FOR THE SHELF
+
+`lab/picks/bass-5.json`. New sounds kept, round by round: 6, then 17 of 20, 15 of 18, 15 of 16. Killed: ruin-2 (fuzz stage).
+Stars: choir-1, colour-1, glass-1. With round 4's scream-0 and colour-2 that is five, all wide, three of them on the comb/rake
+bank. None of the nine two-stage `dirt` sounds is starred: 8 kept, 1 killed. Dirt is liked, resonance and air are loved.
+THE FINISH PAIRS SETTLED NOTHING: all eight kept, plain and finished alike. Do not say the finish won. Ask as a straight
+A/B if it matters. No round had a word from Gad on width.
+NEXT, needs Gad's yes: shelve the keepers (one of each pair, levels matched, duck back in, loaded from a file), feed the winning
+recipes to the dice, then keys the same way.
+
 ## 2026-12-24 — THE TUBE CURVE HAS NO CORNER ANY MORE (Gad: "Replace it")
 
 `distCurve`, one line, so the effect, the drawn curve, the library and the dice all have it: tanh(.8kx+b)-tanh(b), b up to
