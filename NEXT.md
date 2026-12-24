@@ -41,7 +41,21 @@ Gad: "keep going with more rounds". No key was remapped, no save-format change.
 NOT TESTED: a real microphone, a real file dropped by hand, an export to its end by ear.
 `teach` counts 21 on this build AND on the one before it; `keys` 19 of 950 (20 before).
 
-## 2026-12-24 — KEYS ROUND 1 IS UP, WAITING FOR GAD'S PICKS (http://localhost:3036/lab/audition.html)
+## 2026-12-24 — KEYS ROUND 1 JUDGED, ROUND 2 IS UP (http://localhost:3036/lab/audition.html)
+
+ROUND 1 (`lab/picks/keys-1.json`): 11 of 18 kept, stars on felt and tongue, 1 of 3 of today's keys kept (KE06). No notes, but in chat:
+"add more variations, some i killed just cause of execusion but direction was good".
+Killed: suitcase, tine, wurli, phased, dust (every electric piano) and house. Room pairs: celeste kept both ways, tine kept only DRY,
+sixty kept only WET. So room is decided per instrument, no rule.
+Measured: the killed fm pianos had -3 to -6dB in 800-2k where most keeps sit at -7 to -20. Both stars are struck: plain partials, each with its
+own decay, and hammer noise.
+ROUND 2 (`lab/keys2.js`): 25 instruments, 34 new sounds, 2 twins without the hammer noise (is that what he stars?). The pianos are
+rebuilt as tine, pickup, tone bar and thud, the rest is the stars' family (upright, prepared, toy, marimba, vibes, thumb, handpan,
+musicbox, bowl, harp) plus one new take on most of what was kept.
+FOUND: a patch has 10 mod slots and the lab dropped the 11th without a word. The starred felt has NO working velocity or key route because of it:
+fix that when it is shelved, and let him hear it first. keys2 throws instead.
+
+## 2026-12-24 — KEYS ROUND 1, HOW IT WAS BUILT
 
 `lab/keys1.js`: 18 instruments from guides, played as chords, held chords and a tune. 24 blind: 18 new, 3 of today's keys
 (KE04-06), 3 twins with the reverb taken out (tine, celeste, sixty): the open question is how much room keys want.
