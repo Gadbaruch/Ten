@@ -83,6 +83,12 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-24 — PADS ROUND 3 JUDGED (21 of 31, no star)
+
+Killed: ANDROID FURNACE POWERCUT COCTEAU MONOLITH KINETIC HARDLIGHT SWARM LEVIATHAN INHALE, so mostly the loud, driven, pulsing and saw-heavy ones.
+Kept over three rounds: 66 (20, 25, 21), all in `lab/picks/`, none on the shelf yet. Gad asked where supersaws go: proposed Chords as their home,
+a few in Lead, one or two slow ones in Pads. Not answered yet.
+
 ## 2026-12-24 — PADS ROUND 2 JUDGED (25 of 31 kept, no star, SUNRISE unmarked), ROUND 3 IS UP: 31 built round an effect
 
 Gad: "i think more effects and variation and bravery". Round 2 nearly all ended in the same mild chorus and hall. `lab/pads3.js`: one bold move each
