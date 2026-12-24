@@ -23,8 +23,8 @@ selected: always pass ch=5 on both builds before calling a lower count a regress
 
 QA: 1 drag the window from narrow to wide · 2 Master: - = [ ] · 3 Procedural, walk the dials
 · 4 audio channel dials · 5 an empty channel's dice key says "fill it" · 6 save menu.
-NOT TESTED: a real window drag, Tape/Bubblegum/Arcade for the channel row, `keys` after the
-last edits (19 of 950 before them, 18 before this round; the new one is Master's held ⌫).
+NOT TESTED: a real window drag. `keys` on the final build: 20 of 950 (18 before this round). The
+two new: Master's held ⌫, newly drawn, and ⌥A then /, a roll that lands on the same value 2 times in 10.
 
 ## 2026-12-24 — CAN A MODEL HEAR FOR US? Tried two, neither chooses sounds
 
