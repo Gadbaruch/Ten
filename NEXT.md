@@ -65,7 +65,21 @@ Gad: "keep going with more rounds". No key was remapped, no save-format change.
 NOT TESTED: a real microphone, a real file dropped by hand, an export to its end by ear.
 `teach` counts 21 on this build AND on the one before it; `keys` 19 of 950 (20 before).
 
-## 2026-12-24 — KEYS ROUND 2 JUDGED, ROUND 3 IS UP (http://localhost:3036/lab/audition.html)
+## 2026-12-24 — KEYS ROUND 3 JUDGED, ROUND 4 IS UP (http://localhost:3036/lab/audition.html)
+
+ROUND 3 (`lab/picks/keys-3.json`): 23 of 31 kept, 8 killed, no stars. "NICE work! even MORE variety please!"
+Killed: burnt, bowed, backwards, sunken, bronze, clang, chopped, sync: mostly the murky and clangy ones.
+ROUND 4 (`lab/keys4.js`): 33 sounds, one take each, nothing repeated. Eleven are built on TEN's own recordings (conga, cowbell, bell, sung
+vowel, steel guitar, tabla, orchestra ride, tom, triangle, shaker, wood), tuned by their measured pitch. The rest: layers that hand over,
+partials opening one by one, undertones, tremolo picking, slides, springs and telephones, aliasing. Five new parts.
+Closest pair 4.3, typical 12.5. choirpad and cellostac are CHORDS: not usable as a single note.
+`LAB.wait(patches)` loads the recordings first; a job that skips it renders noise instead.
+
+ENGINE BUG, FOUND, NOT FIXED (waiting for Gad): a one-shot recording (`play once`) in the FIRST oscillator ends the whole note when it runs
+out. Measured: wood block 0.13s plus a held saw, silent from 0.2s; the same two in the other order hold at -26dB. The voice picks `firstSrc`
+as the node whose `onended` disconnects the vca, on the ground that "they all stop together", which a one-shot does not.
+
+## 2026-12-24 — KEYS ROUND 2 JUDGED, HOW ROUND 3 WAS BUILT
 
 ROUND 2 (`lab/picks/keys-2.json`): 25 of 36 kept, NO stars, 11 killed. "lots of repetition, we need much more variation of textures".
 Killed: both stage, both suitcase, both digital, phased, bowl, one house, one upright, one thumb. The rhodes is out for now: two tries, two kills.
