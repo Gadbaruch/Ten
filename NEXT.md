@@ -12,7 +12,26 @@ by it. Same three cases after: all channels sound, 6 to 8 notes fired, 0 errors.
 198 sounds. NEEDED FROM GAD: his exported set, or that console line, to find what ch4 was doing.
 Channel digits are the array index: key 4 is S.presets[4].
 
-## 2026-12-24 — BASS ROUND 2 IS WAITING FOR GAD, and the phase engine fault is fixed
+## 2026-12-24 — BASS ROUND 3 IS WAITING FOR GAD: twenty classics, mostly dry
+
+Round 2 judged: 6 of 20 new kept (30%), 2 of 3 of Gad's own old keeps kept again (1 not voted).
+"better but still sounding cheap/basic. too wet often, not enough variations, ruff overall. maybe
+read a serum 2 guide". Votes in `lab/picks/bass-2.json`. Both rubbers stayed; every finger, fretless, dub,
+hover and ember went. Audiobox CE again 0.71 (p 0.10 alone, 0.33 paid), plain darkness also 0.71: still does not choose.
+
+Read: Attack, MusicRadar, Sound On Sound, Syntorial, Roland, NI guides, and the settings of the 19 basses in
+Gad's own Vital library (statistics only, no patch copied). `lab/bass3.js` holds what came out of it:
+- **ROUGH was the drive.** The curve is k=1+25*p1: 0.35 is ten times into the curve, 22 to 32% distortion on a
+  loud note. 0.02 to 0.12 is a working range (6 to 9%). `clip` is a 0.4ms compressor: not on a bass.
+- **WET**: median reverb mix in those 19 is 1%, delay and chorus 0. Now 4 of 20 have any space at all.
+- **BASIC**: one sine was 80 to 98% of every sound. Now the oscillators are the body (sub 34 to 99%).
+- **THE DETAIL NEVER SOUNDED.** An envelope on an oscillator's level only takes away: the slot's level IS the
+  peak. Every pick, click and breath of round 2 was written at 0.02, so it peaked at 0.02.
+- **SAME**: 20 different instruments, and line 1 is each one's own riff. Median distance 111, was 80.
+80 rolled, 80 clean. 24 sounds, 20 new and 4 kept before, http://localhost:3036/lab/audition.html
+Picks land in `lab/out/picks-bass-3.json`. Then: join with the key into `lab/picks/`, compare, `ears.py bass-3`.
+
+## 2026-12-24 — BASS ROUND 2, JUDGED, and the phase engine fault is fixed
 
 `lab/bass2.js`: ten PRODUCED recipes (sub, voice, detail, finish). 24 sounds at
 http://localhost:3036/lab/audition.html : 20 new, 4 of Gad's own round 1 keeps, unmarked. The new

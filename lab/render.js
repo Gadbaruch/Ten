@@ -44,7 +44,7 @@ LAB.play = async (ch, data, line) => {
     for (let i = 0; i < 128; i++) { const j = at + i; if (j >= 0 && j < n) { out[j * 2] = o[i]; out[j * 2 + 1] = o[128 + i]; } } });
   return { out, late };
 };
-/* jobs: [{id, data, line}] */
+/* jobs: [{id, data, line, as}]. as: the name to save the line under */
 LAB.run = async (jobs, wide = 6) => {
   if (AC.state !== 'running') await AC.resume();
   await LAB.rec(); const st = LAB.st = { n: jobs.length, done: 0, late: 0, err: [], sr: AC.sampleRate };
@@ -52,12 +52,12 @@ LAB.run = async (jobs, wide = 6) => {
   await Promise.all(Array.from({ length: wide }, async (_, k) => { await LAB.sleep(k * 180);
     while (q.length) { const j = q.shift();
       /* a run that was cut off carries on where it stopped */
-      if (j.keep && (await fetch('/lab/out/' + j.id + '-' + j.line + '.f32', { method: 'HEAD' })).ok) { st.done++; continue; }
+      if (j.keep && (await fetch('/lab/out/' + j.id + '-' + (j.as || j.line) + '.f32', { method: 'HEAD' })).ok) { st.done++; continue; }
       try { let r = await LAB.play(k + 1, j.data, j.line);
         /* a note called late is a different performance: play it again, never keep it */
         for (let t = 0; t < 3 && r.late; t++) { st.again = (st.again || 0) + 1; r = await LAB.play(k + 1, j.data, j.line); }
         if (r.late) { st.late += r.late; st.err.push(j.id + ' still late'); }
-        await fetch('/lab/save/' + j.id + '-' + j.line + '.f32', { method: 'POST', body: r.out.buffer });
+        await fetch('/lab/save/' + j.id + '-' + (j.as || j.line) + '.f32', { method: 'POST', body: r.out.buffer });
       } catch (e) { st.err.push(j.id + ': ' + String(e && e.stack || e).slice(0, 160)); }
       st.done++; } }));
   st.fin = true; await LAB.save('done', st);

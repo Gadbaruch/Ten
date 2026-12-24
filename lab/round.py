@@ -1,13 +1,13 @@
 #!/usr/bin/env python3
 """round.py pick <round> <prefix> <metas> <new> <kept before> : choose the sounds, shuffle, write out/<round>-key.json
    round.py cut <round> <title> : level the rendered lines, fold the tails, write the wavs"""
-import sys, os, json, random, wave
+import sys, os, json, random, wave, glob
 import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 import analyse as A, beat
-O = A.OUT; J = lambda n: json.load(open(f'{O}/{n}.json')); LINES = ('walk', 'long', 'bounce'); SR = A.SR
+O = A.OUT; J = lambda n: json.load(open(f'{O}/{n}.json')); LINES = {'own': 'Its own line', 'long': 'Held notes', 'walk': 'Walking'}; SR = A.SR
 def pick(rd, pre, metas, want, yard):
-    """want new sounds from measure-<pre>, plus yard of Gad's own keeps from round 1, unmarked:
+    """want new sounds from measure-<pre>, plus yard of Gad's own keeps from earlier rounds (his latest word on each), unmarked:
        the new ones have to beat what was already good enough, not the old dice"""
     meta = {k: v for m in metas for k, v in J(m).items()}
     new = [r for r in J('measure-'+pre) if not r['bad']]; V = {r['id']: np.array(r['vec']) for r in new}
@@ -18,11 +18,12 @@ def pick(rd, pre, metas, want, yard):
     while len(got) < want:
         left = [i for i in V if i not in got and sum(g.split('-')[1] == i.split('-')[1] for g in got) < 2]
         got.append(max(left, key=lambda i: min(np.linalg.norm(V[i]-V[g]) for g in got)))
-    rnd = random.Random(rd); P = json.load(open(os.path.dirname(O)+'/picks/bass-1.json'))['picks']
+    rnd = random.Random(rd); P = {}
+    for f in sorted(glob.glob(os.path.dirname(O)+'/picks/bass-*.json')): P.update({p['id']: p for p in json.load(open(f))['picks'].values() if p.get('v')})
     old = {p['id']: {'src': 'kept', 'arch': p['id'], 'data': p['data']} for p in P.values() if p['v'] != 'kill'}
     a = [(k, meta[k]) for k in got]+[(k, old[k]) for k in rnd.sample(sorted(old), yard)]; rnd.shuffle(a)
     json.dump([{'n': i+1, 'id': k, **m} for i, (k, m) in enumerate(a)], open(f'{O}/{rd}-key.json', 'w'))
-    print(len(got), 'new', {k: sum(g.split('-')[1] == k for g in got) for k in by}, yard, 'kept before')
+    D = [np.linalg.norm(V[a]-V[b]) for a in got for b in got if a < b]; print('how far apart, median', round(float(np.median(D)))); print(len(got), 'new', {k: sum(g.split('-')[1] == k for g in got) for k in by}, yard, 'kept before')
 def save(f, x):
     with wave.open(f, 'wb') as w:
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
@@ -44,7 +45,7 @@ if __name__ == '__main__':
         key = J(rd+'-key'); T = -21.
         with ProcessPoolExecutor(6) as ex: rs = list(ex.map(cut, [(rd, k['n'], T) for k in key]))
         b = beat.bed(); save(f'{O}/{rd}-beat.wav', b*10**((-19-A.lufs(np.tile(b, (2, 1))))/20))
-        json.dump({'round': rd, 'title': sys.argv[3], 'n': len(key)}, open(f'{O}/round.json', 'w'))
+        json.dump({'round': rd, 'title': sys.argv[3], 'n': len(key), 'lines': list(LINES.items())}, open(f'{O}/round.json', 'w'))
         for r, k in zip(rs, key): k.update(gain=r[2], lufs=r[1])
         json.dump(key, open(f'{O}/{rd}-key.json', 'w'))
         print('gain', min(r[2] for r in rs), '..', max(r[2] for r in rs), 'dB; loudest peak', max(r[3] for r in rs), '; clipping:', [r[0] for r in rs if r[3] >= 1], '; silent:', [r[0] for r in rs if min(r[1]) < -50])

@@ -96,7 +96,7 @@ document.addEventListener('click',e=>{
 });
 $('#note').addEventListener('input',e=>{(V[i+1]||(V[i+1]={})).note=e.target.value;});
 $('#note').addEventListener('change',post);
-const KEYS={Space:toggle,Digit1:()=>setLine('walk'),Digit2:()=>setLine('long'),Digit3:()=>setLine('bounce'),KeyB:setBeat,
+const KEYS={Space:toggle,Digit1:()=>setLine($$('[data-l]')[0].dataset.l),Digit2:()=>setLine($$('[data-l]')[1].dataset.l),Digit3:()=>setLine($$('[data-l]')[2].dataset.l),KeyB:setBeat,
   ArrowLeft:()=>go(i-1),ArrowRight:()=>go(i+1),KeyX:()=>vote('kill'),KeyK:()=>vote('keep'),KeyS:()=>vote('star'),KeyN:()=>$('#note').focus()};
 document.addEventListener('keydown',e=>{
   if(!R||e.metaKey||e.ctrlKey||e.altKey)return;
@@ -115,7 +115,8 @@ function loop(){
 }
 loop();
 (async()=>{
-  R=await (await fetch('out/round.json')).json();$('#t').textContent=R.title;
+  R=await (await fetch('out/round.json')).json();
+  if(R.lines){$$('[data-l]').forEach((b,k)=>{b.dataset.l=R.lines[k][0];b.firstChild.data=R.lines[k][1];});line=R.lines[0][0];}$('#t').textContent=R.title;
   try{const d=await fetch('out/picks-'+R.round+'.json');if(d.ok)V=(await d.json()).picks||{};}catch(_){}
   if(!Object.keys(V).length)try{V=JSON.parse(localStorage.getItem('lab-'+R.round)||'{}');}catch(_){}
   let k=0;while(k<R.n-1&&V[k+1]&&V[k+1].v)k++;

@@ -21,12 +21,13 @@ def auc(s, y):
 if __name__ == '__main__':
     rd = sys.argv[1]; P = json.load(open(f'{HERE}/picks/{rd}.json'))['picks']; ns = sorted(P, key=int)
     y = np.array([P[n]['v'] != 'kill' for n in ns])
+    LINES = [l for l in ('own', 'walk', 'long', 'bounce') if os.path.exists(f'{O}/{rd}-{int(ns[0]):02d}-{l}.wav')]
     au = {(n, l): load(f'{O}/{rd}-{int(n):02d}-{l}.wav') for n in ns for l in LINES}; S = {}
     from audiobox_aesthetics.infer import initialize_predictor
     pr = initialize_predictor(ckpt=M+'/aes/checkpoint.pt'); r = []
     for l in LINES:
         for k in range(0, len(ns), 10): r += pr.forward([{'path': au[n, l][0], 'sample_rate': au[n, l][1]} for n in ns[k:k+10]])
-    for ax in r[0]: S['aes '+ax] = np.array([v[ax] for v in r]).reshape(3, -1).mean(0)
+    for ax in r[0]: S['aes '+ax] = np.array([v[ax] for v in r]).reshape(len(LINES), -1).mean(0)
     # the dumb rival: my own old measurements. a model that cannot beat brightness has not heard anything
     import analyse as A
     R = [A.load(f'{O}/{rd}-{int(n):02d}-walk.f32') for n in ns]
