@@ -38,7 +38,8 @@ def finish(x):
     e = lambda t: np.sqrt((x[int(t*SR):int((t+.06)*SR)]**2).mean())+1e-9
     return {'wide': db(q(b, 300, 9000), q(a, 300, 9000)), 'widelow': db(q(b, 25, 120), q(a, 25, 120)), 'tail': db(e(1.45), e(1.1)), 'fifth': fi}
 def test(path):
-    x = load(path); m = x.mean(1); r = {'id': os.path.basename(path)[:-9]}
+    K = 12 if path.endswith('-ktest.f32') else 0; path0 = path
+    x = load(path); m = x.mean(1); r = {'id': os.path.basename(path).rsplit('-', 1)[0]}
     if not np.isfinite(x).all(): r['bad'] = ['NAN']; return r
     seg = [x[int(t*SR):int((t+.72)*SR)] for t in (0, .8, 1.6, 2.4)]          # soft C3, hard C3, C2, C4
     r['lufs'] = lufs(x); r['peak'] = float(np.abs(x).max()); L = [10*np.log10((kw(s)**2).mean(0).sum()+1e-12) for s in seg]
@@ -47,8 +48,8 @@ def test(path):
     r['sub'] = float(e[(f > 20) & (f < 120)].sum()/tot); r['cent'] = cent(seg[1].mean(1)); r['softc'] = cent(seg[0].mean(1))
     # is it in tune with what was played: energy sitting on multiples of half the octave-down root
     cents = []
-    for s, midi in ((seg[1], 48), (seg[3], 60)):
-        ff, aa = spec(s.mean(1)[int(.12*SR):int(.5*SR)]); k = (ff > 28) & (ff < 1200); pk = ff[k][np.argmax(aa[k])]
+    for s, midi in ((seg[1], 48+K), (seg[3], 60+K)):
+        ff, aa = spec(s.mean(1)[int(.12*SR):int(.5*SR)]); k = (ff > 28) & (ff < (2400 if K else 1200)); pk = ff[k][np.argmax(aa[k])]
         root = 440*2**((midi-69)/12)/4; h = max(1, round(pk/root)); cents.append(0 if abs(pk-h*root) < 3 else abs(1200*np.log2(pk/(h*root))))   # 3Hz is what this window can tell apart
     r['tune'] = round(max(cents), 0)
     side = ((x[:, 0]-x[:, 1])/2); fs, sa = spec(side[int(.8*SR):]); fm, ma = spec(m[int(.8*SR):])
@@ -66,17 +67,17 @@ def test(path):
     if min(L[1:]) < L[1]-14 or max(L[1:]) > L[1]+9: bad.append('UNEVEN')       # a key that disappears or jumps out
     if L[1]-L[0] < 1.5 and not r['dyn'] > 1.15: bad.append('NO-VEL')
     if L[1]-L[0] > 26: bad.append('SOFT-GONE')
-    if r['sub'] < .12: bad.append('THIN')
-    if r['cent'] > 2600: bad.append('FIZZ')
+    if not K and r['sub'] < .12: bad.append('THIN')
+    if r['cent'] > (4500 if K else 2600): bad.append('FIZZ')
     if r['tune'] > 45: bad.append('OUT-OF-TUNE')
-    if r['lowside'] > .35: bad.append('WIDE-LOW')
+    if not K and r['lowside'] > .35: bad.append('WIDE-LOW')
     if abs(m.mean()) > .02: bad.append('DC')
     r.update(finish(x))
-    if r['fifth'] > -20: bad.append('FIFTH')
+    if not K and r['fifth'] > -20: bad.append('FIFTH')
     r['bad'] = bad; return r
 if __name__ == '__main__':
     pre = sys.argv[1] if len(sys.argv) > 1 else 'all'
-    fs = sorted(glob.glob(os.path.join(OUT, ('' if pre == 'all' else pre)+'*-test.f32')))
+    fs = sorted(glob.glob(os.path.join(OUT, ('' if pre == 'all' else pre)+'*test.f32')))
     with ProcessPoolExecutor(6) as ex: rs = list(ex.map(test, fs))
     for r in rs if len(rs) < 40 else []:
         print(f"{r['id']:14}", *(f"{k} {r.get(k,0):7.2f}" for k in ('lufs', 'peak', 'sub', 'cent', 'tune', 'lowside', 'move', 'dyn')), r.get('lv'), ' '.join(r['bad']))

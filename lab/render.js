@@ -20,11 +20,11 @@ LAB.rec = async () => {
   await AC.audioWorklet.addModule(URL.createObjectURL(new Blob([src], { type: 'text/javascript' })));
 };
 LAB.play = async (ch, data, line) => {
-  setPresetData(ch, 'LAB', 'bass', JSON.parse(JSON.stringify(data)));
+  setPresetData(ch, 'LAB', data.cat || 'bass', JSON.parse(JSON.stringify(data)));
   const p = S.presets[ch]; p.tr = 0; p.trs = data.xtrs || 0; p.mix.lvl = LAB.own ? data.mix.lvl : 0.6; p.mix.pan = 0;
   p.fx.forEach(f => { if (XTYPES[f.typ] === 'duck') f.typ = 0; });          // the kick is not here to duck to
   engine.rebuildRack(ch); engine.refresh(ch); await LAB.sleep(120);
-  const ev = LAB.lines[line], spb1 = 0.5, end = line === 'test' ? 6.4 : 8;
+  const ev = LAB.lines[line], spb1 = 0.5, end = /test$/.test(line) ? 6.4 : 8;
   const node = new AudioWorkletNode(AC, 'lab-rec', { numberOfOutputs: 1 }), got = [];
   node.port.onmessage = e => { if (e.data) got.push(e.data); };
   const sink = AC.createGain(); sink.gain.value = 0;
@@ -58,7 +58,7 @@ LAB.run = async (jobs, wide = 6) => {
         for (let t = 0; t < 3 && r.late; t++) { st.again = (st.again || 0) + 1; r = await LAB.play(k + 1, j.data, j.line); }
         if (r.late) { st.late += r.late; st.err.push(j.id + ' still late'); }
         await fetch('/lab/save/' + j.id + '-' + (j.as || j.line) + '.f32', { method: 'POST', body: r.out.buffer });
-      } catch (e) { st.err.push(j.id + ': ' + String(e && e.stack || e).slice(0, 160)); }
+      } catch (e) { st.err.push(j.id + ': ' + String(e && e.stack || e).slice(0, 90)); }
       st.done++; } }));
   st.fin = true; await LAB.save('done', st);
 };

@@ -41,6 +41,16 @@ Gad: "keep going with more rounds". No key was remapped, no save-format change.
 NOT TESTED: a real microphone, a real file dropped by hand, an export to its end by ear.
 `teach` counts 21 on this build AND on the one before it; `keys` 19 of 950 (20 before).
 
+## 2026-12-24 — KEYS ROUND 1 IS UP, WAITING FOR GAD'S PICKS (http://localhost:3036/lab/audition.html)
+
+`lab/keys1.js`: 18 instruments from guides, played as chords, held chords and a tune. 24 blind: 18 new, 3 of today's keys
+(KE04-06), 3 twins with the reverb taken out (tine, celeste, sixty): the open question is how much room keys want.
+Bass taught: dry is wrong, wet is worse. 72 of 72 measured clean, which has never meant good.
+FOUND: 1) five notes add up to 1.5 before the fx, so drive that suits a bass is a fuzz box on chords. `warm` goes in 10dB down.
+2) mod amounts are SQUARED (MODTAPER): a filter that follows the keys exactly is amt 71, not 50 or 100 (11.9 semitones an octave).
+The bass combs (glass, colour) track at 25 to 45, so their ring does NOT follow the note. Gad starred them that way: leave them.
+When judged: join picks into `lab/picks/keys-1.json`, then round 2 around what was kept.
+
 ## 2026-12-24 — THE OLD FACTORY BASSES LEVELLED (Gad: "Fix old basses first")
 
 Volume only, in `withSmpKits` (table LV), set as the library is read: no LIBV bump, so no generated shelf is re-rolled.

@@ -5,7 +5,8 @@ import sys, os, json, random, wave, glob
 import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 import analyse as A, beat
-O = A.OUT; J = lambda n: json.load(open(f'{O}/{n}.json')); LINES = {'own': 'Its own line', 'long': 'Held notes', 'walk': 'Walking'}; SR = A.SR
+O = A.OUT; J = lambda n: json.load(open(f'{O}/{n}.json')); CAT = sys.argv[2].split('-')[0] if len(sys.argv) > 2 else 'bass'
+LINES = {'own': 'Its own part', 'kheld': 'Held chords', 'ktune': 'One note at a time'} if CAT == 'keys' else {'own': 'Its own line', 'long': 'Held notes', 'walk': 'Walking'}; SR = A.SR
 def pick(rd, pre, metas, want, yard):
     """want new sounds from measure-<pre>, plus yard of Gad's own keeps from earlier rounds (his latest word on each), unmarked:
        the new ones have to beat what was already good enough, not the old dice"""
@@ -19,8 +20,10 @@ def pick(rd, pre, metas, want, yard):
         left = [i for i in V if i not in got and sum(g.split('-')[1] == i.split('-')[1] for g in got) < 2]
         got.append(max(left, key=lambda i: min(np.linalg.norm(V[i]-V[g]) for g in got)))
     rnd = random.Random(rd); P = {}
-    for f in sorted(glob.glob(os.path.dirname(O)+'/picks/bass-*.json')): P.update({p['id']: p for p in json.load(open(f))['picks'].values() if p.get('v')})
+    for f in sorted(glob.glob(os.path.dirname(O)+f'/picks/{CAT}-*.json')): P.update({p['id']: p for p in json.load(open(f))['picks'].values() if p.get('v')})
     old = {p['id']: {'src': 'kept', 'arch': p['id'], 'data': p['data']} for p in P.values() if p['v'] != 'kill'}
+    # a first round has no keeps yet: out/meta-old-<round>.json is what TEN has today, unmarked too
+    od = f'{O}/meta-old-{rd}.json'; old = old or (json.load(open(od)) if os.path.exists(od) else {})
     # out/meta-pairs-<round>.json, if there is one: the same sound twice with one thing changed, to settle a question by ear
     pr = f'{O}/meta-pairs-{rd}.json'; pairs = json.load(open(pr)) if os.path.exists(pr) else {}
     a = [(k, meta[k]) for k in got]+[(k, old[k]) for k in rnd.sample(sorted(old), yard)]+list(pairs.items()); rnd.shuffle(a)
