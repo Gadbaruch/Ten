@@ -21,7 +21,7 @@ LAB.rec = async () => {
 };
 LAB.play = async (ch, data, line) => {
   setPresetData(ch, 'LAB', 'bass', JSON.parse(JSON.stringify(data)));
-  const p = S.presets[ch]; p.tr = 0; p.trs = data.xtrs || 0; p.mix.lvl = 0.6; p.mix.pan = 0;
+  const p = S.presets[ch]; p.tr = 0; p.trs = data.xtrs || 0; p.mix.lvl = LAB.own ? data.mix.lvl : 0.6; p.mix.pan = 0;
   p.fx.forEach(f => { if (XTYPES[f.typ] === 'duck') f.typ = 0; });          // the kick is not here to duck to
   engine.rebuildRack(ch); engine.refresh(ch); await LAB.sleep(120);
   const ev = LAB.lines[line], spb1 = 0.5, end = line === 'test' ? 6.4 : 8;

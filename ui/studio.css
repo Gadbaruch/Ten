@@ -219,6 +219,8 @@ body.studio #screen{display:none}
 .sp-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sp-pr.on{background:color-mix(in srgb,var(--hue) 16%,transparent);color:var(--ink);box-shadow:inset 2px 0 0 var(--hue)}
 .sp-pr.on .sp-n{color:var(--hue)}
+.sp-star{font-style:normal;font-size:.8em;margin-left:6px;color:#FFC45C}
+.lk-light .sp-star{color:#9A6200}
 .sp-tabs{display:flex;gap:2px;text-transform:none;letter-spacing:0}
 .sp-tab{border:0;border-radius:6px;padding:3px 7px;background:none;color:var(--t4);font:500 11px var(--sans);cursor:pointer}
 .sp-tab:hover{color:var(--ink)}

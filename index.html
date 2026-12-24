@@ -201,6 +201,9 @@ if(!/[?&]ui=old\b/.test(location.search)){document.documentElement.className+=' 
 </head>
 <body>
 <pre id="screen"></pre>
+<!-- the kept basses and the recipes the dice roll: plain scripts, written by tools/pack_bass.js. Without them TEN runs as before -->
+<script src="sounds/bass.js"></script>
+<script src="sounds/bass-dice.js"></script>
 <script>
 "use strict";
 /* =====================================================================
@@ -1576,7 +1579,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-24.1518';
+const BUILD='2026-12-24.1525';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -15152,7 +15155,14 @@ function withSmpKits(items){
      to remember to carry is the thing this block exists to avoid. */
   try{mine=GIVEN().map(p=>({name:p.name,cat:p.cat,factory:true,given:true,
         gen:true,data:presetData(p.trs?{...p,xtrs:p.trs}:p)}));}catch(_){mine=[];}
-  const add=gen.concat(mine);
+  /* THE KEPT BASSES (Gad, 2026-12-24: "Shelve them") come from sounds/bass.js, by the same
+     road and for the same reasons: nothing in storage, no version to bump. They go
+     last, so no sound already on the shelf changes its number. One you saved
+     yourself under the same name stays yours, beside it. */
+  let kept=[];
+  try{kept=(window.TENSHELF||[]).map(e=>({name:e.name,cat:e.cat,star:e.star,factory:true,gen:true,
+        data:presetData({...basePreset(e.name),...unpackRacks(e.data)})}));}catch(_){kept=[];}
+  const add=gen.concat(mine,kept);
   if(!add.length)return items;
   const own=new Set(add.map(k=>k.name));
   return items.filter(en=>!(en&&en.factory&&own.has(en.name))).concat(add);
@@ -16014,6 +16024,19 @@ function genPreset(cat,rnd,wild=0.5,force){
   const pick=a=>a[Math.floor(rnd()*a.length)];
   const P=b=>rnd()<Math.min(0.97,b*(0.35+1.5*wild));   // wildness scales every "maybe"
   const name=pick('BCDFGKLMPRSTVZ')+pick('AEIOU')+pick('BCDFGKLMPRSTVZ')+RI(0,9);
+  /* BASSES ROLL THE RECIPES GAD KEPT (sounds/bass-dice.js). Live rolls only: libInit
+     lays the starting shelf with a SEEDED dice, and that shelf must not change under
+     anybody. The duck under channel 1's kick stays, as every rolled bass has it. */
+  if(cat==='bass'&&!force&&rnd===Math.random&&window.TENBASS){
+    try{
+      const q=TENBASS.roll(rnd,wild), b=q.p;
+      b.name=name.slice(0,3)+q.id.slice(0,2).toUpperCase(); b.cat=cat;
+      b.mix.lvl=+R(0.34,0.44).toFixed(2); b.mix.pan=0;
+      if(!b.fx[9].typ)b.fx[9]={...b.fx[9],typ:16,p1:1,p2:+R(0.4,0.65).toFixed(2),p3:0.3,mix:1};
+      b._gen={rung:wild<0.25?0:wild<0.55?1:wild<0.8?2:3,arch:q.id,from:'bass',g:0};
+      return b;
+    }catch(e){console.warn('bass recipe',e);}
+  }
   const p=basePreset(name); p.cat=cat;
   /* dedicated drum recipes — tame = archetypal; wild extras added below */
   const DRGEN={

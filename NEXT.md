@@ -41,6 +41,20 @@ Gad: "keep going with more rounds". No key was remapped, no save-format change.
 NOT TESTED: a real microphone, a real file dropped by hand, an export to its end by ear.
 `teach` counts 21 on this build AND on the one before it; `keys` 19 of 950 (20 before).
 
+## 2026-12-24 — 51 BASSES ON THE SHELF, AND THE DICE ROLL THE RECIPES (Gad: "Shelve them")
+
+`node tools/pack_bass.js` writes both files: `sounds/bass.js` (51 sounds from `lab/picks`, five starred, 148KB) and
+`sounds/bass-dice.js` (lab/bass3-5 and lab/dice.js). index.html loads them as plain scripts; without them it runs as before.
+Shelf: `withSmpKits` appends them (gen, never stored, no LIBV), last in the bass list, so 1 to 10 are what they were.
+Levels measured: 14 checked at their own fader, -20.5 LUFS, one at -21.2. The older auto-made BA01-06 sit at -25 to -33 and
+VEP9 at -7.5: NOT touched, but they are far off the rest. The new ones carry NO duck: they are as judged.
+Dice: `genPreset` rolls a recipe for `bass` when the dice are Math.random. Seeded calls (libInit, probes) keep the old
+archetypes, so the starting shelf changes for nobody. Rolled basses keep the duck under ch 1. Level goes into the drive's output,
+because a roll keeps the fader. 48 rolls: 46 clean, two choirs with little velocity, loudness -23 to -17.
+Tested: old and new player, stored library byte for byte, files missing, all 51 load as the judged patch, reload.
+A new starting set and the song dice roll these too, since both use live dice.
+NEXT: keys, the same way. Published guides first, resonance and air from round 1, a hidden pair whenever there is a question.
+
 ## 2026-12-24 — BASS ROUND 5 JUDGED: 15 OF 16, THREE STARS. BASS IS READY FOR THE SHELF
 
 `lab/picks/bass-5.json`. New sounds kept, round by round: 6, then 17 of 20, 15 of 18, 15 of 16. Killed: ruin-2 (fuzz stage).
