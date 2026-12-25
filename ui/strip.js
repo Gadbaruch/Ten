@@ -739,9 +739,10 @@ ST.toDial = a => { const c = allCards(model()).find(x => x.rid === a.rack && (x.
    you can see which one is the type and which one is where it goes ---- */
 function keyMarks() {
   const M = {}, c = L;
-  if (c && S.layer >= 2 && (KM.scp || KM.altLatch)) safe(() => {
+  if (c && S.layer >= 2 && (KM.scp || KM.altLatch || KM.top)) safe(() => {
     const H = HOLD.opt;
-    if (H && H.nav) { const C = magCtx(H), at = k => { const F = k && magSpec(C, k); return F ? F.px : -1; };
+    if (KM.top && !H) { const P = partHere(); if (P) M[topPick(P)] = '↑↓'; }
+    else if (H && H.nav) { const C = magCtx(H), at = k => { const F = k && magSpec(C, k); return F ? F.px : -1; };
       M[at(magCur(H, C))] = '↑↓'; const s = at(magAx(C)[1]); if (s >= 0 && !M[s]) M[s] = '← →';
       for (const P of MAGPAIR) { const i = at(magCell(C, P.cell)); if (i >= 0 && !M[i]) M[i] = P.lbl; } }
     else if (!H) { const P = partHere(); if (P) { M[P.typ] = '[ ]'; M[P.a] = "; '"; M[P.b] = ', .'; } }

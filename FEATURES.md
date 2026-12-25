@@ -33,7 +33,7 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Replace, layer or duck | left ⇧ + O | click Replace |
 | Erase as it passes | hold tab + ⌫ while the loop plays | **none** |
 | Add, move or change one note | left ⇧ + P ↑↓ to its line, then those | double click adds or removes, drag moves |
-| Place notes by step | left ⇧ + P letters then place, ↑↓ moves | click the lane to move the line |
+| Place notes by step | left ⇧ + P letters then place, ↑↓ moves, right ⇧ ↑↓ by a beat | click the lane to move the line |
 | Clear a channel’s notes | 5 + ⌫ the digit is the channel | **none** |
 | Clear this channel | right ⇧ + ⌫ | Find, Do it |
 | Leave recording on | left ⌥ + tab tab ends it | Find, Do it |
@@ -57,8 +57,6 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Go to a channel | 3 1 to 9, and ←→ | click its name |
 | Go to a clip | 5 + B the digit is the channel, the letter the clip | click it |
 | Start a clip as a copy of another | left ⌘ + V after ⌘ C in the first clip | copy clip, in the empty lane |
-| Walk the clips with the arrows | right ⌥ + → or a letter | click a clip |
-| Copy the last clip into this empty one | right ⌥ + return | copy clip, in the empty lane |
 | Every channel to one clip | 0 + B | click the letter above the clips |
 | Go to a scene | 0 + left ⇧ + B | click it |
 | Start a scene as a copy of another | left ⌘ + V on Master, after ⌘ C there | copy scene, under the scenes |
@@ -89,6 +87,7 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Change its mode, or where it goes | left ⌥ + ' or ; and , . for the next one. ↑↓ when there are more | the menus on the part |
 | Go to the next part | ' or ;. Also ⌥ ←→, from the main screen too | click it |
 | One note at a time, or many. Glide | **none** | the Voice part |
+| Change a part’s type and menus with one hand | right ⌥ + ↓ and ←→ | the menus on top of the part |
 | Add a part | left ⌥ + = | the + by each group |
 | Remove a part | left ⌥ + - | remove, on the part |
 | This sound as text | left ⌘ + J | click left ⌘, then the key |
@@ -111,6 +110,7 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 
 | What | Keys | Mouse |
 |---|---|---|
+| Volume and pan with the arrows | right ⌘ + ↑ and ←→ | the Volume and Pan bars |
 | Volume | = and - | the Volume bar on the strip, or the line under a channel |
 | Pan | ] and [ | the Pan bar beside it |
 | Mute this channel | left ⇧ + ; or left ⇧ and its digit | Mute on the strip |

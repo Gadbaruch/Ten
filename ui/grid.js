@@ -160,8 +160,6 @@ ST.texts.push(() => {
 const CAME = {}, LASTAT = {}, notesIn = (i, k) => { const c = S.clips && S.clips[i] && S.clips[i][k]; return !!(c && c.lane && c.lane.events && c.lane.events.length); };
 const from = document.createElement('button'); from.type = 'button'; from.id = 'sg-from'; let fromK = -1;
 for (const t of ['pointerdown', 'dblclick']) from.addEventListener(t, e => e.stopPropagation());
-/* the same offer from the keys: right ⌥ + return */
-ST.copyHere = () => { if (S.mSel) return !!(ST.copyDesk && ST.copyDesk()); if (fromK < 0) return false; clipFrom(S.curPreset, fromK); ST.moved(); return true; };
 from.addEventListener('click', e => { e.stopPropagation(); if (fromK >= 0) clipFrom(S.curPreset, fromK); ST.moved(); });
 ST.texts.push(() => {
   for (const i of ORDER) if (i) { const at = S.clipAt && S.clipAt[i] || 0; if (LASTAT[i] !== undefined && LASTAT[i] !== at) CAME[i] = LASTAT[i]; LASTAT[i] = at; }

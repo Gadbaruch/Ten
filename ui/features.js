@@ -47,7 +47,7 @@ window.STUDIO.FEATS = /*FEATS*/[
 {g:'Record',id:'overdub',n:'Replace, layer or duck',s:'What recording does to what is already there',k:['ShiftLeft','KeyO'],sel:'#st-mode',m:'click Replace',run:1,w:'overdub overwrite'},
 {g:'Record',id:'erase',n:'Erase as it passes',k:['Tab','Backspace'],hold:1,t:'while the loop plays',w:'delete remove notes punch'},
 {g:'Record',id:'notehand',n:'Add, move or change one note',s:'On the channel you are on. In steps, - = is its length, [ ] how hard, ; and \' move it, a letter adds or removes',k:['ShiftLeft','KeyP'],t:'↑↓ to its line, then those',sel:'.sg-gl',m:'double click adds or removes, drag moves',w:'piano roll draw edit delete pencil wrong note'},
-{g:'Record',id:'steps',n:'Place notes by step',s:'Esc when you are done',k:['ShiftLeft','KeyP'],t:'letters then place, ↑↓ moves',sel:'.sg-gl',m:'click the lane to move the line',run:1,w:'step sequencer edit pattern grid'},
+{g:'Record',id:'steps',n:'Place notes by step',s:'Esc when you are done',k:['ShiftLeft','KeyP'],t:'letters then place, ↑↓ moves, right ⇧ ↑↓ by a beat',sel:'.sg-gl',m:'click the lane to move the line',run:1,w:'step sequencer edit pattern grid'},
 {g:'Record',id:'clear',n:'Clear a channel’s notes',k:['Digit5','Backspace'],t:'the digit is the channel',w:'delete erase empty'},
 {g:'Record',id:'clear2',n:'Clear this channel',s:'On a take: first its notes, then the take',k:['ShiftRight','Backspace'],run:1,w:'delete erase empty'},
 {g:'Record',id:'reclatch',n:'Leave recording on',k:['AltLeft','Tab'],t:'tab ends it',run:1,w:'latch record hands free'},
@@ -63,8 +63,6 @@ window.STUDIO.FEATS = /*FEATS*/[
 {g:'Channels and clips',id:'channel',n:'Go to a channel',k:['Digit3'],t:'1 to 9, and ←→',sel:'.sg-gc',m:'click its name',w:'track select'},
 {g:'Channels and clips',id:'clip',n:'Go to a clip',s:'An empty one is a fresh start on the same sound',k:['Digit5','KeyB'],t:'the digit is the channel, the letter the clip',sel:'.sp-c',m:'click it',w:'variation pattern snapshot'},
 {g:'Channels and clips',id:'clipfrom',n:'Start a clip as a copy of another',s:'Copy the channel, go to the empty clip, paste. The first one stays as it was',k:['MetaLeft','KeyV'],t:'after ⌘ C in the first clip',m:'copy clip, in the empty lane',w:'duplicate variation version b section'},
-{g:'Channels and clips',id:'clipwalk',n:'Walk the clips with the arrows',s:'←→ the clip before or after, a new one past the last. ↑↓ the channel. Any letter goes straight there. With ⇧ it is the scenes',k:['AltRight','ArrowRight'],t:'or a letter',sel:'.sp-c',m:'click a clip',w:'right option alt variation next launch grid scene'},
-{g:'Channels and clips',id:'clipcopy',n:'Copy the last clip into this empty one',s:'On Master it copies every channel',k:['AltRight','Enter'],sel:'#sk-AltRight',m:'copy clip, in the empty lane',w:'duplicate variation version b section'},
 {g:'Channels and clips',id:'cliprow',n:'Every channel to one clip',k:['Digit0','KeyB'],sel:'.sp-ck',m:'click the letter above the clips',w:'scene row'},
 {g:'Channels and clips',id:'scene',n:'Go to a scene',k:['Digit0','ShiftLeft','KeyB'],sel:'.sp-s',m:'click it',w:'section song part'},
 {g:'Channels and clips',id:'scenefrom',n:'Start a scene as a copy of another',s:'A new scene is empty. The one you came from is offered until something is in it. With the keys: ⌘ C on Master, go to the new scene, ⌘ V',k:['MetaLeft','KeyV'],t:'on Master, after ⌘ C there',sel:'#sp-from, #sp-scn',m:'copy scene, under the scenes',w:'duplicate variation section song verse chorus'},
@@ -91,6 +89,7 @@ window.STUDIO.FEATS = /*FEATS*/[
 {g:'Sound',id:'choices',n:'Change its mode, or where it goes',s:'The menus after the first. While ⌥ is down each one wears its keys',k:['AltLeft','Quote'],t:"or ; and , . for the next one. ↑↓ when there are more",at:'edit',sel:'.lz-h',m:'the menus on the part',w:'destination route slope mode sync trigger'},
 {g:'Sound',id:'nextpart',n:'Go to the next part',k:['Quote'],t:'or ;. Also ⌥ ←→, from the main screen too',at:'edit',sel:'.tl',m:'click it',w:'slot walk jump'},
 {g:'Sound',id:'voice',n:'One note at a time, or many. Glide',at:'edit',sel:'.tl-voice',m:'the Voice part',w:'voice mono poly monophonic polyphonic legato portamento slide unison spread wide stereo'},
+{g:'Sound',id:'toptype',n:'Change a part’s type and menus with one hand',s:'Saw to square, low-pass to high-pass, delay to reverb. ←→ picks the menu, ↑↓ turns it, and letters still play',k:['AltRight','ArrowDown'],t:'and ←→',at:'edit',sel:'.lz-h',m:'the menus on top of the part',w:'type wave kind mode slot option alt right'},
 {g:'Sound',id:'addslot',n:'Add a part',k:['AltLeft','Equal'],at:'edit',sel:'.ss-rk-add',m:'the + by each group',w:'slot rack oscillator filter effect modulator'},
 {g:'Sound',id:'rmslot',n:'Remove a part',k:['AltLeft','Minus'],at:'edit',sel:'.lz-x',m:'remove, on the part',w:'slot delete'},
 {g:'Sound',id:'pastetext',n:'This sound as text',s:'Put on the clipboard, to send to somebody',k:['MetaLeft','KeyJ'],sel:'#sk-MetaLeft',m:'click left ⌘, then the key',run:1,w:'json share patch export'},
@@ -106,6 +105,7 @@ window.STUDIO.FEATS = /*FEATS*/[
 
 {g:'Movement',id:'walkmoves',n:'Go to the next recorded dial',k:['AltLeft','Backquote'],t:'with caps lock on',at:'edit',sel:'.tl-mv, .ss-by',m:'click the red dot on a part',w:'automation'},
 
+{g:'Mix',id:'mixkeys',n:'Volume and pan with the arrows',s:'↑↓ is volume, ←→ is pan. Right ⇧ takes big steps',k:['MetaRight','ArrowUp'],t:'and ←→',sel:'#ss-vol',m:'the Volume and Pan bars',w:'mixer level balance louder quieter command right'},
 {g:'Mix',id:'vol',n:'Volume',k:['Equal'],t:'and -',sel:'#ss-vol',m:'the Volume bar on the strip, or the line under a channel',w:'mixer mix balance level louder quieter gain fader'},
 {g:'Mix',id:'pan',n:'Pan',k:['BracketRight'],t:'and [',sel:'#ss-pan',m:'the Pan bar beside it',w:'stereo left right'},
 {g:'Mix',id:'mute',n:'Mute this channel',k:['ShiftLeft','Semicolon'],t:'or left ⇧ and its digit',sel:'#ss-mute',m:'Mute on the strip',run:1,w:'silence off'},

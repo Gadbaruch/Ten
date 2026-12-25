@@ -37,8 +37,8 @@ const CTRL = {
   Tab: ['rec', 'tab', 'rec'], Space: ['play · stop', 'space', 'go'], Slash: ['dice', '/', 'dice'],
   Comma: ['oct −', ',', 'go'], Period: ['oct +', '.', 'go'], Enter: ['in', 'return', 'go'],
   Backspace: ['', '⌫', 'plain'], ShiftLeft: ['options', '⇧', 'mod'], ShiftRight: ['big steps', '⇧', 'mod'],
-  ControlLeft: ['', '⌃', 'plain'], AltLeft: ['parts', '⌥', 'mod'], MetaLeft: ['tools', '⌘', 'mod'], MetaRight: ['', '⌘', 'mod'],
-  AltRight: ['clips', '⌥', 'mod'], CapsLock: ['', '⇪', 'plain'],
+  ControlLeft: ['', '⌃', 'plain'], AltLeft: ['parts', '⌥', 'mod'], MetaLeft: ['tools', '⌘', 'mod'], MetaRight: ['levels', '⌘', 'mod'],
+  AltRight: ['type', '⌥', 'mod'], CapsLock: ['', '⇪', 'plain'],
   ArrowLeft: ['', '←', 'arrow'], ArrowRight: ['', '→', 'arrow'], ArrowUD: ['', '↑↓', 'arrow']
 };
 /* on the desk and inside a sound alike, these four are the channel's mix (the
@@ -81,7 +81,7 @@ addEventListener('blur', () => down.clear());
    or a real key says otherwise): the board is drawn to be explored, and one
    pointer cannot hold two keys. The rest of the modifiers are not buttons. ---- */
 const NOCLICK = /^(Shift|Control|Alt|Meta|Caps)/;
-const STICK = { AltLeft: ['Alt', 'altKey'], AltRight: ['Alt', 'altKey'], MetaLeft: ['Meta', 'metaKey'], ShiftLeft: ['Shift', 'shiftKey'] };
+const STICK = { AltLeft: ['Alt', 'altKey'], AltRight: ['Alt', 'altKey'], MetaLeft: ['Meta', 'metaKey'], ShiftLeft: ['Shift', 'shiftKey'], MetaRight: ['Meta', 'metaKey'] };
 let stuck = null;
 const mods = () => stuck ? { [STICK[stuck][1]]: true } : {};
 const unstick = () => { if (!stuck) return; const c = stuck; stuck = null; ST.keyUp(c, { key: STICK[c][0] }); down.delete(c); };
@@ -217,12 +217,15 @@ function layerNow() {
     out[c] = [v ? 'feel' : 'notes', printed(c), 'lay now'];
     if (!v) out.Backspace = ['clear notes', '⌫', 'lay'];
     return { id: v ? 'feel' : 'notes', desk: true, dead: 'Minus Equal Backquote Backslash Comma Period' + (v ? ' Backspace ArrowLeft ArrowRight' : ''), out: others(out, 'lay empty'), hue: HUE[S.curPreset], line: (v ? 'how hard ' + nm(S.curPreset) + ' plays   ↑↓' : 'the pitch of ' + nm(S.curPreset) + '   ↑↓ octave   ←→ semitone') + '   / dice' }; }
-  /* right ⌥: the clips, walked like the grid they are drawn in */
-  if (KM.clp && S.layer >= 1 && !HOLD.opt) { const pi = focusCh(), sc = KM.sr || KM.shl, out = {}, who = sc ? 'scene' : pi ? nm(pi) : 'every channel';
-    const at = sc ? S.sceneAt | 0 : (S.clipAt && S.clipAt[pi || 1]) | 0, has = k => sc ? S.scenes && S.scenes[k] : (pi ? [pi] : CHANS()).some(i => S.clips && S.clips[i] && S.clips[i][k]);
-    for (let k = 0; k < 26; k++) out['Key' + String.fromCharCode(65 + k)] = [(sc ? 'scene ' : pi ? 'clip ' : 'all ') + CLIPKEYS[k].toUpperCase(), k === at ? 'here now' : has(k) ? 'play it' : 'empty', k === at ? 'lay now' : has(k) ? 'lay' : 'lay empty'];
-    const w = sc ? 'scene' : 'clip'; out.ArrowLeft = [w, 'before', 'lay']; out.ArrowRight = [w, 'next, or new', 'lay']; out.ArrowUD = ['channel', 'up, down', 'lay']; const bare = (pi && !sc ? [pi] : CHANS()).every(i => { const l = S.patterns[S.editPat].lanes[i]; return !l || !l.events.length; }); out.Enter = bare ? ['copy here', 'the one you left', 'lay'] : ['copy here', 'if it is empty', 'lay empty'];
-    return { id: 'clipgrid', out, hue: sc || !pi ? '#C9C4D8' : HUE[pi], desk: true, line: (sc ? 'scenes' : 'clips of ' + who) + '      ←→ the one beside it   ↑↓ channel' + (bare ? '   return copies the last one here' : '') + (sc ? '' : '   ⇧ scenes') }; }
+  /* right ⌥: the menus on top of the part, one hand on the arrows */
+  if (KM.top && S.layer >= 1 && !HOLD.opt) { const out = {}, P = S.layer >= 2 ? safe9(() => partHere()) : null, nmP = i => W().param(P.specs[i].lbl, P.M.id);
+    if (P && P.ch.length) { const px = topPick(P), w = nmP(px); out.ArrowUD = [w, 'the next one', 'lay now']; if (P.ch.length > 1) { out.ArrowLeft = ['menu', 'before', 'lay']; out.ArrowRight = ['menu', 'after', 'lay']; }
+      return { id: 'top', keep: true, out, hue: HUE[S.mSel ? 0 : S.editSnd], desk: true, line: '↑↓ ' + w + (P.ch.length > 1 ? '      ←→ ' + P.ch.filter(i => i !== px).map(nmP).join(', ') : '') + '      letters play' }; }
+    out.ArrowUD = ['type', 'of this part', 'lay']; out.ArrowLeft = ['menu', 'before', 'lay']; out.ArrowRight = ['menu', 'after', 'lay'];
+    return { id: 'top', keep: true, out, hue: HUE[S.mSel ? 0 : S.curPreset], desk: true, line: P ? 'this part has only dials' : 'the type and mode of the part you were on      ↑↓ changes it   ←→ the next menu' }; }
+  /* right ⌘ on the arrows: the mix */
+  if (KM.metaR && S.layer === 1) { const m = S.mSel; const out = { ArrowUD: ['volume', 'up, down', 'lay now'] }; if (!m) { out.ArrowLeft = ['pan', 'left', 'lay now']; out.ArrowRight = ['pan', 'right', 'lay now']; }
+    return { id: 'mix', desk: true, out, hue: HUE[m ? 0 : S.curPreset], line: 'mix ' + (m ? 'the master' : nm(S.curPreset)) + '      ↑↓ volume' + (m ? '' : '   ←→ pan') + '   right ⇧ big steps' }; }
   /* held from inside another hold: each of these is a window of its own */
   if (HOLD.q) { const out = { KeyQ: ['snap', 'held', 'lay now'], KeyS: ['snap now', 'what is there', 'lay'], KeyM: ['hear it', 'grid or live', 'lay'], Digit0: ['off', 'no snap', 'lay' + (CFG.qOn ? '' : ' now')] }, G = ['', 'beats', '8ths', '8 triplet', '16ths', '8 dotted', '16 triplet', '7ths', '32nds'];
     for (let n = 1; n < 9; n++) out['Digit' + n] = [G[n], 'the grid', 'lay' + (CFG.qOn && Math.abs(CFG.grid - GRIDS[n]) < 1e-6 ? ' now' : '')];
@@ -230,7 +233,7 @@ function layerNow() {
   if (HOLD.m) return { id: 'tempo', desk: true, out: { KeyM: ['click', 'tap: on, off', 'lay now'], ArrowUD: ['tempo', 'faster, slower', 'lay now'], KeyB: ['tap', 'in time', 'lay'] }, hue: '#8CF0D2', line: Math.round(T.bpm) + ' bpm      ↑↓ changes it' };
   if (HOLD.sc) return { id: 'scale', desk: true, out: { KeyK: ['scale', CFG.scaleOn ? 'on' : 'off', 'lay now'], ArrowUD: ['key', KEYN[CFG.key | 0], 'lay now'], ArrowLeft: ['scale', 'previous', 'lay'], ArrowRight: ['scale', 'next', 'lay'] }, hue: '#FFB547', line: KEYN[CFG.key | 0] + ' ' + SCALES[CFG.scale | 0][0] + '      ↑↓ the key   ←→ the scale' };
   if (HOLD.r) return { id: 'dice', desk: true, keep: true, out: { Slash: ['dice', 'let go: roll', 'lay now'], ArrowUD: ['wild', (CFG.wild ?? 35) + '%', 'lay now'] }, hue: '#A88BFF', line: 'let go to roll      ↑↓ how wild: ' + (CFG.wild ?? 35) + '%' };
-  if (KM.metaR && S.layer >= 2 && !S.mSel) return { id: 'note', desk: true, keep: true, out: { ArrowUD: ['this note', 'and no other', 'lay now'] }, hue: HUE[S.editSnd], line: 'the lit dial, for the last note you played only      ↑↓' };
+  if (KM.metaR && S.layer >= 2 && !S.mSel) return { id: 'note', desk: true, keep: true, out: { ArrowUD: ['this note', 'and no other', 'lay now'], ArrowLeft: ['pan', 'left', 'lay'], ArrowRight: ['pan', 'right', 'lay'] }, hue: HUE[S.editSnd], line: 'the lit dial, for the last note you played only      ↑↓' };
   if (KM.tl && KM.scp && KM.shl) return { id: 'tools', desk: true, dead: 'Minus Equal BracketLeft BracketRight Backquote Backslash Comma Period', out: CHSEL.size > 1 ? { KeyK: ['one kit', 'of these', 'lay now'] } : {}, hue: '#FFB547', line: CHSEL.size > 1 ? 'K makes these ' + CHSEL.size + ' channels one kit' : 'pick channels first: right ⇧ and their digits' };
   if (KM.scp || KM.altLatch) { const out = racks({}), deep = S.layer >= 2, P = deep ? safe9(() => partHere()) : null; let line = 'hold a letter to open that part of ' + nm(S.curPreset) + (deep ? '' : ': it stays open   ←→ the parts   [ ] its kind   - = remove, add');
     if (KM.altLatch) { line = 'parts stay on: ' + line; out.AltLeft = ['done', 'letters play', 'lay now']; }
@@ -338,7 +341,7 @@ function standing() {
   madeAt = 0;
   if (S.layer < 1) return '';
   const p = S.patterns[S.editPat], ch = S.layer >= 2 ? S.editSnd : S.curPreset;
-  if (placing()) return 'a letter puts its note on the white line   ↑↓ moves the line   - = length   [ ] hardness   ; \' moves the note   ⌫ empties   esc';
+  if (placing()) return 'a letter puts its note on the white line   ↑↓ moves the line, right ⇧ by a beat   - = length   [ ] hardness   ; \' moves the note   ⌫ empties   esc';
   if (LATCH.on) return 'recording ' + nm(ch) + ' until you tap tab';
   if (MIC.latched) return 'the microphone is open      hold esc for a moment to close it';
   if (CHSEL.size > 1) return [...CHSEL].sort().map(nm).join(' and ') .replace(/ and (?=.* and )/g, ', ') + ' together: what you change goes to all of them      ⌘ G makes them one kit      esc lets go';

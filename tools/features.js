@@ -11,7 +11,7 @@ const FEATS = eval(src.slice(src.indexOf('/*FEATS*/') + 9, src.indexOf('/*END*/'
 const ids = new Set(FEATS.map(f => f.id));
 /* signature → feature ids, or '-reason' for plumbing that is not a feature */
 const CLAIMS = {
-  'AltRight': 'clipwalk clipcopy', 'MetaRight': '-a second ⌘', 'ArrowRight': 'micdev', 'sh ArrowUp': 'notetweak', 'Equal': 'addslot', 'ArrowRight/ArrowUp': '-the loop says it is at its end', 'ArrowUp': 'looplen', 'Semicolon': 'micmon', 'ArrowLeft/ArrowRight': 'micdev walk', 'Escape': 'back',
+  'AltRight': 'toptype', 'MetaRight': 'mixkeys', 'ArrowRight': 'micdev', 'sh ArrowUp': 'notetweak', 'Equal': 'addslot', 'ArrowRight/ArrowUp': '-the loop says it is at its end', 'ArrowUp': 'looplen', 'Semicolon': 'micmon', 'ArrowLeft/ArrowRight': 'micdev walk', 'Escape': 'back',
   'dpick Escape': '-the old destination list', 'ArrowUp/ArrowDown': 'walk', 'Backspace': 'silence reset clearmoves rmslot', 'Enter': 'edit', 'ControlLeft': '-the Mac\'s, left alone', 'sh Slash': 'dice dicenew dicewild', '` Enter': 'browser', 'ArrowLeft': 'browser',
   'ShiftLeft': 'settings', 'ShiftRight': 'walk', 'cmd KeyS': 'save saveas', 'cmd KeyN': 'newset', 'cmd KeyL': 'open bak', 'cmd+sh KeyK': 'fold', 'sh KeyP': 'steps', 'ms Digit': 'mute solo',
   '`+cmd KeyS': 'savepre', 'cmd KeyG': 'fold', 'ctl+dpick Slash': 'diceslot', 'KeyM': 'modadd', 'sh KeyI': 'import drop cloud', 'cmd Semicolon/Quote': 'nextpart', 'Backspace/Digit': '-a kit asks for a drum first', 'Digit': 'channel', 'Equal/Minus': 'addslot rmslot', 'Comma/Period': 'octave', 'dig Letter': 'clip scene cliprow',

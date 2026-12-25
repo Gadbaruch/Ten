@@ -1384,31 +1384,6 @@ function goScene(k){
   dirty=true; dirtySave=true;
   return true;
 }
-/* RIGHT ⌥ IS THE CLIPS (2026-12-24; Gad: "do we use right command and option?" It did
-   nothing). Left ⌥ opens the parts of a sound, right ⌥ walks the grid of clips drawn
-   beside the channels: ←→ along the letters, ↑↓ along the channels, a letter goes
-   straight there. On Master it is every channel at once, and ⇧ makes it the scenes. */
-function clipKey(e){
-  const c=e.code, up=c==='ArrowUp', k9=clipOf(c), arrow=/^Arrow/.test(c);
-  if(!arrow&&k9<0&&c!=='Enter')return false;
-  e.preventDefault(); if(e.repeat)return true;      // one press, one clip
-  const ch=focusCh(), scene=!!e.shiftKey, all=ch===0&&!scene;
-  if(up||c==='ArrowDown'){
-    const n=fmod(ch+(up?-1:1),10), key={key:String(n),shiftKey:false,altKey:false,metaKey:false,ctrlKey:false,repeat:false,preventDefault(){}};
-    KM.clp=false; onKeyDown({code:'Digit'+n,...key}); onKeyUp({code:'Digit'+n,...key}); KM.clp=true; dirty=true; return true; }
-  if(c==='Enter'){ if(!(window.STUDIO&&STUDIO.copyHere&&STUDIO.copyHere()))flash('nothing to copy here'); return true; }
-  const at=scene?(S.sceneAt??0):((S.clipAt||{})[ch||1]??0), got=new Set([at]);
-  const see=o=>{for(const k in o||{})if(o[k])got.add(+k);};
-  if(scene)see(S.scenes); else for(const i of all?CHANS():[ch])see((S.clips||{})[i]);
-  let to=k9;
-  if(arrow){ const a=[...got].sort((x,y)=>x-y), i=a.indexOf(at);
-    if(c==='ArrowLeft'){ if(i<1){flash('that is the first one');return true;} to=a[i-1]; }
-    else if(i<a.length-1)to=a[i+1];
-    else{ const full=(scene||all?CHANS():[ch]).some(x=>S.patterns[S.editPat].lanes[x].events.length);
-      if(!full||at>=CLIPKEYS.length-1){flash('this one is still empty');return true;} to=at+1; } }
-  if(scene){ if(!goScene(to))recClip(0,to); } else if(all)goSnaps(to); else if(!goClip(ch,to))recClip(ch,to);
-  return true;
-}
 /* THE SAME OFFER FOR THE WHOLE DESK. A new scene, or a new letter for everyone,
    is nine empty channels: the music stops, and the only way to a second verse
    that begins as the first was to copy the desk BEFORE leaving. `at(i,n)` finds
@@ -1608,7 +1583,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-25.1506';
+const BUILD='2026-12-25.1515';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -3612,7 +3587,7 @@ function adjust(spec,v,dir,m=1){
    inside a held scope had to stop arming the latch so it could be the coarse
    step. With latch elsewhere, ⇧ can be both again — it is not the latch at
    all any more. */
-const KM={tl:false,sl:false,shl:false,sr:false,srLatch:false,altLatch:false,scp:false,clp:false};
+const KM={tl:false,sl:false,shl:false,sr:false,srLatch:false,altLatch:false,scp:false,top:false};
 /* WHAT THE LATCH IS, physically. Gad's board sends one of these from its win
    key — macOS binds none of them, which is exactly why they were already the
    sound scope's stand-ins before the sound scope moved to backslash. */
@@ -4246,15 +4221,15 @@ function partHere(){
   return {specs,M,cur,again,slot,ch,typ:ch.length?ch[0]:-1,a:rest[o]??-1,b:rest[o+1]??-1,amt,more:rest.length>2,n:rest.length,o};
 }
 function partTurn(P,px,d){
-  const key=x=>x&&(x.key||x.lbl), was=S[P.cur], wk=key(P.specs[was]), sp=P.specs[px], a1=KM.scp, a2=KM.altLatch;
+  const key=x=>x&&(x.key||x.lbl), was=S[P.cur], wk=key(P.specs[was]), sp=P.specs[px], a1=KM.scp, a2=KM.altLatch, a3=KM.top;
   const go=()=>onKeyDown({code:d>0?'ArrowUp':'ArrowDown',key:'',shiftKey:false,altKey:false,metaKey:false,ctrlKey:false,
     repeat:false,mouse:true,preventDefault(){}});
-  S[P.cur]=px; KM.scp=false; KM.altLatch=false;
+  S[P.cur]=px; KM.scp=false; KM.altLatch=false; KM.top=false;
   try{
     go();
     /* walking the kinds steps over "off": taking a part away is remove's job */
     if(px===P.typ&&P.slot&&/^(typ|src)$/.test(sp.key||'')&&!Math.round(P.slot[sp.key]||0))go();
-  }finally{KM.scp=a1; KM.altLatch=a2;}
+  }finally{KM.scp=a1; KM.altLatch=a2; KM.top=a3;}
   /* back to the dial you were on; a new kind has its own dials, so its first */
   const now=P.again()||[], at=now.findIndex(x=>key(x)===wk);
   S[P.cur]=at>=0?at:0; landDial(at<0);
@@ -4262,7 +4237,26 @@ function partTurn(P,px,d){
 }
 function partSay(px){
   const P=partHere(), sp=P&&P.specs[px]; if(!sp||!P.slot)return;
-  try{flash(sp.lbl+' '+fmtVal(sp,S.mSel?getSP(P.slot,sp):getV(modHolder(S.presets[S.editSnd],P.M.id),S.curMod,S.curSlot,sp)));}catch(_){}
+  try{const v=fmtVal(sp,S.mSel?getSP(P.slot,sp):getV(modHolder(S.presets[S.editSnd],P.M.id),S.curMod,S.curSlot,sp)), W=STUDIO.word;
+    flash(W?W.param(sp.lbl,P.M.id)+': '+(sp.key==='_dest'?W.place(v):W.opt(P.M.id,sp.lbl,v)):sp.lbl+' '+v);}catch(_){}
+}
+/* RIGHT ⌥ IS THE TOP ROW OF THE PART (Gad, 2026-12-25: "its still hard to reach the top
+   settings of slots like slot type"). It sits beside the arrows, so one hand does it:
+   ←→ picks which menu, ↑↓ turns it, ↓ being the next one down the list. Letters still
+   play, so you hear each kind as you go by. */
+const TOPAT={k:'',i:0};
+function topPick(P){ const k=PARTCH.k; if(TOPAT.k!==k){TOPAT.k=k; TOPAT.i=0;} TOPAT.i=clamp(TOPAT.i,0,Math.max(0,P.ch.length-1)); return P.ch[TOPAT.i]??-1; }
+function topKey(c,e){
+  if(!/^Arrow/.test(c))return false;
+  e.preventDefault(); if(e.repeat)return true;
+  partOpen();
+  const P=partHere();
+  if(!P){flash(isKit(S.presets[S.editSnd])&&!S.mSel?'play a drum first: this belongs to one pad':'nothing to choose here'); return true;}
+  const px=topPick(P);
+  if(px<0){flash('this part has only dials'); return true;}
+  if(c==='ArrowLeft'||c==='ArrowRight'){ TOPAT.i=clamp(TOPAT.i+(c==='ArrowRight'?1:-1),0,P.ch.length-1); partSay(topPick(P)); dirty=true; return true; }
+  partTurn(P,px,c==='ArrowDown'?1:-1); const Q=partHere(); if(Q)partSay(topPick(Q));
+  return true;
 }
 const PARTKEYS=/^(Bracket(Left|Right)|Semicolon|Quote|Comma|Period|Minus|Equal|Arrow(Up|Down|Left|Right)|Enter)$/;
 function partKey(c,e){
@@ -24788,6 +24782,11 @@ function escapeAction(e){
   else if(S.layer===1&&!(window.STUDIO&&STUDIO.escSpent&&STUDIO.escSpent())){S.layer=-1; S.sessSel=null;}
   dirty=true;
 }
+/* RIGHT ⌘ + ARROWS IS THE MIX: ↑↓ volume, ←→ pan, through the keys that already do it */
+function mixKey(code,e){
+  const m=KM.metaR, k={code,key:'',shiftKey:!!e.shiftKey,altKey:false,metaKey:false,ctrlKey:false,repeat:!!e.repeat,preventDefault(){}};
+  KM.metaR=false; try{onKeyDown(k); onKeyUp(k);}finally{KM.metaR=m;}
+}
 const onKeyDown=e=>{
   /* LEFT ⌃ IS THE MAC'S (Gad, 2026-12-16). Not swallowed, not answered. */
   if(e.code==='ControlLeft'){MACCTRL=true; return;}
@@ -24795,8 +24794,8 @@ const onKeyDown=e=>{
   /* a lost key-up of ⌥ would leave every letter opening a part */
   if(e.isTrusted&&KM.scpAlt&&!e.altKey&&!SCOPEKEY(e.code))scopeUp();
   if(e.code==='MetaRight')KM.metaR=true;      // the ⌘ that is still a ⌘
-  if(e.code==='AltRight'){e.preventDefault(); if(!e.repeat){KM.clp=true; dirty=true;} return;}
-  if(KM.clp&&e.isTrusted&&!e.altKey)KM.clp=false;      // its key-up was lost
+  if(e.code==='AltRight'){e.preventDefault(); if(!e.repeat){KM.top=true; dirty=true;} return;}
+  if(KM.top&&e.isTrusted&&!e.altKey)KM.top=false;      // its key-up was lost
   if(e.isTrusted){MODS.shift=e.shiftKey; MODS.alt=e.altKey; MODS.ctrl=e.ctrlKey; MODS.meta=e.metaKey;
     /* A LOST SHIFT KEY-UP LATCHES EVERYTHING YOU PLAY. Left shift is the latch,
        and its state was believed until a matching key-up arrived — but mashing
@@ -24855,7 +24854,7 @@ const onKeyDown=e=>{
        ARROWSYN still counts as a FINGER arrow, so the pressure dial and the
        shift step stay; it just stops counting as a bouncing hall switch. */
     if(e.isTrusted&&arrowRefire(e.code)){e.preventDefault(); return;}
-    if(!KM.clp)arepStart(e.code);
+    if(!KM.top)arepStart(e.code);
   }
   if(arrowAlias(e,'keydown'))return;   // right alt is ←, menu is ↑, F13-F16 are all four
   /* THE MIC HOLD IS A SCOPE (Gad, 2026-08-24: "holding mic button and
@@ -25352,7 +25351,7 @@ const onKeyDown=e=>{
      those letters could never reach a clip: the first handler to match wins,
      and they all match earlier. Holding a channel says the whole row means
      somewhere that channel can be. */
-  if(KM.clp&&S.layer>=1&&!PICK&&!e.metaKey&&!e.ctrlKey&&!HOLD.opt&&clipKey(e))return;
+  if(KM.top&&S.layer>=1&&!PICK&&!e.metaKey&&!e.ctrlKey&&!HOLD.opt&&topKey(e.code,e))return;
   if(/^Key[A-Z]$/.test(e.code)&&!e.repeat&&S.layer>=1&&HOLD.dig>=0&&!e.metaKey&&!e.ctrlKey){
     e.preventDefault();
     const k=clipOf(e.code);
@@ -25381,7 +25380,9 @@ const onKeyDown=e=>{
     if(e.code==='KeyI'&&!e.repeat){e.preventDefault(); importSet(e.shiftKey);}
     if(e.code==='KeyZ'){e.preventDefault();if(!e.repeat)(e.shiftKey?doRedo:doUndo)();}
     if(e.code==='ArrowUp'||e.code==='ArrowDown'){e.preventDefault();   // cmd+↑↓ = per-note prep tweak
-      if(S.layer>=2&&!MODULES[S.curMod].prs)prepTweak(e.code==='ArrowUp'?1:-1,e.altKey?0.1:e.shiftKey?10:1);}
+      if(S.layer>=2&&!MODULES[S.curMod].prs)prepTweak(e.code==='ArrowUp'?1:-1,e.altKey?0.1:e.shiftKey?10:1);
+      else if(S.layer===1)mixKey(e.code==='ArrowUp'?'Equal':'Minus',e);}
+    if((e.code==='ArrowLeft'||e.code==='ArrowRight')&&S.layer>=1){e.preventDefault(); mixKey(e.code==='ArrowRight'?'BracketRight':'BracketLeft',e);}
     if(e.code==='KeyC'||e.code==='KeyX'||e.code==='KeyV'){e.preventDefault();
       if(e.repeat)return;
       const op=e.code==='KeyC'?'copy':e.code==='KeyX'?'cut':'paste';
@@ -26826,6 +26827,9 @@ const onKeyDown=e=>{
         /* the box was riding the playhead — freeze it exactly there instead of
            snapping to wherever the cursor happened to be parked last time */
         stepCur=Math.floor(fmod(posNow()-editAnchor(),lane1.len)/cellOf(lane1));
+      }else if(rs(e)){                  // the big step is a BEAT: a kick on every one is letter, ⇧↓, letter
+        const n=Math.max(1,Math.round(1/cellOf(lane1))), at=curCell(lane1);
+        stepCur=fmod(d<0?(Math.floor(at/n)+1)*n:(Math.ceil(at/n)-1)*n,stepCells(lane1));
       }else stepCur=fmod(curCell(lane1)-d,stepCells(lane1));
       dirty=true; return;}
     /* THE MASTER IS ASKED FIRST. This branch used to sit below three that test
@@ -27995,7 +27999,7 @@ function endAudHold(c){
 const onKeyUp=e=>{
   if(e.code==='MetaRight')KM.metaR=true;      // the ⌘ that is still a ⌘
   if(e.code==='ControlLeft'){MACCTRL=false; return;}
-  if(e.code==='AltRight'){KM.clp=false; dirty=true; return;}
+  if(e.code==='AltRight'){KM.top=false; dirty=true; return;}
   if(e.code==='MetaRight'||!e.metaKey)KM.metaR=false;
   if(e.isTrusted){MODS.shift=e.shiftKey; MODS.alt=e.altKey; MODS.ctrl=e.ctrlKey; MODS.meta=e.metaKey;
     /* this dropped the LATCH on any key-up without shift, from when latch was
@@ -28545,7 +28549,7 @@ window.addEventListener('blur',()=>{
   HOLD.c=false; HOLD.n=false; HOLD.r=false; HOLD.rDid=null; HOLD.i=false; HOLD.v=false; HOLD.q=false; HOLD.sc=false; HOLD.dig=-1;
   HOLD.opt=null; HOLD.optUsed=false; HOLD.optLatch=false; HOLD.optLatched=false;
   HOLD.ms=null; HOLD.msLatch=false; HOLD.msLatched=false;
-  KM.srLatch=false; KM.altLatch=false; KM.shlLatch=false; KM.clp=false;
+  KM.srLatch=false; KM.altLatch=false; KM.shlLatch=false; KM.top=false;
   eraseHold=null;
   for(const c in liveV){liveV[c]&&liveV[c].release&&liveV[c].release(AC.currentTime);delete liveV[c];}
   /* …and every audio hold, through the real release path rather than a delete:

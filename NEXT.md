@@ -1,5 +1,23 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
+## 2026-12-25 — BEATS FIRST: THE RIGHT HAND CHANGES TYPES AND MIXES
+
+Gad: "its still hard to reach the top settings of slots like slot type", then "i dont think we
+need so much clip navigation yet, i want to focus on making it super easy and fast to make beats
+first, tweak settings, touch up parts, mix etc". THE FOCUS until he says otherwise.
+
+- **Right ⌥ + arrows = the menus on top of a part** (`topKey`, `KM.top`): ↑↓ turns, ↓ the next one
+  down the list, ←→ the next menu. Letters still play. From the main screen it opens the part you
+  were on. The clip walk that sat there for a day is gone.
+- **Right ⌘ + arrows = volume and pan** on the main screen (`mixKey`). Inside a sound ←→ is pan and
+  ↑↓ is still "this note only".
+- **Placing notes**: right ⇧ ↑↓ moves the line by a beat (it said big steps and moved one). A kick on
+  every beat: 16 presses before, 7 now.
+- Turning a menu says "wave: Noise", not "wave nse". A loop under a bar is in beats.
+
+WAITING FOR HIS ANSWER: on drum channels, letters as the 16 steps while placing notes (Q to I, A to
+K). A kick on every beat would be 4 presses. It changes what letters do there, so it was asked.
+
 ## 2026-12-24 — REPLACE KEEPS WHAT YOU HEARD, AND RIGHT ⌥ IS THE CLIPS
 
 Gad: "when recording lots of notes on top of each other in replace mode there are extra notes

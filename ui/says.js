@@ -16,7 +16,7 @@ const list = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and 
 const names = s => list(s.trim().split(/\s+/).map(chn));
 const some = (n, w) => n + ' ' + w + (+n === 1 ? '' : 's');
 const UNIT = { '16th': 'step', '8th': '8th', beat: 'beat', half: 'half bar', bar: 'bar' };
-const size = (n, u) => some(String(n).replace(/\.?0+$/, m => m[0] === '.' ? '' : m), UNIT[u] || u);
+const size = (n, u) => u === 'bar' && +n < 1 && Number.isInteger(+n * 4) ? some(+n * 4, 'beat') : some(String(n).replace(/\.?0+$/, m => m[0] === '.' ? '' : m), UNIT[u] || u);
 /* a part of a sound, by the engine's name for it */
 const PART = { arp: 'arpeggiator', euc: 'rhythm gate', delay: 'delay', env: 'envelope', filter: 'filter', lfo: 'LFO', keytrack: 'key tracking', mod: 'modulator', random: 'chance', reverb: 'reverb', grain: 'grain', saturation: 'saturation', phase: 'chorus', comp: 'compressor', quality: 'lo‑fi', buffer: 'repeat', sound: 'oscillator', osc: 'oscillator', flt: 'filter', amp: 'envelope', fx: 'effect', arpgate: 'play style', voice: 'voice', modulation: 'modulator', modulators: 'modulator', effects: 'effect' };
 const part = s => PART[String(s).toLowerCase()] || String(s).toLowerCase(), a1 = s => (/^[aeiouL]/.test(s) ? 'an ' : 'a ') + s, cap = s => s.charAt(0).toUpperCase() + s.slice(1);

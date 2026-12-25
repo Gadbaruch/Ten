@@ -199,8 +199,8 @@ otherwise, this wins:**
                 -/= remove, add a part           ←→ the part beside it
                 ↑↓ which two choices, when there are more    return: where to
               ⌥ + tab leaves recording on, tab ends it.
-    RIGHT ⌥   CLIPS. `KM.clp`, `clipKey`. ←→ clip, ↑↓ channel, a letter goes there,
-              return copies the last one into an empty one, ⇧ is the scenes.
+    RIGHT ⌥   THE PART'S TOP MENUS. `KM.top`, `topKey`. ←→ which menu, ↑↓ turns it.
+    RIGHT ⌘   with the arrows: volume and pan (`mixKey`). Else a second ⌘.
     LEFT ⌃    THE MAC'S. Not answered, not swallowed (`MACCTRL`).
     LATCH     on no key. `LATCHKEY=c=>false`; the code is all there.
     FINE STEP ⌘. ⌥ is fine only under the mouse (`e.mouse`).
