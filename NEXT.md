@@ -83,6 +83,17 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-25 — CHORDS ROUND 2 IS UP (24 new, 8 kept ones tightened)
+
+Round 1: 16 of 32 kept (`lab/picks/chords-1.json`). Gad: "all chords profiles should be short release otherwise they are too similar to pads, and
+not much percussive otherwise they are too much like keys". THE CHORD PROFILE, for every chord sound, kept ones and dice included:
+20dB down inside about a third of a second, room included; the front never far over the body (aim 3dB). `python3 lab/tail.py <round>` measures both.
+`LAB.tight(recipe, {a, d, su, r})` in `lab/chords2.js` holds any recipe to it: release .13 at most, small rooms, no repeats, no grain cloud.
+Measured: slowest to -20dB 0.25s (round 1: up to 3s and more); front over body 5dB at most, PIPES and MAINSTAGE2 about 4 (round 1: up to 25).
+Shelving: the other 8 kept (garage filterhouse disco basement orchhit hoover skank talkbox) still have round 1's edges. BASEMENT and SKANK are dub
+echo and ORCHHIT is a hit, so the profile would change what they are: ask him.
+QA: http://localhost:3036/lab/audition.html. NEXT: `lab/out/picks-chords-2.json`.
+
 ## 2026-12-25 — CHORDS ROUND 1 IS UP (32, 17 of them saws), AND EVERY CHORD SOUND IS GLOBAL
 
 Gad: "also all chords should be set to global". Every chord slot in `lab/chords1.js` is (`p3: 1`), and so is CHD, the one library sound that was on
@@ -96,7 +107,6 @@ Measured: right notes on every one; a pump put before the drive came out at 2.5d
 CHD, CH01 to 05 and CH09 are played with that 13th. Measured: new slot 6 notes to 3; those seven and a save round trip unchanged.
 A chord slot added by hand starts GLOBAL too (he said yes, same day). STILL SO: the chord dice roll 13ths (`genPreset`), until the chord dice are redone.
 QA: http://localhost:3036/lab/audition.html, 1 own part, 2 held, 3 stabs.
-NEXT: `lab/out/picks-chords-1.json`, then round 2.
 
 ## 2026-12-25 — 66 PADS ON THE SHELF, AND THE PAD DICE ROLL THEM (Gad: "Shelve the pads")
 
