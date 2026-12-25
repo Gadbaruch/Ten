@@ -101,6 +101,15 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-25 — CHORDS ROUND 4 IS UP, A SHORT ONE (16: 8 again, 8 new dark)
+
+`lab/chords4.js`. AGAIN: undertow nocturne blacksilk ironlung on `swellup`, midnightdub greasy rubberneck bootleg on `pocket`: the same patch data as
+round 3 (measured 0.2 to 1.1 apart, different sounds about 10), only the part changed. If these die again it is the sound.
+NEW, each with one nameable thing: throatsong (a whistled overtone, stepping 1.2 to 2.0k), blackmirror, monolith, crypt, panther, blackwidow (shakes at
+11.6Hz, 8.7dB), serpent, noir. No drive, all global, slowest to -20dB 0.22s, front 4.2dB at most. Held chord moves 4.2 to 10.9dB over its own part.
+Closest pair MIDNIGHTDUB and BLACKSILK 3.8, both from round 3. BLACKWIDOW and THROATSONG are the loudest raw: level them when shelving.
+QA: http://localhost:3036/lab/audition.html. NEXT: `lab/out/picks-chords-4.json`, then shelve.
+
 ## 2026-12-25 — CHORDS ROUND 3 PICKS: 17 OF 29 KEPT (`lab/picks/chords-3.json`)
 
 48 chord sounds kept over three rounds (16, 15, 17), some of them new takes of an earlier one. Nothing on the shelf yet. He left no notes this time.
