@@ -101,6 +101,16 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-25 — CHORDS ROUND 3 PICKS: 17 OF 29 KEPT (`lab/picks/chords-3.json`)
+
+48 chord sounds kept over three rounds (16, 15, 17), some of them new takes of an earlier one. Nothing on the shelf yet. He left no notes this time.
+Evolving 7 of 9, funky 7 of 11, dark 3 of 9 (obsidian tarpit catacomb).
+THE PART MAY HAVE DECIDED SOME OF IT, not the sound: `strut` 0 of 4 kept (bootleg midnightdub greasy rubberneck), `pocket` 4 of 4, `swellup` 4 of 4;
+the two dark parts, `dusk` and `creep`, 2 of 6. So a kill on strut, dusk or creep is weak evidence. Compare sounds on the SAME part next time.
+Voicings: minor 7 with a 9 kept 7 of 7; major 7 with a 9, 1 of 4; minor with a major 7, 0 of 2. Small counts.
+Dark kept: a wavetable that opens, a resonant sweep, voices. Dark killed: mostly saws or triangles under a low filter, noise under them.
+NEXT, his call: a short round 4 (killed dark and strut ones on a proven part, plus new dark ones with a voice of their own), or shelve.
+
 ## 2026-12-25 — CHORDS ROUND 3 IS UP (29 new: 9 dark, 9 evolving, 11 funky)
 
 Round 2: 15 of 32 kept (`lab/picks/chords-2.json`). Gad: "you use too much distortions, and im missing more dark and more evolving and more funky
