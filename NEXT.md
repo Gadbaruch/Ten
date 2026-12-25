@@ -115,6 +115,18 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-26 — WANTED: FOUR MACROS THAT MEAN THE SAME ON EVERY SOUND (Gad's idea, NOT BUILT, timing not decided)
+
+Gad: "should controll kind of same general attributes, no matter what instrument type, like tone/color, Intensity/energey, length/size,
+spaciness/wetness/effectedness ... could translate to control different params in different presets", assigned automatically.
+This takes macros off the ice (2026-08-29: "on ice and no home yet"), so it needs a home and keys: ASK HIM FIRST.
+PROPOSED, not agreed: Tone, Energy, Length, Space. The middle is the preset as made, both ways from there. Worked out from the patch by rules, so shelf, dice
+and his own sounds all get them and no preset is repacked. Loudness held steady, so Energy is character and not volume.
+WHAT IS THERE: `S.presets[ch].macro`, four dials, 0 to 1, one way only, routed through mod slots; live under a held note (`setMacro`).
+WHAT THE SHELF SAYS (509 sounds): a filter on 57% of keys and 82% of basses, reverb on 4% of basses and 85% of keys. So Tone needs another road where there is
+no filter, and Space has to be able to ADD a room. Free mod slots average about 4 to 5 on melodic sounds: too few to spend on this.
+PROPOSED ORDER: plucks, drums, then this. Try it on about ten very different sounds before all of them.
+
 ## 2026-12-26 — PLUCKS ROUND 2 IS UP (35 new ones)
 
 `lab/plucks2.js`, helpers shared as `LAB.pluckkit`. Built on what won: club 10, simple and dark 7, layers that take turns 8, strings and hands 7, strange but
