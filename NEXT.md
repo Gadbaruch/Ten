@@ -89,7 +89,7 @@ Gad: "also all chords should be set to global". Every chord slot in `lab/chords1
 local: in its definition, and on the way out of a stored library. 1 of 409 entries changed. A channel in a saved set that already has CHD on it keeps
 what it has. CH06, 07 and 08 have no chord slot.
 One key plays the chord, so a chord sound is a tone AND a voicing. `lab/render.js` calls `trigger` for these: `noteOn` goes round the play rack.
-Eight of the saws use map on + layout key: the triad of the scale, so white keys make a real progression.
+Six of the saws use map on + layout key: the triad of the scale, so white keys make a real progression.
 Measured: right notes on every one; a pump put before the drive came out at 2.5dB, after it 10. 15 supersaws at once is too many to record; 9 is fine.
 **OPEN, ASK HIM: a new chord slot comes up as a 13th.** `mkPly` still says `p4: 60` from when p4 was a root note; it reads as the last extension, so a
 fresh slot plays C E G Bb D A, and so do CHD, CH01 to 05 and CH09. Changing it changes how his old sounds play, so it was left alone.
