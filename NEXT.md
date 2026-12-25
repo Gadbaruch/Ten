@@ -101,6 +101,22 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-25 — 46 CHORDS ON THE SHELF, AND THE CHORD DICE ROLL THEM (Gad: "i think we can move on")
+
+Round 4: 6 of 16 kept, star on PANTHER. Of the eight replayed on a better part, two came back (undertow, blacksilk): the part mattered a little.
+`python3 lab/chord_levels.py` (levels), then `node tools/pack_chords.js` writes `sounds/chords.js` (46) and `sounds/chords-dice.js` (43 recipes, four
+shelves by wildness, star twice). Dice: always global, no 13ths, a quarter of the minor ones voiced minor 7 with a 9, sharp filters barely move.
+ROUND 1's five never heard again (garage filterhouse disco hoover talkbox) went through the short profile, `lab/chords5.js`: HE HAS NOT HEARD THESE.
+Disco 0.35 to 0.12s to -20dB, hoover 0.39 to 0.16. Drive left on the kept ones. BASEMENT, SKANK, ORCHHIT as he kept them, not in the dice.
+OUT: gated mainstage rave91 kora. Kept in round 1, killed in round 2 once tightened.
+RENAMED, the name was taken: garage TWOSTEP, hoover MENTASM, anthem MAINROOM, jetstream SLIPSTREAM, staircase LADDER, undertow RIPTIDE, noir SPEAKEASY,
+musette BISTRO, arcade COINOP.
+MEASURED: 409 older entries identical, 46 added. Shelf median -23.5 LUFS, peak 0.36. 600 rolls: all 43 recipes seen, all global, no bad numbers; fader
+does not move. All but the three exceptions are 27dB down 0.4s after you let go. ZAPP is 2 to 3dB quiet on low notes, on the shelf and in the dice.
+QA: 1. Library, Chord: PANTHER is the eleventh. 2. MENTASM, DISCO, TWOSTEP: still what you kept, only shorter? 3. Roll a chord channel tame, then wild.
+4. A rolled chord changes the chord for every channel: that is global, as he asked.
+NEXT: Leads, round 1, about 5 supersaws in it. All candidates on ONE part, or on two proven ones: the part biases picks.
+
 ## 2026-12-25 — CHORDS ROUND 4 IS UP, A SHORT ONE (16: 8 again, 8 new dark)
 
 `lab/chords4.js`. AGAIN: undertow nocturne blacksilk ironlung on `swellup`, midnightdub greasy rubberneck bootleg on `pocket`: the same patch data as
