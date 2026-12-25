@@ -206,6 +206,8 @@ if(!/[?&]ui=old\b/.test(location.search)){document.documentElement.className+=' 
 <script src="sounds/bass-dice.js"></script>
 <script src="sounds/keys.js"></script>
 <script src="sounds/keys-dice.js"></script>
+<script src="sounds/pads.js"></script>
+<script src="sounds/pads-dice.js"></script>
 <script>
 "use strict";
 /* =====================================================================
@@ -1606,7 +1608,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-24.2203';
+const BUILD='2026-12-25.1435';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -16135,6 +16137,16 @@ function genPreset(cat,rnd,wild=0.5,force){
       b._gen={rung:wild<0.25?0:wild<0.55?1:wild<0.8?2:3,arch:q.id,from:'keys',g:0};
       return b;
     }catch(e){console.warn('keys recipe',e);}
+  }
+  /* AND PADS (sounds/pads-dice.js), the same way */
+  if(cat==='pad'&&!force&&rnd===Math.random&&window.TENPADS){
+    try{
+      const q=TENPADS.roll(rnd,wild), b=q.p;
+      b.name=name.slice(0,3)+q.id.slice(0,2).toUpperCase(); b.cat=cat;
+      b.mix.lvl=+R(0.34,0.44).toFixed(2); b.mix.pan=0;
+      b._gen={rung:wild<0.25?0:wild<0.55?1:wild<0.8?2:3,arch:q.id,from:'pad',g:0};
+      return b;
+    }catch(e){console.warn('pad recipe',e);}
   }
   const p=basePreset(name); p.cat=cat;
   /* dedicated drum recipes — tame = archetypal; wild extras added below */

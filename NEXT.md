@@ -83,6 +83,17 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-25 — 66 PADS ON THE SHELF, AND THE PAD DICE ROLL THEM (Gad: "Shelve the pads")
+
+`node tools/pack_pads.js` writes `sounds/pads.js` (66, SOLINA starred) and `sounds/pads-dice.js` (the 66 recipes he kept, four shelves by wildness, star
+counts twice) from `lab/picks/pads-1..3.json`. Levels are from one 13 second chord each, `lab/picks/pads-levels.json`. Round 1 was measured again for
+that, since it had been cut at 4s: all 20 hold and die away.
+MEASURED: 343 older entries identical, 66 added. Shelf median -23.1 LUFS, peak 0.34. Each recipe rolled once: median -23.0, none silent, none
+runs away (GHOSTS is the slowest, 30dB down 18s after the note). No LIBV bump: derived entries, like the keys. SUNRISE was never marked, so it is out.
+QA: 1. Library, Pad: SOLINA is the eleventh, hold a chord on LANDING, STAIRCASE, CLOCKWORK for ten seconds. 2. Roll a pad channel at low and at high
+wildness: tame is strings and warmth, wild is SHATTER and REWIND country. 3. The channel's fader must not move when you roll.
+NEXT: Chords, round 1, supersaw-heavy (his question; proposed 12 to 15 in Chords, about 5 in Lead).
+
 ## 2026-12-24 — PADS ROUND 3 JUDGED (21 of 31, no star)
 
 Killed: ANDROID FURNACE POWERCUT COCTEAU MONOLITH KINETIC HARDLIGHT SWARM LEVIATHAN INHALE, so mostly the loud, driven, pulsing and saw-heavy ones.
