@@ -101,6 +101,17 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-25 — LEADS ROUND 2 IS UP (35 new ones, six groups)
+
+ROUND 1 (`lab/picks/leads-1.json`): 25 of 31 kept, star on SILKBOW. Killed: skyline DRIVEN (its clean twin kept), ripcord, screech, tundra, tinreed, sleepwalk.
+Luckyone kept both ways. So drive is a character on some leads, never a polish. SHELVE skyline as `skyline_clean`, luckyone once.
+Gad: "nice stuff, id like also more advanced, like techno, edm, trance, hyperpop, and out there leads, and also some gangsta whines and simple or darker colored".
+`lab/leads2.js`: techno 5, edm 4, trance 4, hyperpop 5, out there 6, gangsta 5, simple and dark 6. Same three lines as round 1. Helpers shared as `LAB.leadkit`.
+MEASURED: every steady note in tune; centres 700 to 1100Hz on switchblade dusk basalt lamplight ghostwire nightlight. Closest: hoodwink and switchboard,
+lipgloss and circuitry, 5.1 (round 1's closest was 3.8); against round 1, sunrise and honeybee 4.1. No clipping, page test passes.
+TRAP: tape raises the centre a lot (switchblade 2189Hz with it, 698 without, lowpassed). fm of ratio 3 on a carrier at 0.5 has no clear note.
+QA: http://localhost:3036/lab/audition.html. NEXT: `lab/out/picks-leads-2.json`, then a short round 3 or the shelf.
+
 ## 2026-12-25 — LEADS ROUND 1 IS UP (29 leads, 5 of them supersaws, plus 2 pairs)
 
 `lab/leads1.js`. Mono, glide only when notes overlap, C3 key gives C4. EVERY lead plays the same three lines (tune, riff, held), because in chords round 3

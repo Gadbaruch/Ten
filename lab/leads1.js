@@ -95,6 +95,7 @@ const N = {
  longwire: h => { const s = kit(h, 0.06), A = s.A; const a = sin(s, 1, 0.55), m = s.fm(3, 0.35, a), b = saw(s, 1, 0.45, 5), c = pul(s, 1, 0.3, 0.2, -5), n = s.o('nse', 1, 0.2); s.vox({ uni: 2, sprd: 7, wide: 0.9 }); const f = s.flt('lp', 2300, 0.9); s.amp(0.002, 1, 0.88, 0.2); snap(s, 0.03, [A.lvl(n), 100]); snap(s, 0.3, [A.lvl(m), 90]); s.env(0.35, 1, 1, 0.15, 0, [A.lvl(b), 100], [A.lvl(c), 100]); s.late(5.4, 11, 0.8); s.eq('hp', 150, 0); pha(s, 0.18, 0.25); s.side(0.18, 11); plate(s, 0.22, 0.5); s.vel([A.lvl(m), 50], [A.cut(f), 45]); return s.p; },
 };
 LAB.leads1 = N;
+LAB.leadkit = { kit, saw, sin, tri, pul, wt, sup, pong, plate, pha, air, mud, drive, grow, snap, slow, sync };
 LAB.pairs1 = { skyline: skyline(1), luckyone: lucky(1) };
 const C = (t, beats = 16) => Object.assign(t.trim().split(/\s*\|\s*/).flatMap(x => { const [b, l, v, ...n] = x.split(/\s+/).map(Number); return n.map(m => [b, l, m, v]); }), { beats });
 const L = LAB.lines;
