@@ -101,6 +101,17 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-25 — PLUCKS ROUND 1 IS UP (33 plucks, plus 2 echo pairs)
+
+`lab/plucks1.js`. Poly, sustain always 0, C3 key gives C4 as on the leads. Same three lines for all: an arpeggio, a tune with air, two hands.
+Club 10, strings and hands 8, funk 3, simple and dark 5, something happens inside the note 7. THE PAIRS: stargazer and neonfish are in twice, with their
+echo and `_clean` without, unmarked: does he want echo baked into a pluck?
+`python3 lab/plucks.py <round>`: loudness, pitch, ms to -20dB, change inside the note, soft against hard, twins. Rings 120ms (toothpick) to about 1.1s.
+Closest: confetti and backdraft 4.3, stargazer and backdraft 4.5; typical 11.3. The page levels plucks to -24 LUFS, not -21: they are mostly peak.
+TRAPS: fm of ratio 1.5 on a pluck reads as another note. A compressor after the plate lifts the tail. A bend after the note fools a short pitch window.
+Not compared with the keys shelf: those takes play other lines.
+QA: http://localhost:3036/lab/audition.html. NEXT: `lab/out/picks-plucks-1.json`.
+
 ## 2026-12-25 — 54 LEADS ON THE SHELF, AND THE LEAD DICE ROLL THEM (Gad: "Shelve the leads")
 
 `python3 lab/lead_levels.py`, then `node tools/pack_leads.js` writes `sounds/leads.js` (54, stars SILKBOW DUSK DOMINATOR) and `sounds/leads-dice.js` (all 54).

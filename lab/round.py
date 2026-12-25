@@ -6,7 +6,7 @@ import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 import analyse as A, beat
 O = A.OUT; J = lambda n: json.load(open(f'{O}/{n}.json')); CAT = sys.argv[2].split('-')[0] if len(sys.argv) > 2 else 'bass'
-LINES = {'ltune': 'The tune', 'lriff': 'The riff', 'lheld': 'Held notes'} if CAT == 'leads' else {'own': 'Its own part', 'cheld': 'Held chords', 'cstab': 'Short stabs'} if CAT == 'chords' else {'own': 'Its own part', 'kheld': 'Held chords', 'ktune': 'One note at a time'} if CAT == 'keys' else {'own': 'Its own part', 'plong': 'One long chord', 'pmove': 'Chords moving'} if sys.argv[2] == 'pads-1' else {'own': 'Its own part', 'p2long': 'One long chord', 'p2move': 'Two slow chords'} if CAT == 'pads' else {'own': 'Its own line', 'long': 'Held notes', 'walk': 'Walking'}; SR = A.SR
+LINES = {'parp': 'An arpeggio', 'pmel': 'A tune with air', 'pstab': 'Two hands'} if CAT == 'plucks' else {'ltune': 'The tune', 'lriff': 'The riff', 'lheld': 'Held notes'} if CAT == 'leads' else {'own': 'Its own part', 'cheld': 'Held chords', 'cstab': 'Short stabs'} if CAT == 'chords' else {'own': 'Its own part', 'kheld': 'Held chords', 'ktune': 'One note at a time'} if CAT == 'keys' else {'own': 'Its own part', 'plong': 'One long chord', 'pmove': 'Chords moving'} if sys.argv[2] == 'pads-1' else {'own': 'Its own part', 'p2long': 'One long chord', 'p2move': 'Two slow chords'} if CAT == 'pads' else {'own': 'Its own line', 'long': 'Held notes', 'walk': 'Walking'}; SR = A.SR
 def pick(rd, pre, metas, want, yard):
     """want new sounds from measure-<pre>, plus yard of Gad's own keeps from earlier rounds (his latest word on each), unmarked:
        the new ones have to beat what was already good enough, not the old dice"""
@@ -37,7 +37,7 @@ def k_name(rd, n): return f'sound {n} of {rd}'
 def cut(a):
     rd, n, t = a; xs = []
     for l in LINES:
-        x = A.load(f'{O}/{rd}-{n:02d}-{l}.f32').astype(float); L = (8 if rd == 'pads-1' or CAT in ('chords', 'leads') else 16 if CAT == 'pads' else 4)*SR; y = x[:L].copy(); r = x[L:2*L]; y[:len(r)] += r; xs.append(y)
+        x = A.load(f'{O}/{rd}-{n:02d}-{l}.f32').astype(float); L = (8 if rd == 'pads-1' or CAT in ('chords', 'leads', 'plucks') else 16 if CAT == 'pads' else 4)*SR; y = x[:L].copy(); r = x[L:2*L]; y[:len(r)] += r; xs.append(y)
     if not all(np.isfinite(x).all() for x in xs): raise SystemExit(f'{k_name(rd, n)}: bad numbers in the audio, do not ship this round')
     lu = [A.lufs(np.tile(x, (2, 1))) for x in xs]; g = 10**((t-10*np.log10(np.mean([10**(v/10) for v in lu])))/20)
     pk = max(np.abs(x).max() for x in xs)*g
@@ -47,7 +47,7 @@ if __name__ == '__main__':
     cmd, rd = sys.argv[1:3]
     if cmd == 'pick': pick(rd, sys.argv[3], sys.argv[4].split(','), int(sys.argv[5]), int(sys.argv[6]))
     else:
-        key = J(rd+'-key'); T = -21.
+        key = J(rd+'-key'); T = -24. if CAT == 'plucks' else -21.   # plucks are mostly peak
         with ProcessPoolExecutor(6) as ex: rs = list(ex.map(cut, [(rd, k['n'], T) for k in key]))
         b = beat.bed(); save(f'{O}/{rd}-beat.wav', b*10**((-19-A.lufs(np.tile(b, (2, 1))))/20))
         json.dump({'round': rd, 'title': sys.argv[3], 'n': len(key), 'lines': list(LINES.items())}, open(f'{O}/round.json', 'w'))
