@@ -1587,7 +1587,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-25.2324';
+const BUILD='2026-12-25.2335';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -15233,6 +15233,25 @@ function bassDown(d){
     const x=rt.amt/71; flt[a.slot]={...flt[a.slot],frq:Math.max(30,Math.round(flt[a.slot].frq*Math.pow(2,-oct*x*Math.abs(x))))};}
   return {...d,osc,flt};
 }
+/* THE SUB (Gad, 2026-12-25: "many of them need a layer of sine in 0-2 oct lower for some nice subs").
+   Every bass was measured: most are nearly all fundamental already, and a second sine at the same
+   pitch adds nothing. These were 1.5 to 10dB short of it. A number is the level of a sine two
+   octaves under the key; it starts in step with the rest, because half a turn out it takes the
+   lows away instead (up to 39dB). 'eq' is for the ones that fold or drive their own sine, where a
+   second one is swallowed: the low shelf after the drive goes up 3dB. */
+const BASSSUB={MODEL:.8,JUNE:.8,ACID:.6,POP:.8,ORGAN:.5,KNOCK:.4,DONK:.4,MIRROR:'eq',PIPE:'eq',FOGHORN:'eq',FOLD:'eq',BA01:.8,BA02:.8,BA05:.8,BA06:.5},
+  BASSSUBDICE={model:.8,juno:.8,acid:.6,organ:.5,slap:.5,donk:.4,pipe:'eq',foghorn:'eq'};
+function bassSub(d,how){
+  if(!how||!d||!Array.isArray(d.osc))return d;
+  if(how==='eq'){let i=-1; (d.fx||[]).forEach((f,k)=>{if(f&&XTYPES[f.typ]==='filt'&&XFT[Math.round(f.p3)]==='lsh')i=k;});
+    return i<0?d:{...d,fx:d.fx.map((f,k)=>k===i?{...f,p4:Math.min(1,+(f.p4+3/36).toFixed(4))}:f)};}
+  const used=new Set();
+  for(const m of d.mod||[])if(m&&m.src)for(const r of m.routes||[])if(r.addr&&r.addr.rack==='osc')used.add(r.addr.slot);
+  const i=d.osc.findIndex((o,k)=>k&&o&&!(o.amt>0)&&!used.has(k)); if(i<0)return d;
+  const osc=d.osc.map(o=>o&&o.amt>0&&!o.fine?{...o,phm:0}:o);
+  osc[i]={...osc[i],wav:0,mode:0,dst:0,rat:+(0.25/(osc[0].rat||1)).toFixed(4),amt:how,fine:0,ph:0,phm:0};
+  return {...d,osc};
+}
 /* and a written bass line goes up an octave under a sound that low: the generator writes from
    C2, which would be 16Hz, a line you can see and not hear */
 function bassLift(pi){const p=S.presets[pi]; if(!p||p.cat!=='bass')return 0;
@@ -15282,7 +15301,7 @@ function withSmpKits(items){
      yourself under the same name stays yours, beside it. */
   let kept=[];
   try{kept=(window.TENSHELF||[]).map(e=>({name:e.name,cat:e.cat,star:e.star,factory:true,gen:true,
-        data:(e.cat==='bass'?bassDown:d=>d)(presetData({...basePreset(e.name),...unpackRacks(e.data)}))}));}catch(_){kept=[];}
+        data:(e.cat==='bass'?d=>bassSub(bassDown(d),BASSSUB[e.name]):d=>d)(presetData({...basePreset(e.name),...unpackRacks(e.data)}))}));}catch(_){kept=[];}
   const add=gen.concat(mine,kept);
   /* THE OLD FACTORY BASSES, LEVELLED (Gad, 2026-12-24: "Fix old basses first"). They sat
      from 13dB over the kept ones to 12 under. Name, the level it was laid down with, the level it
@@ -15293,7 +15312,9 @@ function withSmpKits(items){
   const LV={BA01:{'0.28':0.77},BA02:{'0.31':0.43,'0.38':0.69},BA03:{'0.35':0.78,'0.38':0.66},BA04:{'0.33':0.76,'0.37':0.67},BA06:{'0.31':0.67,'0.37':0.8},BA07:{'0.3':0.8},BA08:{'0.29':0.45},BA05:{'0.27':0.53},BAS:{'0.8':0.46},VEP9:{'1':0.24}};
   items=items.map(en=>{
     const m=en&&en.factory&&en.cat==='bass'&&en.data&&en.data.mix, to=m&&LV[en.name]&&LV[en.name][String(m.lvl)];
-    return m?{...en,data:bassDown(to?{...en.data,mix:{...m,lvl:to}}:en.data)}:en;});
+    /* the level says which BA it is: only the one that was measured gets the sub */
+    const sub=to&&{BA01:0.77,BA02:0.69,BA05:0.53,BA06:0.8}[en.name]===to?BASSSUB[en.name]:0;
+    return m?{...en,data:bassSub(bassDown(to?{...en.data,mix:{...m,lvl:to}}:en.data),sub)}:en;});
   /* EVERY CHORD SOUND SETS THE CHORD FOR EVERYBODY (Gad, 2026-12-25: "all chords should be set to
      global"). CHD was the one on local, and a stored library still has it so: put right on the way out. */
   items=items.map(en=>en&&en.factory&&en.cat==='chord'&&en.data&&(en.data.ply||[]).some(q=>q&&q.typ===1&&q.p3===0)
@@ -16168,7 +16189,7 @@ function genPreset(cat,rnd,wild=0.5,force){
       b.mix.lvl=+R(0.34,0.44).toFixed(2); b.mix.pan=0;
       if(!b.fx[9].typ)b.fx[9]={...b.fx[9],typ:16,p1:1,p2:+R(0.4,0.65).toFixed(2),p3:0.3,mix:1};
       b._gen={rung:wild<0.25?0:wild<0.55?1:wild<0.8?2:3,arch:q.id,from:'bass',g:0};
-      return bassDown(b);
+      return bassSub(bassDown(b),BASSSUBDICE[q.id]);
     }catch(e){console.warn('bass recipe',e);}
   }
   /* KEYS TOO (sounds/keys-dice.js), for the same reasons and with the same limits */

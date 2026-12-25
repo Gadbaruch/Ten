@@ -115,6 +115,21 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-26 — A SUB UNDER THE THIN BASSES (Gad: "many of them need a layer of sine in 0-2 oct lower for some nice subs")
+
+MEASURED FIRST, all 62 on the shelf and 46 recipes: about two thirds have their fundamental (33Hz on C) within 1.5dB of the whole sound. A second sine at
+that pitch adds nothing, one lower is 16Hz. So only the thin ones changed: `BASSSUB` and `BASSSUBDICE` in index.html, `bassSub`, on the way off the shelf like `bassDown`.
+A sine: MODEL JUNE ACID POP ORGAN KNOCK DONK BA01 BA02 BA05 BA06, dice model juno acid organ slap donk. Low shelf after the drive +3dB: MIRROR PIPE FOGHORN
+FOLD, dice pipe foghorn (they swallow a second sine). Fundamental up 2 to 7dB, except MIRROR (0 to 3.5) and PIPE (1.5). Peaks at most 0.70. 494 others identical.
+TRAP: the sine must start in step: half a turn out took up to 39dB AWAY. So those basses now start every note at the same phase.
+LEFT ALONE on purpose: WALKER ROBOT ENGINE MACHINE GROWL YOI (a sine cost more character, 2 to 4dB, than it gave), DREAD (two free saws beat), ZIPPL (his, peaks at .9).
+Saved sets keep the old versions. OPEN: does he still miss subs, on which bass, which note, which speakers?
+
+## 2026-12-26 — PLUCKS ROUND 1 PICKS: 28 of 35 kept ("very nice!"), no stars
+
+`lab/picks/plucks-1.json`. Killed: gatepost quicksilver raga undertaker mudskipper berimbau moonharp: the wah, the acid, the buzz and the bent strings.
+Both echo pairs were kept BOTH ways: echo is fine, and so is none. 26 different plucks so far. NEXT: round 2 or the shelf, his call.
+
 ## 2026-12-25 — PLUCKS ROUND 1 IS UP (33 plucks, plus 2 echo pairs)
 
 `lab/plucks1.js`. Poly, sustain always 0, C3 key gives C4 as on the leads. Same three lines for all: an arpeggio, a tune with air, two hands.
