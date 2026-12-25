@@ -101,6 +101,17 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-25 — CHORDS ROUND 3 IS UP (29 new: 9 dark, 9 evolving, 11 funky)
+
+Round 2: 15 of 32 kept (`lab/picks/chords-2.json`). Gad: "you use too much distortions, and im missing more dark and more evolving and more funky
+sounds, could be more produced". 12 of the 17 killed had a drive stage, 11 of the 15 kept had none. SO NO SATURATION ON CHORDS: `lab/chords3.js`
+throws on sat, qual, or a tape with p2 above 0. Polish comes from layers, width, a cut at 300Hz and a small plate with pre-delay.
+`python3 lab/evolve.py <round>` measures how far a held chord moves. Weakest movers: QUICKSILVER 3.7 to 10.8, KALEIDO 4.9 to 10.0dB per band.
+All stop within 0.26s to -20dB; front over body 5.1dB at most (KALEIDO).
+KEPT SOUNDS WITH DRIVE, to take off at shelving, ask first: garage filterhouse mainstage rave91 hoover skank talkbox lowlight titan.
+Eight GemJam skills are in ~/.claude/skills (2026-12-25): useful for the NOTE dice (finish the phrase, voice leading), nothing on sound design.
+QA: http://localhost:3036/lab/audition.html. NEXT: `lab/out/picks-chords-3.json`.
+
 ## 2026-12-25 — CHORDS ROUND 2 IS UP (24 new, 8 kept ones tightened)
 
 Round 1: 16 of 32 kept (`lab/picks/chords-1.json`). Gad: "all chords profiles should be short release otherwise they are too similar to pads, and
@@ -110,7 +121,6 @@ not much percussive otherwise they are too much like keys". THE CHORD PROFILE, f
 Measured: slowest to -20dB 0.25s (round 1: up to 3s and more); front over body 5dB at most, PIPES and MAINSTAGE2 about 4 (round 1: up to 25).
 Shelving: the other 8 kept (garage filterhouse disco basement orchhit hoover skank talkbox) still have round 1's edges. BASEMENT and SKANK are dub
 echo and ORCHHIT is a hit, so the profile would change what they are: ask him.
-QA: http://localhost:3036/lab/audition.html. NEXT: `lab/out/picks-chords-2.json`.
 
 ## 2026-12-25 — CHORDS ROUND 1 IS UP (32, 17 of them saws), AND EVERY CHORD SOUND IS GLOBAL
 
