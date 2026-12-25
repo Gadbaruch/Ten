@@ -1608,7 +1608,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-25.1457';
+const BUILD='2026-12-25.1504';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -14717,6 +14717,7 @@ function writeParam(pi,mi,si,px,v){
   const slot=M.flat?null:holder[M.id][si];
   const spec=paramsFor(mi,slot)[px]; if(!spec)return;
   setV(holder,mi,si,spec,v);      // layer voice-modules read fresh on the next note — no rebuild
+  if(M.id==='ply'&&spec.key==='typ'&&Math.round(v)===1)plainChord(slot);
   if(M.id==='osc'){engine.oscLive(pi,spec.key);   // …except OSC, which retunes what's sounding
     if(['mrph','fold','posa','posb','wta','wtb'].includes(spec.key))engine.wtLive(pi,si,spec.key);}
   dirtySave=true;
@@ -14746,6 +14747,10 @@ function applyAudParam(pi,rack,spec,v){
   }
   dirty=true;
 }
+/* A NEW CHORD IS A PLAIN TRIAD (Gad, 2026-12-25). mkPly's p4 is 60, from when p4 was a root note; read as
+   the extension it clamps to the last one, so every new chord came up as a 13th. mkPly itself stays as it
+   is: saved sounds leave default slots out, and the old chord sounds are played with that 13th in them. */
+const plainChord=sl=>Object.assign(sl,{p4:0,p5:0,p7:0,p8:0});
 function applyParam(pi,mi,si,px,v){
   const M=MODULES[mi]; if(!M||!M.id||M.prs)return;
   const slot=M.flat?null:S.presets[pi][M.id][si];
@@ -14753,7 +14758,7 @@ function applyParam(pi,mi,si,px,v){
   setV(S.presets[pi],mi,si,spec,v);
   if(M.id==='ply'&&spec.key==='typ'){        // sane defaults when a play slot changes type
     const sl2=S.presets[pi].ply[si];
-    if(v===1){sl2.p1=2;sl2.p2=0.01;sl2.p3=0;}
+    if(v===1){sl2.p1=2;sl2.p2=0.01;sl2.p3=0;plainChord(sl2);}
     else if(v===2){sl2.p1=2;sl2.p2=5;sl2.p3=1;}      // arp default: 1/16 · order
     else if(v===3){sl2.p1=0;sl2.p2=100;}
     else if(v===4){sl2.p1=0;}
@@ -19595,7 +19600,7 @@ function resetParam(){
     /* MOD's dest/slot#/amt/center live inside routes[] and are reached only
        through the spec accessors, so reading the key off a fresh slot gave
        undefined and wrote it straight back. */
-    const fresh=RACK_MK[M.id](si);
+    const fresh=RACK_MK[M.id](si); if(M.id==='ply')plainChord(fresh);   // off is off: not the old 13th
     dv=spec.get?spec.get(fresh):fresh[spec.key];
     if(dv===undefined)return;
   }

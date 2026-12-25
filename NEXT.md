@@ -91,8 +91,10 @@ what it has. CH06, 07 and 08 have no chord slot.
 One key plays the chord, so a chord sound is a tone AND a voicing. `lab/render.js` calls `trigger` for these: `noteOn` goes round the play rack.
 Six of the saws use map on + layout key: the triad of the scale, so white keys make a real progression.
 Measured: right notes on every one; a pump put before the drive came out at 2.5dB, after it 10. 15 supersaws at once is too many to record; 9 is fine.
-**OPEN, ASK HIM: a new chord slot comes up as a 13th.** `mkPly` still says `p4: 60` from when p4 was a root note; it reads as the last extension, so a
-fresh slot plays C E G Bb D A, and so do CHD, CH01 to 05 and CH09. Changing it changes how his old sounds play, so it was left alone.
+**A NEW CHORD SLOT IS A PLAIN TRIAD** (he said yes, 2026-12-25). It came up C E G Bb D A, because `mkPly` says `p4: 60` from when p4 was a root note.
+`plainChord` sets it where a slot BECOMES a chord and where ⌫ resets a play dial. `mkPly` must stay at 60: packed saves leave default slots out, and
+CHD, CH01 to 05 and CH09 are played with that 13th. Measured: new slot 6 notes to 3; those seven and a save round trip unchanged.
+STILL SO: a chord slot added by hand starts LOCAL (`applyParam`, p3=0), and the chord dice still roll 13ths (`genPreset`), until the chord dice are redone.
 QA: http://localhost:3036/lab/audition.html, 1 own part, 2 held, 3 stabs.
 NEXT: `lab/out/picks-chords-1.json`, then round 2.
 
