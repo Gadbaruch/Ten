@@ -101,6 +101,18 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-25 — 54 LEADS ON THE SHELF, AND THE LEAD DICE ROLL THEM (Gad: "Shelve the leads")
+
+`python3 lab/lead_levels.py`, then `node tools/pack_leads.js` writes `sounds/leads.js` (54, stars SILKBOW DUSK DOMINATOR) and `sounds/leads-dice.js` (all 54).
+WHISTLE is WESTCOAST here, a key sound had the name. SKYLINE is the clean one he picked; LUCKYONE, kept both ways, is there once, driven.
+Dice: four shelves by wildness, stars twice where they are; vibrato depth, ratios, feedback and drive never vary; slide does.
+MEASURED: 455 older entries identical, seeded rolls identical, 1000 rolls: all 54 seen, all mono, no bad numbers. Shelf -24.8 to -22.0 LUFS, peak .30;
+dice -24.9 to -22.1. 12 rolls in the page: fader does not move.
+LAB BUG, fixed in `lab/go.js`: with a headset's mic on, the Mac's output drops to 16k and every take with it. The lab now always records at 48k.
+QA: 1. Library, Lead: SILKBOW is the eleventh. 2. Roll a lead channel tame, then wild. 3. LOWRIDER, SLANTSIX: overlap two notes, they slide.
+4. Hold a note: the vibrato arrives late.
+NEXT: plucks, round 1. Then drums.
+
 ## 2026-12-25 — LEADS ROUND 2 PICKS: 30 of 35 kept ("quite good!")
 
 `lab/picks/leads-2.json`. Stars: DUSK and DOMINATOR. Killed: glitterbomb tresor chipmunk circuitry psychout. All gangsta (5/5) and all simple and dark (6/6)

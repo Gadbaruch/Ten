@@ -8,7 +8,10 @@ const { chromium } = require(path.join(os.homedir(), '.claude/skills/gstack/node
   const b = await chromium.launch({ headless: true, args: ['--autoplay-policy=no-user-gesture-required', '--mute-audio'] });
   let code = 0;
   try {
-    const p = await b.newPage(); p.on('pageerror', e => console.log('page error:', String(e).slice(0, 200)));
+    const p = await b.newPage();
+    /* 48k whatever the Mac is playing through: a headset with its mic on drops the output to 16k, and the takes with it */
+    await p.addInitScript(() => { const K = window.AudioContext; window.AudioContext = class extends K { constructor(o) { super({ ...o, sampleRate: 48000 }); } }; });
+    p.on('pageerror', e => console.log('page error:', String(e).slice(0, 200)));
     await p.goto('http://localhost:3036/' + (process.env.TENPAGE || ''), { waitUntil: 'load' });
     await p.waitForFunction(() => { try { return typeof fxwReady !== 'undefined' && !!fxwReady && libAll().length > 100; } catch (_) { return false; } }, null, { timeout: 20000 });
     for (const f of ['bass.js', 'bass2.js', 'bass3.js', 'bass4.js', 'bass5.js', 'render.js', 'keys1.js', 'keys2.js', 'keys3.js', 'keys4.js', 'keys5.js', 'pads1.js', 'pads2.js', 'pads3.js', 'chords1.js', 'chords2.js', 'chords3.js', 'chords4.js', 'chords5.js', 'leads1.js', 'leads2.js']) await p.addScriptTag({ content: fs.readFileSync(path.join(__dirname, f), 'utf8') });
