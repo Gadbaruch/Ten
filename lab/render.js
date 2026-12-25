@@ -32,7 +32,9 @@ LAB.play = async (ch, data, line) => {
   const t0 = AC.currentTime + 0.35, jobs = [], tr = p.trs || 0;
   const chord = p.ply.some(x => x.typ === 1 && !x.off);                   // noteOn goes round the play rack: one key was one note
   for (const [b, l, m, v] of ev) { const at = t0 + b * spb1, off = at + l * spb1; let vo = null;
-    jobs.push([at - 0.16, () => { vo = chord ? engine.trigger(at, ch, m, v) : engine.noteOn(at, ch, m + tr, v); }]);
+    jobs.push([at - 0.16, () => { vo = chord ? engine.trigger(at, ch, m, v) : engine.noteOn(at, ch, m + tr, v);
+      /* trigger() notes when a note began, noteOn does not: without it an envelope aimed at another modulator never moves */
+      if (!chord) (engine.lastOn = engine.lastOn || {})[ch] = { t: at, vel: v, midi: m + tr }; }]);
     jobs.push([Math.max(at - 0.14, off - 0.12), () => { if (vo && vo.release) vo.release(off); }]); }
   jobs.sort((a, b) => a[0] - b[0]);
   let late = 0;

@@ -101,6 +101,18 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-25 — LEADS ROUND 1 IS UP (29 leads, 5 of them supersaws, plus 2 pairs)
+
+`lab/leads1.js`. Mono, glide only when notes overlap, C3 key gives C4. EVERY lead plays the same three lines (tune, riff, held), because in chords round 3
+the part decided picks. THE PAIRS: skyline and luckyone are in twice, driven and `_clean`, unmarked: does he want drive on leads?
+LATE VIBRATO, `s.late`: an envelope on an LFO's depth. The address label must be `amt`, and the LFO needs a depth of 1 to start with: at 0.001 it is
+never built. Depth ends at 1 + twice the envelope's amount; 10 there is about 48 cents top to bottom.
+LAB BUG, fixed in `lab/render.js`: `noteOn` does not write `lastOn`, `trigger` does. So any envelope aimed at another modulator stood still in every
+bass, keys and pads recording, while it works in TEN.
+`python3 lab/leads.py <round>` measures pitch, vibrato early and late, change while held, soft against hard, twins. Closest that are not a pair:
+SCREECH and FESTIVAL 3.8, GLASSWIRE and CANDY 4.2; typical 10.8.
+QA: http://localhost:3036/lab/audition.html. NEXT: `lab/out/picks-leads-1.json`.
+
 ## 2026-12-25 — 46 CHORDS ON THE SHELF, AND THE CHORD DICE ROLL THEM (Gad: "i think we can move on")
 
 Round 4: 6 of 16 kept, star on PANTHER. Of the eight replayed on a better part, two came back (undertow, blacksilk): the part mattered a little.

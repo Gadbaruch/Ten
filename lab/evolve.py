@@ -2,7 +2,7 @@
 import sys,json,numpy as np
 from concurrent.futures import ProcessPoolExecutor
 sys.path.insert(0,'lab');import analyse as A
-RD=sys.argv[1]
+RD=sys.argv[1] if len(sys.argv)>1 else ""
 E=np.geomspace(60,12000,25)
 def bands(x):
     w=np.abs(np.fft.rfft(x*np.hanning(len(x))[:,None],axis=0))**2;f=np.fft.rfftfreq(len(x),1/48000);w=w.sum(1)
