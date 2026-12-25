@@ -30,8 +30,9 @@ LAB.play = async (ch, data, line) => {
   const sink = AC.createGain(); sink.gain.value = 0;
   engine.buses[ch].pan.connect(node); node.connect(sink); sink.connect(AC.destination);
   const t0 = AC.currentTime + 0.35, jobs = [], tr = p.trs || 0;
+  const chord = p.ply.some(x => x.typ === 1 && !x.off);                   // noteOn goes round the play rack: one key was one note
   for (const [b, l, m, v] of ev) { const at = t0 + b * spb1, off = at + l * spb1; let vo = null;
-    jobs.push([at - 0.16, () => { vo = engine.noteOn(at, ch, m + tr, v); }]);
+    jobs.push([at - 0.16, () => { vo = chord ? engine.trigger(at, ch, m, v) : engine.noteOn(at, ch, m + tr, v); }]);
     jobs.push([Math.max(at - 0.14, off - 0.12), () => { if (vo && vo.release) vo.release(off); }]); }
   jobs.sort((a, b) => a[0] - b[0]);
   let late = 0;

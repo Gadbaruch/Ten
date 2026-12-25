@@ -1608,7 +1608,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-25.1435';
+const BUILD='2026-12-25.1457';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -5217,7 +5217,7 @@ const PRESETS0=()=>[
    Object.assign(p.vox,{uni:2,sprd:8,wide:0.5});
    p.fx[0]={typ:2,p1:0.25,p2:0.3,mix:0.25};
    p.fx[1]={typ:8,p1:0.57,p2:0,mix:0.3};
-   p.ply[0]=ply1({typ:1,p1:2,p2:0.012,p3:0});}),
+   p.ply[0]=ply1({typ:1,p1:2,p2:0.012,p3:1});}),   // global, like every chord (Gad, 2026-12-25)
  mkP('LED','lead',p=>{p.osc[0].wav=3;
    p.osc[1]={wav:2,mode:0,dst:0,rat:1,amt:0.4,fine:-7,ph:0,phm:1};
    Object.assign(p.env[0],{a:0.002,d:0.2,s:0.7,r:0.12});
@@ -15255,6 +15255,10 @@ function withSmpKits(items){
   items=items.map(en=>{
     const m=en&&en.factory&&en.cat==='bass'&&en.data&&en.data.mix, to=m&&LV[en.name]&&LV[en.name][String(m.lvl)];
     return m?{...en,data:bassDown(to?{...en.data,mix:{...m,lvl:to}}:en.data)}:en;});
+  /* EVERY CHORD SOUND SETS THE CHORD FOR EVERYBODY (Gad, 2026-12-25: "all chords should be set to
+     global"). CHD was the one on local, and a stored library still has it so: put right on the way out. */
+  items=items.map(en=>en&&en.factory&&en.cat==='chord'&&en.data&&(en.data.ply||[]).some(q=>q&&q.typ===1&&q.p3===0)
+    ?{...en,data:{...en.data,ply:en.data.ply.map(q=>q&&q.typ===1?{...q,p3:1}:q)}}:en);
   const own=new Set(add.map(k=>k.name));
   return items.filter(en=>!(en&&en.factory&&own.has(en.name))).concat(add);
 }

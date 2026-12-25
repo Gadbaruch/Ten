@@ -83,6 +83,19 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-25 — CHORDS ROUND 1 IS UP (32, 17 of them saws), AND EVERY CHORD SOUND IS GLOBAL
+
+Gad: "also all chords should be set to global". Every chord slot in `lab/chords1.js` is (`p3: 1`), and so is CHD, the one library sound that was on
+local: in its definition, and on the way out of a stored library. 1 of 409 entries changed. A channel in a saved set that already has CHD on it keeps
+what it has. CH06, 07 and 08 have no chord slot.
+One key plays the chord, so a chord sound is a tone AND a voicing. `lab/render.js` calls `trigger` for these: `noteOn` goes round the play rack.
+Eight of the saws use map on + layout key: the triad of the scale, so white keys make a real progression.
+Measured: right notes on every one; a pump put before the drive came out at 2.5dB, after it 10. 15 supersaws at once is too many to record; 9 is fine.
+**OPEN, ASK HIM: a new chord slot comes up as a 13th.** `mkPly` still says `p4: 60` from when p4 was a root note; it reads as the last extension, so a
+fresh slot plays C E G Bb D A, and so do CHD, CH01 to 05 and CH09. Changing it changes how his old sounds play, so it was left alone.
+QA: http://localhost:3036/lab/audition.html, 1 own part, 2 held, 3 stabs.
+NEXT: `lab/out/picks-chords-1.json`, then round 2.
+
 ## 2026-12-25 — 66 PADS ON THE SHELF, AND THE PAD DICE ROLL THEM (Gad: "Shelve the pads")
 
 `node tools/pack_pads.js` writes `sounds/pads.js` (66, SOLINA starred) and `sounds/pads-dice.js` (the 66 recipes he kept, four shelves by wildness, star
