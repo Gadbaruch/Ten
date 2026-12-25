@@ -93,6 +93,7 @@ const N = {
  rustbelt: h => { const s = kit(h), A = s.A; const c = saw(s, 1, 0.6), r = ring(s, 2.41, 0.75, c), a = sin(s, 1, 0.55), n = s.o('dust', 1, 0.4); const f = s.flt('lp', 2800, 1.6); s.plk(0.6, 0.35); snap(s, 0.32, [A.lvl(r), 90], [A.lvl(c), 85]); snap(s, 0.2, [A.cut(f), 45]); s.eq('hp', 110, 0); drive(s, 'tube', 0.35, 0.65); s.side(0.18, 12); s.fx('tec', { p1: 0.13, p2: 0.4, p3: 1, p5: -0.35, mix: 0.28 }); spring(s, 0.18, 0.6, 0.5); s.vel([A.lvl(r), 60], [A.lvl(n), 45]); return s.p; },
 };
 LAB.plucks1 = N;
+LAB.pluckkit = { kit, step, free, grain, buf, dub, spring, box, ring, string };
 LAB.pluckpairs1 = { stargazer: stargazer(1), neonfish: neonfish(1) };
 const C = (t, beats = 16) => Object.assign(t.trim().split(/\s*\|\s*/).flatMap(x => { const [b, l, v, ...n] = x.split(/\s+/).map(Number); return n.map(m => [b, l, m, v]); }), { beats });
 const L = LAB.lines;

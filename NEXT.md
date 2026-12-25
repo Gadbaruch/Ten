@@ -115,6 +115,14 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-26 — PLUCKS ROUND 2 IS UP (35 new ones)
+
+`lab/plucks2.js`, helpers shared as `LAB.pluckkit`. Built on what won: club 10, simple and dark 7, layers that take turns 8, strings and hands 7, strange but
+kind 3. No singing filters, no audible bends (round 1's kills). Same three lines. No hidden pairs.
+MEASURED: every one in tune, nothing clips, nothing closer than 4.2 to anything in either round (aftershock and propeller, riverbed and round 1's afterimage).
+Nightbus and choirboy were rebuilt: too near inkdrop and backdraft.
+QA: http://localhost:3036/lab/audition.html. NEXT: `lab/out/picks-plucks-2.json`, then shelve both rounds, then drums.
+
 ## 2026-12-26 — A SUB UNDER THE THIN BASSES (Gad: "many of them need a layer of sine in 0-2 oct lower for some nice subs")
 
 MEASURED FIRST, all 62 on the shelf and 46 recipes: about two thirds have their fundamental (33Hz on C) within 1.5dB of the whole sound. A second sine at
