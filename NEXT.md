@@ -94,7 +94,7 @@ Measured: right notes on every one; a pump put before the drive came out at 2.5d
 **A NEW CHORD SLOT IS A PLAIN TRIAD** (he said yes, 2026-12-25). It came up C E G Bb D A, because `mkPly` says `p4: 60` from when p4 was a root note.
 `plainChord` sets it where a slot BECOMES a chord and where ⌫ resets a play dial. `mkPly` must stay at 60: packed saves leave default slots out, and
 CHD, CH01 to 05 and CH09 are played with that 13th. Measured: new slot 6 notes to 3; those seven and a save round trip unchanged.
-STILL SO: a chord slot added by hand starts LOCAL (`applyParam`, p3=0), and the chord dice still roll 13ths (`genPreset`), until the chord dice are redone.
+A chord slot added by hand starts GLOBAL too (he said yes, same day). STILL SO: the chord dice roll 13ths (`genPreset`), until the chord dice are redone.
 QA: http://localhost:3036/lab/audition.html, 1 own part, 2 held, 3 stabs.
 NEXT: `lab/out/picks-chords-1.json`, then round 2.
 
