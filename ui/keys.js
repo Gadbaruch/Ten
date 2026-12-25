@@ -324,6 +324,7 @@ function escDoes() {
 /* A STATE YOU CAN BE STUCK IN says its name and its way out, for as long as it
    lasts. Recording first, then what is sounding, then what is silent. */
 const PLACE = { Minus: ['note', 'shorter'], Equal: ['note', 'longer'], BracketLeft: ['note', 'softer'], BracketRight: ['note', 'harder'], Semicolon: ['move it', 'earlier'], Quote: ['move it', 'later'] };
+const stepDrum = () => { const d = S.presets[S.curPreset].kit[((stepMidi() % 12) + 12) % 12]; return d ? DRUM[d.cat] || d.name : 'an empty pad'; };
 const placing = () => S.layer === 1 && !S.mSel && !!S.patterns[S.editPat] && S.patterns[S.editPat].state === 'edit';
 const nm = i => (S.presets[i] && W().name(S.presets[i].name)) || 'ch ' + i;
 /* the letters change while a chord channel plays: that is the point of it, and it
@@ -341,6 +342,8 @@ function standing() {
   madeAt = 0;
   if (S.layer < 1) return '';
   const p = S.patterns[S.editPat], ch = S.layer >= 2 ? S.editSnd : S.curPreset;
+  if (placing() && stepsOn()) { const l = p.lanes[ch], n = stepCells(l), b = stepBase(l) / 16;
+    return 'Q to I and A to K are the 16 steps' + (isKit(S.presets[ch]) ? ', playing ' + stepDrum() + '      Z to M picks the drum' : '') + (n > 16 ? '      part ' + (b + 1) + ' of ' + Math.ceil(n / 16) + ', ↑↓ goes on' : '') + '      [ ] hardness   - = length   esc'; }
   if (placing()) return 'a letter puts its note on the white line   ↑↓ moves the line, right ⇧ by a beat   - = length   [ ] hardness   ; \' moves the note   ⌫ empties   esc';
   if (LATCH.on) return 'recording ' + nm(ch) + ' until you tap tab';
   if (MIC.latched) return 'the microphone is open      hold esc for a moment to close it';
@@ -362,12 +365,16 @@ ST.texts.push(() => {
   CTRL.ArrowUD[2] = deep || dd ? 'arrow' : 'plain';
   CTRL.Slash[1] = hasNotes() ? 'vary it' : 'fill it';
   CTRL.Enter[0] = S.layer === 1 ? 'edit' : S.layer === 3 ? 'keep it' : deep ? onEnter() : '';
+  const seq = !LY && safe9(() => stepsOn()) ? { l: curHolder().lanes[S.curPreset], m: stepMidi() } : null; if (seq) { seq.b = stepBase(seq.l); seq.n = stepCells(seq.l); }
   const trying = S.layer === 3 && !S.mSel, uk = ST.unkept && ST.unkept();
   CTRL.Tab[0] = uk && !LY ? 'keep' : 'rec'; CTRL.Tab[1] = uk && !LY ? uk.n + (uk.n === 1 ? ' note' : ' notes') : 'tab'; CTRL.Tab[2] = uk && !LY ? 'rec keep' : 'rec';
   for (const r of ALL) for (const [c] of r) {
     const k = K[c];
     let top = '', sub = printed(c), kind = 'plain', hue = '';
-    if (isNote(c)) {
+    const at = seq ? STEPKEYS.indexOf(c) : -1, pk = seq && pads ? PICKKEYS.indexOf(c) : -1;
+    if (at >= 0) { const k = seq.b + at, has = k < seq.n; top = has ? String(at + 1) : ''; sub = ''; kind = has ? 'stp' + (at % 4 ? '' : ' beat') + (stepAt(k, seq.m).length ? ' hit' : '') : 'dark'; hue = HUE[S.curPreset];
+    } else if (pk >= 0) { const d = pads[pk], on = ((seq.m % 12) + 12) % 12 === pk; top = d ? DRUM[d.cat] || d.name : ''; sub = d ? on ? 'on the steps' : 'pick it' : 'no pad'; kind = 'stp pick' + (on ? ' hit' : ''); hue = HUE[S.curPreset];
+    } else if (isNote(c)) {
       const p = pitchOf(c);
       if (p != null) { const pc = ((p % 12) + 12) % 12; top = PCN[pc]; kind = pc === root ? 'root' : 'note';
         if (pads) { const d = pads[pc]; sub = d ? PCN[pc] : 'no pad'; if (d) { top = DRUM[d.cat] || d.name; kind += ' drum'; } } else sub = pc === root && CFG.scaleOn ? 'home' : ''; }

@@ -119,6 +119,12 @@ body.studio #screen{display:none}
 .sk.k-note span{color:#6E9AA7}
 .sk.k-root{background:color-mix(in srgb,#63EEFF 26%,var(--s7));border-color:#2C5A66;color:var(--ink)}
 .sk.k-root span{color:#7FB7C6}
+.sk.k-stp{background:color-mix(in srgb,var(--hue) 10%,var(--s3));border-color:color-mix(in srgb,var(--hue) 26%,transparent);color:var(--t3)}
+.sk.k-stp b{font-size:calc(var(--u) * .3)}
+.sk.k-pick b{font-size:max(10.5px,calc(var(--u) * .22))}
+.sk.k-stp.k-beat{background:color-mix(in srgb,var(--hue) 26%,var(--s3));color:var(--ink)}
+.sk.k-stp.k-hit,.sk.k-stp.on{background:var(--hue);border-color:var(--hue);color:var(--on)}
+.sk.k-stp.k-hit i,.sk.k-stp.k-hit span{color:color-mix(in srgb,var(--on) 69%,transparent)}
 .sk.k-ch{background:color-mix(in srgb,var(--hue) 13%,var(--s2));border-color:color-mix(in srgb,var(--hue) 35%,transparent);color:var(--hue)}
 .sk.k-ch.k-long b{font-size:max(8.5px,calc(var(--u) * .165));letter-spacing:-.04em}
 .sk.k-ch.k-sel{background:var(--hue);border-color:var(--hue);color:var(--on)}

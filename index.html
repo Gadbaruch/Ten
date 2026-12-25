@@ -1587,7 +1587,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-25.2241';
+const BUILD='2026-12-25.2324';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -4412,6 +4412,42 @@ function handMove(pi,ev,t,midi,dur){
   handDone(l); if(other)handHear(pi,ev);
 }
 /* THE NOTES ON THE LINE, by the pairs (steps mode) */
+/* THE LETTERS ARE THE 16 STEPS (Gad, 2026-12-26). Placing notes on a drum channel, Q to I is
+   steps 1 to 8 and A to K is 9 to 16, of the bar the white line is in. Press adds the hit,
+   press again takes it away, and the line goes there so [ ] and - = shape that one.
+   On a kit the letters left over are its drums in order, kick first (PICKKEYS): one plays the
+   drum and the steps are that drum's from there. By their notes the kick, snare and hats sat
+   on step letters and could not be reached. On a plain drum they still place their note. */
+const STEPKEYS=['KeyQ','KeyW','KeyE','KeyR','KeyT','KeyY','KeyU','KeyI','KeyA','KeyS','KeyD','KeyF','KeyG','KeyH','KeyJ','KeyK'];
+const PICKKEYS=['KeyZ','KeyX','KeyC','KeyV','KeyB','KeyN','KeyM','KeyO','KeyP','KeyL'];
+const HITOF={};                                  // the last note struck on each channel, and on what sound
+const hitName=p=>p.cat+'|'+p.name;
+const stepsOn=()=>{ if(!window.STUDIO||S.layer!==1||S.mSel||isAudioCh(S.curPreset)||isGranCh(S.curPreset)||!inEdit())return false;
+  const p=S.presets[S.curPreset]; return !!p&&isDrumCat(p.cat); };
+const stepBase=l=>Math.floor(curCell(l)/16)*16;
+function stepMidi(){
+  const ch=S.curPreset,p=S.presets[ch],h=HITOF[ch],ev=curHolder().lanes[ch].events;
+  if(h&&h.of===hitName(p))return h.midi;
+  if(ev.length)return ev[ev.length-1].midi;
+  return isKit(p)?60:KBBASE+S.oct*12+(noteOf('KeyA',ch)??0);
+}
+/* what is on step k (0 is the first of the loop): on a kit, only the drum the steps play */
+function stepAt(k,midi){
+  const ch=S.curPreset,l=curHolder().lanes[ch],cell=cellOf(l),t0=k*cell,kit=isKit(S.presets[ch]);
+  return l.events.filter(ev=>ev.t>=t0-1e-9&&ev.t<t0+cell-1e-9&&(!kit||pcOf(ev.midi)===pcOf(midi)));
+}
+function stepHit(i,vel){
+  const ch=S.curPreset,l=curHolder().lanes[ch],k=stepBase(l)+i,cell=cellOf(l);
+  if(k>=stepCells(l)){flash('the loop ends before step '+(i+1)); return;}
+  const midi=stepMidi(),was=stepAt(k,midi);
+  pushUndo('step '+(k+1)); stepCur=k; stepWalked=true;
+  if(was.length)l.clear(ev=>was.includes(ev));
+  else{
+    l.events.push({t:k*cell,midi,vel,dur:cell,born:performance.now()}); l.auto=false;
+    if(!T.playing)engine.trigger(AC.currentTime+0.005,ch,midi,vel,cell*spb());      // playing, the loop says it
+  }
+  dirty=true; dirtySave=true;
+}
 function stepNote(c){
   const pi=S.curPreset, l=handLane(pi), cell=cellOf(l), t0=curCell(l)*cell, up=/^(Equal|BracketRight|Quote)$/.test(c);
   const evs=l.events.filter(ev=>ev.t>=t0-1e-9&&ev.t<t0+cell-1e-9);
@@ -24600,18 +24636,24 @@ function pushUndo(label){
   if(UNDO.stack.length>60)UNDO.stack.shift();
   UNDO.redo.length=0; UNDO.lastLabel=label; UNDO.lastAt=now;
 }
+/* TAKING BACK A STEP LEAVES YOU PLACING STEPS. A snapshot stores the mode as off, so ⌘Z
+   used to end it and the next letter played instead of placing (2026-12-26). */
+function keepPlacing(f){
+  const at=S.editPat, on=!!S.patterns[at]&&S.patterns[at].state==='edit';
+  f(); if(on&&S.editPat===at&&S.patterns[at])S.patterns[at].state='edit';
+}
 function doUndo(){
   const u=UNDO.stack.pop();
   if(!u){flash('nothing to undo');return;}
   UNDO.redo.push({label:u.label,snap:serialize(),bufs:bufSnap()});
-  load(u.snap); bufRestore(u.bufs); UNDO.lastLabel='';
+  keepPlacing(()=>load(u.snap)); bufRestore(u.bufs); UNDO.lastLabel='';
   flash('undo: '+u.label); dirty=true; dirtySave=true;
 }
 function doRedo(){
   const u=UNDO.redo.pop();
   if(!u){flash('nothing to redo');return;}
   UNDO.stack.push({label:u.label,snap:serialize(),bufs:bufSnap()});
-  load(u.snap); bufRestore(u.bufs); UNDO.lastLabel='';
+  keepPlacing(()=>load(u.snap)); bufRestore(u.bufs); UNDO.lastLabel='';
   flash('redo: '+u.label); dirty=true; dirtySave=true;
 }
 
@@ -25623,7 +25665,7 @@ const onKeyDown=e=>{
          was. Retro fires from the keyup, so holding does not also grab a take. */
       else if(S.layer>=1){
         const pat=S.patterns[S.editPat];
-        if(pat.state!=='rec'){pushUndo('take');pat.state='rec';}
+        if(pat.state!=='rec'){pushUndo('take');PLACED=pat.state==='edit'?pat:null;pat.state='rec';}
         /* In a sound layer the same key also arms the channel's MOD LOOP, so
            holding it and moving a param records the move. */
         if(S.layer>=2){
@@ -26982,6 +27024,17 @@ const onKeyDown=e=>{
   /* no `!e.ctrlKey` any more: control IS the scope modifier, and altOf() below
      already says what a held scope means for the letters — a riding one lets
      them play, which is the whole point of keeping it down. */
+  const pickD=PICKKEYS.indexOf(c);
+  if((STEPKEYS.includes(c)||(pickD>=0&&isKit(S.presets[S.curPreset])))&&stepsOn()&&!e.metaKey&&!KM.shl&&(!altOf(e)||ALTSUS.size>0)&&!scopeHeldOn(c)){
+    e.preventDefault(); if(e.repeat)return;
+    if(!EXP.synth&&(EXP.muted(c)||(HE.on&&HE.pressure()!=null))){HE.dupKeys=(HE.dupKeys|0)+1; return;}   // the sensor said it already, as below
+    const v=EXP.take();
+    if(pickD>=0){
+      const ch=S.curPreset; HITOF[ch]={midi:60+pickD,of:hitName(S.presets[ch])};
+      engine.trigger(AC.currentTime+0.005,ch,60+pickD,v,0.25*spb()); dirty=true; return;
+    }
+    stepHit(STEPKEYS.indexOf(c),v); return;
+  }
   if(isNoteKey(c)&&!e.repeat&&(S.layer>0||S.layer===-1)&&!e.metaKey&&!KM.shl
      &&(!altOf(e)||ALTSUS.size>0)&&!scopeHeldOn(c)){
     e.preventDefault();
@@ -27021,6 +27074,7 @@ const onKeyDown=e=>{
     const midi=(isAudioCh(pi)&&!kmodeOf(S.presets[pi])&&kbi9>=0)
       ?60+kbi9
       :KBBASE+S.oct*12+noteOf(c,pi);        // noteOf carries the kit lift
+    if(isDrumCat(S.presets[pi].cat))HITOF[pi]={midi,of:hitName(S.presets[pi])};
     const hitVel=EXP.take();          // MIDI velocity if this key came from EXP, else the c/v value
     /* CHORD MAP EDITING: while a map-on chord slot is under the cursor, the
        key you play is the key you edit — replay it to hear the change */
@@ -28020,7 +28074,11 @@ function endAudHold(c){
   }
   return '';
 }
+/* tab is a hold: let go and you are back placing steps if that is where you were. Making the
+   loop two bars used to end it, just when you want the second bar (2026-12-26) */
+let PLACED=null;
 const onKeyUp=e=>{
+  if(e.code==='Tab'&&PLACED){const p=PLACED; PLACED=null; queueMicrotask(()=>{if(p.state==='on'&&S.patterns.includes(p)){p.state='edit'; dirty=true;}});}
   if(e.code==='MetaRight')KM.metaR=true;      // the ⌘ that is still a ⌘
   if(e.code==='ControlLeft'){MACCTRL=false; return;}
   if(e.code==='AltRight'){KM.top=false; dirty=true; return;}

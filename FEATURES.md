@@ -3,7 +3,7 @@
 Written by `node tools/features.js` from `ui/features.js`. Do not edit by hand.
 The Find window (⌘F) also lists what the engine names itself: the parts of a sound, every setting, the pads and the note tricks.
 
-110 features. 101 by key and mouse, 8 by key only, 1 by mouse only. All of them in Find.
+111 features. 102 by key and mouse, 8 by key only, 1 by mouse only. All of them in Find.
 
 ## Play
 
@@ -33,6 +33,7 @@ The Find window (⌘F) also lists what the engine names itself: the parts of a s
 | Replace, layer or duck | left ⇧ + O | click Replace |
 | Erase as it passes | hold tab + ⌫ while the loop plays | **none** |
 | Add, move or change one note | left ⇧ + P ↑↓ to its line, then those | double click adds or removes, drag moves |
+| Program a beat on the 16 steps | left ⇧ + P then the letters | double click adds a hit |
 | Place notes by step | left ⇧ + P letters then place, ↑↓ moves, right ⇧ ↑↓ by a beat | click the lane to move the line |
 | Clear a channel’s notes | 5 + ⌫ the digit is the channel | **none** |
 | Clear this channel | right ⇧ + ⌫ | Find, Do it |

@@ -47,6 +47,7 @@ window.STUDIO.FEATS = /*FEATS*/[
 {g:'Record',id:'overdub',n:'Replace, layer or duck',s:'What recording does to what is already there',k:['ShiftLeft','KeyO'],sel:'#st-mode',m:'click Replace',run:1,w:'overdub overwrite'},
 {g:'Record',id:'erase',n:'Erase as it passes',k:['Tab','Backspace'],hold:1,t:'while the loop plays',w:'delete remove notes punch'},
 {g:'Record',id:'notehand',n:'Add, move or change one note',s:'On the channel you are on. In steps, - = is its length, [ ] how hard, ; and \' move it, a letter adds or removes',k:['ShiftLeft','KeyP'],t:'↑↓ to its line, then those',sel:'.sg-gl',m:'double click adds or removes, drag moves',w:'piano roll draw edit delete pencil wrong note'},
+{g:'Record',id:'drumsteps',n:'Program a beat on the 16 steps',s:'On a drum channel Q to I is steps 1 to 8 and A to K is 9 to 16. Press adds a hit, again removes it. On a kit, Z to M picks the drum',k:['ShiftLeft','KeyP'],t:'then the letters',sel:'.sg-gl',m:'double click adds a hit',run:1,w:'drum machine step sequencer 808 kick pattern grid sixteen'},
 {g:'Record',id:'steps',n:'Place notes by step',s:'Esc when you are done',k:['ShiftLeft','KeyP'],t:'letters then place, ↑↓ moves, right ⇧ ↑↓ by a beat',sel:'.sg-gl',m:'click the lane to move the line',run:1,w:'step sequencer edit pattern grid'},
 {g:'Record',id:'clear',n:'Clear a channel’s notes',k:['Digit5','Backspace'],t:'the digit is the channel',w:'delete erase empty'},
 {g:'Record',id:'clear2',n:'Clear this channel',s:'On a take: first its notes, then the take',k:['ShiftRight','Backspace'],run:1,w:'delete erase empty'},

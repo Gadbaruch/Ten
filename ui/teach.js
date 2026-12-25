@@ -128,6 +128,8 @@ function keyLesson(code) {
   const k = ST.keyAt(code); if (!k) return null;
   const nm = (code === 'ArrowUD' ? '↑↓' : up(code));
   if (/note|root/.test(k.kind)) return { text: nm + '      plays ' + k.word + (k.more && k.more !== 'home' ? ', ' + k.more : k.more ? ', the home note' : ''), keys: [], out: null };
+  if (/pick/.test(k.kind)) return { text: nm + '      ' + k.word + ': the 16 steps play it from now on', keys: [], out: null };
+  if (/^stp/.test(k.kind)) return { text: nm + '      step ' + k.word + (/hit/.test(k.kind) ? ': press it to take the hit away' : ': press it to add a hit'), keys: [], out: null };
   if (/^ch/.test(k.kind)) { const i = +code.slice(5); return { text: nm + '      goes to ' + nameOf(i) + (i ? '. Hold it and the letters are its clips' : ', the whole mix. Hold it and a letter moves every channel'), keys: [], out: null }; }
   if (!k.word) return { text: nm + '      does nothing here', keys: [], out: null };
   return { text: (/^lay/.test(k.kind) && BEFORE[k.layer] || '') + nm + '      ' + (W.say(k.word) || k.word + (k.more ? ' · ' + k.more : '')), keys: [], out: null };

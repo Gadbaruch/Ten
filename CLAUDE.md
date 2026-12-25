@@ -220,7 +220,8 @@ NOT wanted and was never built). One order everywhere; keep it when adding keys:
 - **; and '** with a sound open and nothing held: the part before, after.
 - **↑↓ on the main screen** turns the dial that channel was last turned on
   (`LASTDIAL`, `atDial`). On an audio channel ↑↓ is still the octave.
-- **Steps**: -/= length, [ ] hardness, ; ' move. **tab**: [ ] unit, ; ' slide.
+- **Steps**: -/= length, [ ] hardness, ; ' move. On a drum channel Q–I and A–K are the 16 steps;
+  on a kit the other letters pick the drum. **tab**: [ ] unit, ; ' slide.
 - **⌘** S with the sounds open keeps the sound · G one kit · I a set or a sound,
   ⇧I a cloud · N a new set (⌘⌥N in a browser tab, which keeps ⌘N for itself).
 - On the PIANO layout ; and ' are notes, so none of their jobs exist there.

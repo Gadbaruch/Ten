@@ -130,7 +130,7 @@ const nameCh = i => named(S.presets[i] && S.presets[i].name) || 'ch ' + i;
 const BACK = '      ⌘ Z takes it back', bars = n => n + (String(n) === '1' ? ' bar' : ' bars'), len = s => s.replace(/(\d+) 16ths?\b/, (m, n) => n % 16 ? n + (n === '1' ? ' step' : ' steps') : bars(n / 16)).replace(/(\d+) ?bars?\b/, (m, n) => bars(n));
 const PLAYIT = () => T.playing ? '' : '      space plays it';
 const WHAT = { 'note added': 'the note', 'note removed': 'removing the note', 'note moved': 'moving the note', step: 'the step', 'cell clear': 'clearing the step', retro: 'the recording', take: 'the recording', notes: 'the new notes', sound: 'the new sound', stretch: 'the speed', loop: 'the loop length', volume: 'the volume', mix: 'the volume', paste: 'the paste', snapshot: 'the clip', 'snapshot copy': 'copying the clip', 'lane gen': 'the dice', mute: 'the mute', solo: 'the solo' };
-const what = l => WHAT[l.replace(/^(vel )?roll ?/, '')] || (/roll/.test(l) ? 'the dice' : l);
+const what = l => /^step \d/.test(l) ? l : WHAT[l.replace(/^(vel )?roll ?/, '')] || (/roll/.test(l) ? 'the dice' : l);
 /* the Procedural dials, read off what each model does with them. A word that
    means something else on one model has that model in front */
 const PROC = { strike: 'how hard it is hit', flick: 'how hard the thumb flicks', pluck: 'how hard it is plucked', bow: 'how hard the bow presses', breath: 'how hard you blow', 'flute breath': 'how much air you hear in the note', air: 'how hard you blow', bellows: 'how hard it is squeezed', dyn: 'how hard you blow: louder is brighter',
@@ -168,7 +168,7 @@ const SAID = [
   [/^listening/, () => 'listening: play your phrase, then stop. The loop finds its own length'],
   [/^loop set: (\d+) bars? from/, m => 'your loop is ' + bars(m[1]) + BACK],
   [/^✎ note (added|removed) · ch (\d)/, m => 'note ' + m[1] + (m[1] === 'added' ? ' on ' : ' from ') + nameCh(+m[2]) + BACK],
-  [/^▦ pattern edit/, () => 'placing notes one step at a time: a letter puts its note on the white line'], [/^▶ live play/, () => 'your keys play again'],
+  [/^▦ pattern edit/, () => stepsOn() ? 'the letters are the 16 steps: Q to I, then A to K. Press one to add a hit, again to remove it' : 'placing notes one step at a time: a letter puts its note on the white line'], [/^▶ live play/, () => 'your keys play again'],
   [/^undo: (.*)/, m => 'took back ' + what(m[1]) + '      ⌘ ⇧ Z puts it back'], [/^redo: (.*)/, m => 'put back ' + what(m[1])],
   [/^([~☆⚡]) (?:wild |new |varied )?(notes|sound|velocities) · ch (\d)/, m => (m[1] === '~' ? 'varied the ' : m[1] === '☆' ? 'new ' : 'wild ') + (m[2] === 'notes' ? 'notes on ' : m[2] === 'sound' ? 'sound on ' : 'feel on ') + nameCh(+m[3]) + BACK],
   [/^● REC latched/, () => 'recording stays on      tab ends it'], [/^rec unlatched/, () => 'recording ended' + BACK],

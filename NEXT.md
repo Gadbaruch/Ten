@@ -1,5 +1,20 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
+## 2026-12-26 — THE LETTERS ARE THE 16 STEPS
+
+Gad said yes. Placing notes (left ⇧ P) on a drum channel: Q to I is steps 1 to 8, A to K is 9 to 16
+(`STEPKEYS`, `stepHit`). Press adds, again removes, and the line goes there. A kick on every beat is
+4 presses (was 16, then 7). The drawn keys show the beat.
+
+- Longer than 16 steps: the letters are the part the line is in. ↑↓ walks on into the next.
+- **Kits**: the leftover letters are its first ten drums in order, kick first (`PICKKEYS`). They play and
+  choose, they place nothing. By their notes the kick, snare and hats sat on step letters.
+  The last two drums (shaker, ride on a factory kit) have no key there: play one before ⇧ P.
+- Other channels place notes as before.
+- ⌘Z used to end step mode (`keepPlacing`), and so did changing the loop with tab (`PLACED`). Not now.
+
+NOT DONE: the board's own lights do not show the steps. Not tried on his keyboard.
+
 ## 2026-12-25 — BEATS FIRST: THE RIGHT HAND CHANGES TYPES AND MIXES
 
 Gad: "its still hard to reach the top settings of slots like slot type", then "i dont think we
@@ -15,8 +30,7 @@ first, tweak settings, touch up parts, mix etc". THE FOCUS until he says otherwi
   every beat: 16 presses before, 7 now.
 - Turning a menu says "wave: Noise", not "wave nse". A loop under a bar is in beats.
 
-WAITING FOR HIS ANSWER: on drum channels, letters as the 16 steps while placing notes (Q to I, A to
-K). A kick on every beat would be 4 presses. It changes what letters do there, so it was asked.
+ANSWERED 2026-12-26: yes, letters are the 16 steps. Built, above.
 
 ## 2026-12-24 — REPLACE KEEPS WHAT YOU HEARD, AND RIGHT ⌥ IS THE CLIPS
 
