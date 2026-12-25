@@ -115,6 +115,14 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-26 — 50 PLUCKS ON THE SHELF, AND THE DICE ROLL THEM (Gad: "did round 2, can move on")
+
+Round 2: 24 of 35 kept, stars VELVETROPE and ICECUBE. Killed: moonpool chandelier propeller streetlight exhale nightbus ashtray driftwood sandcastle tictac polaris.
+`tools/pack_plucks.js` writes `sounds/plucks.js` and `sounds/plucks-dice.js` from `lab/picks/plucks-1/2.json`, `lab/pluck_levels.py`, `lab/plucks-dice.js`.
+STARGAZER and NEONFISH: the shelf has the echo, the dice have both. CHICKENSCRATCH is called CHICKEN.
+MEASURED: 509 older sounds and the seeded rolls identical, 1000 rolls reached all 50, shelf -28.5 to -21.6 LUFS (CHOIRBOY the quiet one, its vowel jumps), peak .49.
+NEXT: drums, then the macros.
+
 ## 2026-12-26 — WANTED: FOUR MACROS THAT MEAN THE SAME ON EVERY SOUND (Gad's idea, NOT BUILT, timing not decided)
 
 Gad: "should controll kind of same general attributes, no matter what instrument type, like tone/color, Intensity/energey, length/size,
