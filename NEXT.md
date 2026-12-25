@@ -101,6 +101,12 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-25 — LEADS ROUND 2 PICKS: 30 of 35 kept ("quite good!")
+
+`lab/picks/leads-2.json`. Stars: DUSK and DOMINATOR. Killed: glitterbomb tresor chipmunk circuitry psychout. All gangsta (5/5) and all simple and dark (6/6)
+kept; out there 6/6; techno 4/5; edm 3/4; trance 3/4; hyperpop 3/5. With round 1 that is 54 different leads (luckyone counted once).
+NEXT: his word on shelving: `sounds/leads.js` and `sounds/leads-dice.js`, on the pattern of `tools/pack_chords.js`. Then plucks.
+
 ## 2026-12-25 — LEADS ROUND 2 IS UP (35 new ones, six groups)
 
 ROUND 1 (`lab/picks/leads-1.json`): 25 of 31 kept, star on SILKBOW. Killed: skyline DRIVEN (its clean twin kept), ripcord, screech, tundra, tinreed, sleepwalk.
