@@ -45,13 +45,25 @@ def around(kind):
     if kind == 'snr': [put(beat.ld('kick/tr808-kick-08.flac'), b, .6) for b in (0, 2.5, 4, 5.75, 6.5)]
     for i in range(16): put(h, i*.5+(.0 if i % 2 == 0 else .03), .06 if i % 2 == 0 else .1, .15)
     return o
+def genre(g, kind):
+    """the genre's own beat (out/beats5.json, written by the key from lab/drums5.js) round one drum, without the part that drum plays"""
+    b = json.load(open(f'{O}/beats5.json'))[g]; o = np.zeros((4*SR, 2)); st = 4*SR/len(b['kik']); V = {'X': 1, 'x': .75, 'o': .5, 'g': .28}
+    K = beat.ld({'boom bap': 'kick/linn-kick-02.flac', 'breakbeat': 'kick/linn-kick-02.flac', 'jungle': 'kick/linn-kick-02.flac'}.get(g, 'kick/tr8-kick-02.flac' if g not in ('trap', 'drill') else 'kick/tr808-kick-08.flac'))
+    if g in ('gabber', 'hyperpop'): K = np.tanh(K*(9 if g == 'gabber' else 4))*.7
+    old = g in ('boom bap', 'breakbeat', 'jungle')
+    P = {'kik': (K, .55), 'hh': (beat.ld('hat-closed/linn-hat-closed-04.flac' if old else 'hat-closed/tr808-hat-closed-01.flac'), .1), 'snr': (beat.ld('snare/linn-snare-03.flac' if old or g == 'drum and bass' else 'clap/tr808-clap-01.flac'), .25)}
+    for part, (x, v) in P.items():
+        if part == ('hh' if kind == 'cymb' else kind): continue
+        for i, c in enumerate(b[part]):
+            if c in V: idx = (int((i+(b.get('sw', 0) if i % 2 else 0))*st)+np.arange(len(x))) % len(o); np.add.at(o, idx, (x*v*V[c])[:, None])
+    return o
 def cut_drum(a):
-    rd, n, kind = a; xs = {l: A.load(f'{O}/{rd}-{n:02d}-{l}.f32').astype(float) for l in LINES}
+    rd, n, kind, g5 = a; xs = {l: A.load(f'{O}/{rd}-{n:02d}-{l}.f32').astype(float) for l in LINES}
     for l, x in xs.items():
         if not np.isfinite(x).all(): raise SystemExit(f'{k_name(rd, n)}: bad numbers in the audio, do not ship this round')
         L = 4*SR; y = x[:L].copy(); r = x[L:2*L]; y[:len(r)] += r; xs[l] = y
     lu = [A.lufs(np.tile(x, (2, 1))) for x in xs.values()]; pk = max(np.abs(x).max() for x in xs.values())
-    P, T = {'kik': (.8, -15), 'snr': (.7, -19), 'tom': (.7, -19), 'perc': (.5, -23), 'wood': (.5, -23), 'cymb': (.4, -26)}.get(kind, (.35, -28)); g = min(P/pk, 10**((T-lu[0])/20)); xs = {l: x*g for l, x in xs.items()}; xs['dbeat'] = xs['dbeat']+around(kind); m = max(np.abs(x).max() for x in xs.values())
+    P, T = {'kik': (.8, -15), 'snr': (.7, -19), 'tom': (.7, -19), 'perc': (.5, -23), 'wood': (.5, -23), 'cymb': (.4, -26)}.get(kind, (.35, -28)); g = min(P/pk, 10**((T-lu[0])/20)); xs = {l: x*g for l, x in xs.items()}; xs['dbeat'] = xs['dbeat']+(genre(g5, kind) if g5 else around(kind)); m = max(np.abs(x).max() for x in xs.values())
     t = min(1, .97/m)
     for l, x in xs.items(): save(f'{O}/{rd}-{n:02d}-{l}.wav', x*t)
     return n, [round(v, 1) for v in lu], round(float(20*np.log10(g*t)), 1), round(float(m*t), 2)
@@ -69,9 +81,9 @@ if __name__ == '__main__':
     if cmd == 'pick': pick(rd, sys.argv[3], sys.argv[4].split(','), int(sys.argv[5]), int(sys.argv[6]))
     else:
         key = J(rd+'-key'); T = -24. if CAT == 'plucks' else -21.   # plucks are mostly peak
-        with ProcessPoolExecutor(6) as ex: rs = list(ex.map(cut_drum, [(rd, k['n'], k['kind']) for k in key])) if CAT == 'drums' else list(ex.map(cut, [(rd, k['n'], T) for k in key]))
+        with ProcessPoolExecutor(6) as ex: rs = list(ex.map(cut_drum, [(rd, k['n'], k['kind'], k.get('genre')) for k in key])) if CAT == 'drums' else list(ex.map(cut, [(rd, k['n'], T) for k in key]))
         b = around('') if CAT == 'drums' else beat.bed(); save(f'{O}/{rd}-beat.wav', b*10**((-19-A.lufs(np.tile(b, (2, 1))))/20))
-        json.dump({'round': rd, 'title': sys.argv[3], 'n': len(key), 'lines': list(LINES.items())}, open(f'{O}/round.json', 'w'))
+        json.dump({'round': rd, 'title': sys.argv[3], 'n': len(key), 'lines': list(LINES.items()), 'tags': [k['tag'] for k in key] if key[0].get('tag') else None}, open(f'{O}/round.json', 'w'))
         for r, k in zip(rs, key): k.update(gain=r[2], lufs=r[1])
         json.dump(key, open(f'{O}/{rd}-key.json', 'w'))
         print('gain', min(r[2] for r in rs), '..', max(r[2] for r in rs), 'dB; loudest peak', max(r[3] for r in rs), '; clipping:', [r[0] for r in rs if r[3] >= 1], '; silent:', [r[0] for r in rs if min(r[1]) < -50])

@@ -74,7 +74,7 @@ function setBeat(){beat=!beat;if(AC)bg.gain.setTargetAtTime(beat?1:0,AC.currentT
 function draw(){
   if(!R)return;
   const p=V[i+1]||{},J=Object.values(V).filter(x=>x.v),done=J.length;
-  $('#n').innerHTML=(i+1)+'<small>of '+R.n+'</small>';
+  $('#n').innerHTML=(i+1)+'<small>of '+R.n+'</small>';if(R.tags)$('#t').textContent=R.title+' — '+R.tags[i];
   $('#c').textContent=done+' judged, '+J.filter(x=>x.v!=='kill').length+' kept';
   $('#play').classList.toggle('on',on);$('#play span').textContent=on?'Stop':'Play';$('#beat').classList.toggle('on',beat);
   $$('[data-l]').forEach(b=>b.classList.toggle('on',b.dataset.l===line));
