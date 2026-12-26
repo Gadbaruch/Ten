@@ -115,6 +115,18 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-26 — DRUMS ROUND 7 PICKS, AND ROUND 8 IS UP: 28 KICKS WITH REAL HITS ON TOP
+
+ROUND 7: 37 of 41 kept, no stars (`lab/picks/drums-7.json`). Killed: BOOMBOX GRAVEDIGGER LASERPOINTER TIGHTWIRE. 164 distinct drums kept in all, before round 8
+(counts the before and clean versions of the round 4 kicks as separate).
+GAD: "i think you need another round of kicks".
+ROUND 8 (`lab/drums8.js`): three families, heavy and long, short knock, and TUVTR's slide (24 to 32 semitones, 70 to 170ms, a bell in some).
+`s.fallto` bends one layer's ratio, so the sub drops and the real hit on top keeps its pitch (measured the same as the voice pitch route).
+WITHOUT A SECOND, SHORT SINE AT THE FRONT A KICK IS A HUM: peak over average 2 to 4dB, kept heavy kicks 4 to 6, short ones 9 to 17. Now 4 to 9 and 10 to 15
+(CANDYCRUSHER and the two gabber kicks 2.5 to 3.4, squashed on purpose).
+MEASURED: 84 takes, none late, equal hits within 1.3dB. Closest pairs: DEWPOINT FELTSTEP, RATCHETSTRAP ROTTERDUST, PYRAMID ELEVATORPITCH.
+QA: http://localhost:3036/lab/audition.html. NEXT: `lab/out/picks-drums-8.json`, then the drum shelf and dice, then the four macros.
+
 ## 2026-12-26 — DRUMS ROUND 6 PICKS, AND ROUND 7 IS UP: MORE LAYERS, MORE PUNCH (17 snares, 4 claps, 4 toms, 10 percussion, 6 metal)
 
 ROUND 6: 27 of 32 kept (`lab/picks/drums-6.json`), stars RINSEOUT (jungle) and CORNERSHOP (boom bap). Killed: BLOCKPARTY NIGHTSHIFT GLITTERBOMB SLOWBRASS OLDNEWS.
