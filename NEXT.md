@@ -115,6 +115,18 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-26 — DRUMS ROUND 5 PICKS, AND ROUND 6 IS UP: REAL HITS INSIDE SYNTH DRUMS (17 snares, 7 cymbals, 6 small, 2 hats)
+
+ROUND 5: 22 of 47 kept (`lab/picks/drums-5.json`). Tiny percussion 13 of 21, hats 4 of 4, snares 4 of 16 (PENTHOUSE COLDSTORE LOFTPARTY SUNRISESET),
+cymbals 1 of 6 (BREATHMARK). ALL TEN "live" snares built from shell notes and late noise died: that way is closed.
+GAD: "you still have more work to figure out how to do very good synth drums, maybe you should combine with samples".
+ROUND 6 (`lab/drums6.js`): a one-shot already in samples/oneshots gives wires and metal, cut by its own envelope; the synth gives body, drop, crack, drive.
+`s.hitof(file, level, ratio, ring, attack)`; ratio 1 is the sample's own pitch on C3. FUNK, VINT, DRY and ROCK acoustic snares have the best shells and late wires.
+A sample's envelope multiplies its own fall: a crash needs d 5 to 7 to ring as it was recorded.
+BEFORE SHELVING: a preset with a sample names a file (`smp.f`), so check it loads from the Library on a cold page, and that dice may use them.
+MEASURED: 96 takes, none late. QA: http://localhost:3036/lab/audition.html.
+NEXT: `lab/out/picks-drums-6.json`, then the drum shelf and dice, then the four macros.
+
 ## 2026-12-26 — DRUMS ROUND 4 PICKS, AND ROUND 5 IS UP, BY GENRE (16 snares and claps, 21 tiny percussion, 6 gentle cymbals, 4 hats)
 
 ROUND 4: 30 of 42 kept (`lab/picks/drums-4.json`). All 6 kicks, stars on KNOCKONWOOD and TWOSTICKS, the two smallest. Killed: longer, scraped or ringing percussion.
