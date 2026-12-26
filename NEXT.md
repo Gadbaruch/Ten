@@ -115,6 +115,20 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-26 — DRUMS ROUND 4 PICKS, AND ROUND 5 IS UP, BY GENRE (16 snares and claps, 21 tiny percussion, 6 gentle cymbals, 4 hats)
+
+ROUND 4: 30 of 42 kept (`lab/picks/drums-4.json`). All 6 kicks, stars on KNOCKONWOOD and TWOSTICKS, the two smallest. Killed: longer, scraped or ringing percussion.
+Before and after: every cleaned kick kept, and BALLROOM's original killed: shelve the clean ones.
+GAD: makes the kicks from here; wants more very small percussion, gentler cymbals, live snares; genres hyperpop trap boombap minimal techno, techno, house, trance,
+gabber breakbeat EDM drill dnb jungle. So `lab/drums5.js` gives every drum a genre, and "In a beat" plays that genre's own beat (`LAB.beats5`, `genre()` in round.py).
+LIVE SNARE: the wires answer 8 to 30ms after the stick and last 70 to 110ms; shell notes at 1 and 1.83 die twice as fast as the rest; no two hits alike.
+GAD'S KICK, TUVTR (`lab/picks/gad-tuvtr.json`): pitch falls 220 to 40Hz over 130ms where the lab kicks measured land by 25ms, a bell at 8.25 bends it for 90ms,
+then one drive. Shelve it, and give the kick dice this long slide as a family.
+ENGINE, NOT FIXED: a lowpass near 8kHz pushed up by velocity AND a stepped random LFO rings at 24kHz, forty times its level: silent to the ear, and
+it eats the headroom. ICEDOUT did it 4 of 4 with the random on the cutoff, 0 of 4 without. Any patch in TEN could. ASK before touching the filter.
+MEASURED: 141 takes, none late.
+QA: http://localhost:3036/lab/audition.html. NEXT: `lab/out/picks-drums-5.json`, then the drum shelf and dice, then the four macros.
+
 ## 2026-12-26 — DRUMS ROUND 3 PICKS, AND ROUND 4 IS UP (6 kicks, 6 toms, 6 cymbals, 11 percussion, 3 wood, and 5 kicks before and after)
 
 ROUND 3: 20 of 39 kept (`lab/picks/drums-3.json`). Hats and shakers 12 of 15, kicks 6 of 16, snares 2 of 5, rides 0 of 3.

@@ -95,7 +95,7 @@ add('breakbeat', 'gentle splash', {
 add('minimal techno', 'gentle cymbal', {
  breathmark: C(s => { const n = s.n('nse', 0.7); metal(s, 4.2, 0.07, [304.4, 522.7, 800]); s.flt('hp', 6000, 0.5); s.hit(0.55, 0, 0.03); s.eq('peq', 5000, -3); s.side(0.18, 13); }) });
 /* ---- HATS */
-add('trap', 'hat', { icedout: H(s => { metal(s, 1.25, 0.42); const k = s.n('blue', 0.4); s.flt('hp', 7600, 0.9); s.hit(0.042, 0); s.fall(0.006, k); never(s, s.bright(9000), 10, 4); s.eq('hp', 6000, 0); }) });
+add('trap', 'hat', { icedout: H(s => { metal(s, 1.25, 0.42); const k = s.n('blue', 0.4); s.flt('hp', 7600, 0.9); s.hit(0.042, 0); s.fall(0.006, k); s.bright(9000); s.lfo({ wav: 4, rate: 9, ltr: 1 }, [s.A.pitch, 4]) /* pitch only: a lowpass this high, thrown higher at random, whistles at 24kHz */; s.eq('hp', 6000, 0); }) });
 add('jungle', 'hat', { ragtop: H(s => { const n = s.n('nse', 0.8); metal(s, 1.6, 0.3, [245, 365, 437, 619]); s.flt('hp', 4400, 0.7); s.hit(0.1, 0, 0.002); never(s, s.bright(6500), 18, 6); s.eq('peq', 5800, 2.5); drive(s, 'tube', 0.25, 0.85); }) });
 add('EDM', 'open hat', { bigtop: H(s => { const n = s.n('nse', 0.85); metal(s, 2.4, 0.28, [205.3, 369.6, 540, 800]); s.flt('hp', 7000, 0.7); s.hit(0.3, -80); s.eq('peq', 9500, 2.5); drive(s, 'soft', 0.2, 1); s.side(0.12, 12); }) });
 add('techno', 'open hat', { lasttrain: H(s => { metal(s, 1.12, 0.45); const n = s.n('nse', 0.35); s.flt('hp', 5400, 0.9); s.hit(0.26, -60); s.bright(8000); drive(s, 'soft', 0.4, 0.9); s.eq('hp', 4600, 0); }) });
