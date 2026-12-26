@@ -1589,7 +1589,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-25.2357';
+const BUILD='2026-12-26.0930';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -7862,6 +7862,53 @@ const syncRatOf=(ops,i)=>(ops[i].rat*Math.pow(2,(ops[i].fine||0)/1200))/syncMast
    filters.
    ser slots run in series, par slots branch from the chain input and sum at
    the end (lp ser + hp par = an instant band-split). */
+/* THE CEILING. A filter pushed past the top of the hearing range by its
+   modulation, and kept moving there, rings at half the sample rate and GROWS:
+   silent to the ear, measured at forty times the note's own level, and it eats
+   everything downstream (Gad, 2026-12-26: "Fix the whistle"). Every type does
+   it, and any movement will do. A cutoff DIAL stops at 20k; nothing stopped the
+   sum of velocity, envelope and LFO. So the sources land on a stand-in, and
+   what reaches `detune` is min(sum, the way up to 21k): u-c through a shaper
+   that is flat above zero, with c already in the param. Exact below the
+   ceiling. Built ONLY for a filter whose routes could get there, so every
+   other sound keeps the nodes it had. */
+const fltTop=ac=>Math.min(21000,ac.sampleRate*0.4375);
+const fltRoom=(nd,hz)=>Math.max(0,1200*Math.log2(fltTop(nd.context)/Math.max(20,hz)));
+const FLTFLAT=new Float32Array([-1,0,0]), FLTDOWN=19200;
+/* the most cents slot i's routes can add at once */
+function fltReach(p,i){
+  let c=0; const md=(p&&p.mod)||[];
+  const deep=md.some(m=>m&&m.src&&!m.off&&(m.routes||[]).some(r=>r&&r.addr&&r.addr.rack==='mod'));
+  for(const m of md){
+    if(!m||!m.src||m.off)continue;
+    const w=m.src===2?0.5:m.src===4?2:1;
+    for(const r0 of m.routes||[]){
+      const r=effRoute(r0); if(!r)continue;
+      const a=r.tgt||r.addr;
+      const hit=Math.round(r.dst||0)===3?(!Math.round(r.idx||0)||Math.round(r.idx)-1===i)
+        :!!a&&(a.rack||a.mod)==='flt'&&a.key==='frq'&&(a.slot==='*'||(a.slot??a.s??0)===i);
+      if(hit)c+=MODCENTS*w*(deep?1:r.tgt?Math.abs(r.amt||0)/100:Math.abs(MODTAPER(r.amt||0)));
+    }
+  }
+  return c;
+}
+function fltCeil(nd,at,out){
+  if(nd._cl)return nd._cl.offset;
+  const ac=nd.context, c=fltRoom(nd,nd.frequency.value);
+  const cs=ac.createConstantSource(), dn=ac.createConstantSource(), g=ac.createGain(), w=ac.createWaveShaper(), k=ac.createGain();
+  cs.offset.value=0; dn.offset.value=-c; g.gain.value=1/FLTDOWN; w.curve=FLTFLAT; k.gain.value=FLTDOWN;
+  cs.connect(g); dn.connect(g); g.connect(w); w.connect(k); k.connect(nd.detune);
+  nd.detune.value=c;
+  cs.start(at); dn.start(at); out.push(cs,dn);
+  nd._cl=cs; nd._clN=dn;
+  return cs.offset;
+}
+/* the dial moved under a sounding note: so did the room above it */
+function fltCeilTo(nd,hz,n,tc){
+  if(!nd||!nd._cl)return;
+  const c=fltRoom(nd,hz);
+  try{nd.detune.setTargetAtTime(c,n,tc); nd._clN.offset.setTargetAtTime(-c,n,tc);}catch(_){}
+}
 function fltChain(ac,p,at){
   const nodes={}, bank={}, node2={}, base={}, par=[];
   let head=null, tail=null, hasBank=false, hasPol=false;
@@ -7954,7 +8001,8 @@ function fltChain(ac,p,at){
     }else{if(tail)tail.connect(bq); else head=bq; tail=fOut;}
     nodes[i]=bq; base[i]=fFrq;
   }
-  return {head,tail,nodes,bank,node2,base,par,hasBank,hasPol};
+  const reach={}; for(const i of Object.keys(nodes))reach[i]=fltReach(p,+i);
+  return {head,tail,nodes,bank,node2,base,par,hasBank,hasPol,reach};
 }
 class Voice{
   /* live per-note pressure, 0..1 — what the 'press' MOD source follows */
@@ -8212,7 +8260,7 @@ class Voice{
     /* filter chain (per voice): ser slots in series, par slots branch from the
        chain input and sum at the end (lp ser + hp par = instant band-split) */
     const FC=fltChain(ac,p,at);
-    this.fNodes=FC.nodes; this.fPar=FC.par;
+    this.fNodes=FC.nodes; this.fPar=FC.par; this.fReach=FC.reach;
     if(FC.hasBank)this.fBank=FC.bank;
     if(FC.hasPol)this.fNode2=FC.node2;
     let fHead=FC.head, fTail=FC.tail;
@@ -9765,11 +9813,17 @@ class Voice{
   /* A 24dB filter is two nodes, and anything that moves the cutoff has to move
      both or the second stage stays where it was and the slope comes apart. */
   fParams(i,which){
-    const bank=this.fBank&&this.fBank[i];
-    if(bank)return bank.map(n=>n[which]);      // every peak moves together
+    return this.fNodesAt(i).map(n=>this._fP(n,i,which));   // a bank's peaks move together
+  }
+  fNodesAt(i){
+    const bank=this.fBank&&this.fBank[i]; if(bank)return bank;
     const a=this.fNodes[i]; if(!a)return [];
     const b=this.fNode2&&this.fNode2[i];
-    return b?[a[which],b[which]]:[a[which]];
+    return b?[a,b]:[a];
+  }
+  _fP(n,i,which){
+    return which==='detune'&&(n._cl||this.fReach[i]>fltRoom(n,n.frequency.value))
+      ?fltCeil(n,this.startAt,this.nodes):n[which];
   }
   /* an address → the live AudioParam(s) it names. Takes both the old learned
      shape {mod,s,key} and a table address {rack,slot,key}; the only difference
@@ -12104,12 +12158,14 @@ class Engine{
     const n=AC.currentTime;
     const bank=FC.bank&&FC.bank[slot];
     if(which==='frequency'&&bank){
-      for(const bp of bank)bp.frequency.setTargetAtTime(clamp(val*(bp._r||1),20,20000),n,0.03);
+      for(const bp of bank){bp.frequency.setTargetAtTime(clamp(val*(bp._r||1),20,20000),n,0.03);
+        fltCeilTo(bp,clamp(val*(bp._r||1),20,20000),n,0.03);}
       return;
     }
     for(const nd of [FC.nodes[slot],FC.node2&&FC.node2[slot]]){
       if(!nd||!nd[which])continue;
       try{nd[which].setTargetAtTime(val,n,0.03);}catch(_){}
+      if(which==='frequency')fltCeilTo(nd,val,n,0.03);
     }
   }
   /* SPREAD, LIVE — AND MODULATABLE AT ALL. `spread` is the one dial the six
@@ -12137,6 +12193,7 @@ class Engine{
         const bp=bank[k], r=peaks[k].r;
         bp._r=r;
         try{bp.frequency.setTargetAtTime(clamp(frq*r,20,20000),n,0.02);}catch(_){}
+        fltCeilTo(bp,clamp(frq*r,20,20000),n,0.02);
         try{bp.Q.setTargetAtTime(clamp((0.8+f.q*1.4)*Math.sqrt(r),0.6,30),n,0.02);}catch(_){}
       }
     };
@@ -12155,10 +12212,12 @@ class Engine{
       /* a bank moves as a SHAPE: each peak keeps its ratio to the cutoff,
          or dragging the frequency would collapse them all onto one note */
       const bank=v.fBank&&v.fBank[slot];
-      if(bank){for(const bp of bank)
-        bp.frequency.setTargetAtTime(clamp(f.frq*(bp._r||1),20,20000),n,0.03);}
+      if(bank){for(const bp of bank){
+        bp.frequency.setTargetAtTime(clamp(f.frq*(bp._r||1),20,20000),n,0.03);
+        fltCeilTo(bp,clamp(f.frq*(bp._r||1),20,20000),n,0.03);}}
       else for(const pm of (v.fParams?v.fParams(slot,'frequency'):[]))
         pm.setTargetAtTime(clamp(f.frq,20,20000),n,0.03);
+      if(!bank&&v.fNodesAt)for(const nd of v.fNodesAt(slot))fltCeilTo(nd,clamp(f.frq,20,20000),n,0.03);
     }
   }
   /* bus-level per-note overrides (amp/fx/mix live on the channel, not the voice):
@@ -14180,11 +14239,9 @@ const b2=gridBeatsAt(t);for(const en of entries)en.until=Math.min(en.until,b2);}
   busFltP(pi,idx,which){
     const FC=(this.buses[pi]||{}).fltBus; if(!FC)return [];
     const one=i=>{
-      const bank=FC.bank&&FC.bank[i];
-      if(bank)return bank.map(n=>n[which]);
-      const a=FC.nodes[i]; if(!a)return [];
-      const b=FC.node2&&FC.node2[i];
-      return b?[a[which],b[which]]:[a[which]];
+      const bank=FC.bank&&FC.bank[i], a=FC.nodes[i], b=FC.node2&&FC.node2[i];
+      return (bank||(a?(b?[a,b]:[a]):[])).map(nd=>which==='detune'&&(nd._cl||fltReach(S.presets[pi],i)>fltRoom(nd,nd.frequency.value))
+        ?fltCeil(nd,nd.context.currentTime,this.buses[pi].modNodes):nd[which]);
     };
     const n=Math.round(idx||0);
     if(n>=1)return one(clamp(n,1,10)-1);
@@ -14216,6 +14273,8 @@ const b2=gridBeatsAt(t);for(const en of entries)en.until=Math.min(en.until,b2);}
     if(!b)return;
     for(const n of (b.modNodes||[])){try{n.stop&&n.stop();}catch(_){} try{n.disconnect();}catch(_){}}
     b.modNodes=[]; b.busEnvs=[];
+    if(b.fltBus)for(const nd of [...Object.values(b.fltBus.nodes),...Object.values(b.fltBus.node2||{}),...Object.values(b.fltBus.bank||{}).flat()])
+      if(nd._cl){nd._cl=nd._clN=null; nd.detune.cancelScheduledValues(0); nd.detune.value=0;}
     if(!b.fltBus||!isAudioCh(pi))return;
     const ac=AC, now=ac.currentTime, md=p.mod||[];
     for(let mi=0;mi<md.length;mi++){

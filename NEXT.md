@@ -124,8 +124,10 @@ gabber breakbeat EDM drill dnb jungle. So `lab/drums5.js` gives every drum a gen
 LIVE SNARE: the wires answer 8 to 30ms after the stick and last 70 to 110ms; shell notes at 1 and 1.83 die twice as fast as the rest; no two hits alike.
 GAD'S KICK, TUVTR (`lab/picks/gad-tuvtr.json`): pitch falls 220 to 40Hz over 130ms where the lab kicks measured land by 25ms, a bell at 8.25 bends it for 90ms,
 then one drive. Shelve it, and give the kick dice this long slide as a family.
-ENGINE, NOT FIXED: a lowpass near 8kHz pushed up by velocity AND a stepped random LFO rings at 24kHz, forty times its level: silent to the ear, and
-it eats the headroom. ICEDOUT did it 4 of 4 with the random on the cutoff, 0 of 4 without. Any patch in TEN could. ASK before touching the filter.
+THE WHISTLE, FIXED (engine): any filter pushed to the top by its modulation and kept moving there rings at 24kHz and grows, up to 40 times the note. All types.
+`fltCeil` in index.html: the sources land on a stand-in and `detune` gets min(sum, up to 21kHz). Built only when `fltReach` says a route could get there:
+82 of 578 Library sounds, the rest keep the same nodes. Exact below the ceiling (null -116 to -145dB). 12 types x 2 takes: 0 whistles, against peaks up to 1.2 before.
+COMPARE TWO TAKES OF THE OLD FIRST: free phases alone move the low band 1 to 11dB between takes of the same build.
 MEASURED: 141 takes, none late.
 QA: http://localhost:3036/lab/audition.html. NEXT: `lab/out/picks-drums-5.json`, then the drum shelf and dice, then the four macros.
 
