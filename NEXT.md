@@ -115,6 +115,15 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-26 — DRUMS ROUND 1 IS UP (20 kicks, then 20 snares, claps and rims)
+
+`lab/drums1.js`, `lab/drums.py`, and `lab/round.py` has a drums case: three lines, On its own, In a beat (a real beat is mixed in: clap and hats round a kick,
+kick and hats round a snare), Played (kicks a tune, snares a fill). Pitches in Hz on the home key.
+LEARNT by setting them beside the 808, 909 and Linn one-shots in samples/: a decay rings about twice as long as its number; a snare wants as much wire as drum;
+the TAPE effect starts a drum 20ms late, the COMPRESSOR 6ms, every DRIVE 4ms (so one drive a drum, no tape, no comp); a ring op does not make a clap's
+slaps, a square LFO on the noise's level at 95 a second does.
+QA: http://localhost:3036/lab/audition.html. NEXT: `lab/out/picks-drums-1.json`, then hats, cymbals, toms and percussion.
+
 ## 2026-12-26 — 50 PLUCKS ON THE SHELF, AND THE DICE ROLL THEM (Gad: "did round 2, can move on")
 
 Round 2: 24 of 35 kept, stars VELVETROPE and ICECUBE. Killed: moonpool chandelier propeller streetlight exhale nightbus ashtray driftwood sandcastle tictac polaris.

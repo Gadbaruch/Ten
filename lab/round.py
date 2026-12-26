@@ -6,7 +6,7 @@ import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 import analyse as A, beat
 O = A.OUT; J = lambda n: json.load(open(f'{O}/{n}.json')); CAT = sys.argv[2].split('-')[0] if len(sys.argv) > 2 else 'bass'
-LINES = {'parp': 'An arpeggio', 'pmel': 'A tune with air', 'pstab': 'Two hands'} if CAT == 'plucks' else {'ltune': 'The tune', 'lriff': 'The riff', 'lheld': 'Held notes'} if CAT == 'leads' else {'own': 'Its own part', 'cheld': 'Held chords', 'cstab': 'Short stabs'} if CAT == 'chords' else {'own': 'Its own part', 'kheld': 'Held chords', 'ktune': 'One note at a time'} if CAT == 'keys' else {'own': 'Its own part', 'plong': 'One long chord', 'pmove': 'Chords moving'} if sys.argv[2] == 'pads-1' else {'own': 'Its own part', 'p2long': 'One long chord', 'p2move': 'Two slow chords'} if CAT == 'pads' else {'own': 'Its own line', 'long': 'Held notes', 'walk': 'Walking'}; SR = A.SR
+LINES = {'dhit': 'On its own', 'dbeat': 'In a beat', 'dplay': 'Played'} if CAT == 'drums' else {'parp': 'An arpeggio', 'pmel': 'A tune with air', 'pstab': 'Two hands'} if CAT == 'plucks' else {'ltune': 'The tune', 'lriff': 'The riff', 'lheld': 'Held notes'} if CAT == 'leads' else {'own': 'Its own part', 'cheld': 'Held chords', 'cstab': 'Short stabs'} if CAT == 'chords' else {'own': 'Its own part', 'kheld': 'Held chords', 'ktune': 'One note at a time'} if CAT == 'keys' else {'own': 'Its own part', 'plong': 'One long chord', 'pmove': 'Chords moving'} if sys.argv[2] == 'pads-1' else {'own': 'Its own part', 'p2long': 'One long chord', 'p2move': 'Two slow chords'} if CAT == 'pads' else {'own': 'Its own line', 'long': 'Held notes', 'walk': 'Walking'}; SR = A.SR
 def pick(rd, pre, metas, want, yard):
     """want new sounds from measure-<pre>, plus yard of Gad's own keeps from earlier rounds (his latest word on each), unmarked:
        the new ones have to beat what was already good enough, not the old dice"""
@@ -34,6 +34,25 @@ def save(f, x):
         w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
         w.writeframes((np.clip(x, -1, 1)*32767).astype('<i2').tobytes())
 def k_name(rd, n): return f'sound {n} of {rd}'
+def around(kind):
+    """the beat a drum is judged in: clap and hats round a kick, kick and hats round a snare"""
+    o = np.zeros((4*SR, 2)); h = beat.ld('hat-closed/tr808-hat-closed-01.flac')
+    def put(x, b, g, pan=0.):
+        i = int(b*.5*SR); idx = (i+np.arange(len(x))) % len(o); np.add.at(o[:, 0], idx, x*g*(1-pan)); np.add.at(o[:, 1], idx, x*g*(1+pan))
+    if kind == 'kik': [put(beat.ld('clap/tr808-clap-01.flac'), b, .3) for b in (1, 3, 5, 7)]
+    if kind == 'snr': [put(beat.ld('kick/tr808-kick-08.flac'), b, .6) for b in (0, 2.5, 4, 5.75, 6.5)]
+    for i in range(16): put(h, i*.5+(.0 if i % 2 == 0 else .03), .06 if i % 2 == 0 else .1, .15)
+    return o
+def cut_drum(a):
+    rd, n, kind = a; xs = {l: A.load(f'{O}/{rd}-{n:02d}-{l}.f32').astype(float) for l in LINES}
+    for l, x in xs.items():
+        if not np.isfinite(x).all(): raise SystemExit(f'{k_name(rd, n)}: bad numbers in the audio, do not ship this round')
+        L = 4*SR; y = x[:L].copy(); r = x[L:2*L]; y[:len(r)] += r; xs[l] = y
+    lu = [A.lufs(np.tile(x, (2, 1))) for x in xs.values()]; pk = max(np.abs(x).max() for x in xs.values())
+    g = min(.8/pk if kind == 'kik' else .7/pk, 10**(((-15 if kind == 'kik' else -19)-lu[0])/20)); xs = {l: x*g for l, x in xs.items()}; xs['dbeat'] = xs['dbeat']+around(kind); m = max(np.abs(x).max() for x in xs.values())
+    t = min(1, .97/m)
+    for l, x in xs.items(): save(f'{O}/{rd}-{n:02d}-{l}.wav', x*t)
+    return n, [round(v, 1) for v in lu], round(float(20*np.log10(g*t)), 1), round(float(m*t), 2)
 def cut(a):
     rd, n, t = a; xs = []
     for l in LINES:
@@ -48,8 +67,8 @@ if __name__ == '__main__':
     if cmd == 'pick': pick(rd, sys.argv[3], sys.argv[4].split(','), int(sys.argv[5]), int(sys.argv[6]))
     else:
         key = J(rd+'-key'); T = -24. if CAT == 'plucks' else -21.   # plucks are mostly peak
-        with ProcessPoolExecutor(6) as ex: rs = list(ex.map(cut, [(rd, k['n'], T) for k in key]))
-        b = beat.bed(); save(f'{O}/{rd}-beat.wav', b*10**((-19-A.lufs(np.tile(b, (2, 1))))/20))
+        with ProcessPoolExecutor(6) as ex: rs = list(ex.map(cut_drum, [(rd, k['n'], k['kind']) for k in key])) if CAT == 'drums' else list(ex.map(cut, [(rd, k['n'], T) for k in key]))
+        b = around('') if CAT == 'drums' else beat.bed(); save(f'{O}/{rd}-beat.wav', b*10**((-19-A.lufs(np.tile(b, (2, 1))))/20))
         json.dump({'round': rd, 'title': sys.argv[3], 'n': len(key), 'lines': list(LINES.items())}, open(f'{O}/round.json', 'w'))
         for r, k in zip(rs, key): k.update(gain=r[2], lufs=r[1])
         json.dump(key, open(f'{O}/{rd}-key.json', 'w'))
