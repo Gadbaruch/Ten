@@ -214,6 +214,8 @@ if(!/[?&]ui=old\b/.test(location.search)){document.documentElement.className+=' 
 <script src="sounds/leads-dice.js"></script>
 <script src="sounds/plucks.js"></script>
 <script src="sounds/plucks-dice.js"></script>
+<script src="sounds/drums.js"></script>
+<script src="sounds/drums-dice.js"></script>
 <script>
 "use strict";
 /* =====================================================================
@@ -1589,7 +1591,7 @@ const recPlayed=(pi,tBeat,midi,vel,durBeats)=>recPlayNote(pi,tBeat,sndOut(pi,mid
    shown on the `build` row, and that row also ASKS the server: it fetches the
    page with no-store, compares this string, and reloads past the cache if the
    answer is newer. */
-const BUILD='2026-12-26.0930';
+const BUILD='2026-12-26.1752';
 function checkUpdate(){
   const bare=location.href.split('?')[0].split('#')[0];
   flash('checking the server…');
@@ -15317,6 +15319,15 @@ function bassSub(d,how){
    C2, which would be 16Hz, a line you can see and not hear */
 function bassLift(pi){const p=S.presets[pi]; if(!p||p.cat!=='bass')return 0;
   const lo=bassLow(p)*Math.pow(2,trSemis(p)/12); return lo>0&&lo<=0.36?12:0;}
+/* A DRUM GAD KEPT IS TUNED ON C3 (`vox.hk`), where the hands are; a written beat strikes C4, which the
+   older rolled drums were tuned to. An octave up, a 48Hz kick is a tom. So a beat is written on the
+   drum's own key, and a beat that is all C4 comes down when such a drum is put under it. */
+const drumDrop=p=>p&&p.vox&&p.vox.hk===48&&DRUMCATS.includes(p.cat)?-12:0;
+function drumBeat(pi,was){
+  if(was||!drumDrop(S.presets[pi]))return;
+  for(const pt of S.patterns){const l=pt&&pt.lanes&&pt.lanes[pi];
+    if(l&&l.events.length&&l.events.every(ev=>ev.midi===60))for(const ev of l.events)ev.midi=48;}
+}
 function withSmpKits(items){
   /* DEFENSIVE ON PURPOSE. libInit() calls libAll during module init, and at
      that point POOL, KITMAP and MIXT are all still inside their own temporal
@@ -15529,7 +15540,9 @@ function libInit(){
 }
 function applyPresetData(pi,name,cat,data){
   pushUndo('preset');
+  const was=drumDrop(S.presets[pi]);
   setPresetData(pi,name,cat,data);
+  drumBeat(pi,was);
 }
 function setPresetData(pi,name,cat,data){   // same, no undo — for composite generators
   /* WHAT THE CHANNEL KEEPS ACROSS A SOUND CHANGE. Level and pan were already
@@ -16303,6 +16316,16 @@ function genPreset(cat,rnd,wild=0.5,force){
       return b;
     }catch(e){console.warn('pluck recipe',e);}
   }
+  /* AND DRUMS (sounds/drums-dice.js). Not a kit's pads (force 'pad'): a kit has ONE effects
+     rack for all twelve, so a pad would lose the drive and the tone it is made with. */
+  if(DRUMCATS.includes(cat)&&!force&&rnd===Math.random&&window.TENDRUMS){
+    try{
+      const q=TENDRUMS.roll(cat,rnd,wild);
+      if(q){const b=q.p; b.name=name.slice(0,3)+q.id.slice(0,2).toUpperCase();
+        b._gen={rung:wild<0.25?0:wild<0.55?1:wild<0.8?2:3,arch:q.id,from:cat,g:0};
+        return b;}
+    }catch(e){console.warn('drum recipe',e);}
+  }
   const p=basePreset(name); p.cat=cat;
   /* dedicated drum recipes — tame = archetypal; wild extras added below */
   const DRGEN={
@@ -17029,7 +17052,7 @@ function genLane(pat,pi,mutate,ctx){
       push(i*(L/steps),60,0.6+rnd()*0.3,0.1);}
   else{ flash('no generator for \''+cat+'\' — nothing written'); return false; }
   if(!evs.length)push(0,60,0.8,0.15);
-  {const up=cat==='bass'?bassLift(pi):0; if(up)for(const ev of evs)ev.midi+=up;}
+  {const up=cat==='bass'?bassLift(pi):drumDrop(S.presets[pi]); if(up)for(const ev of evs)ev.midi+=up;}
   lane.events=evs;
   return true;
 }
@@ -17104,8 +17127,8 @@ function genBeat(pat,mutate,ctx,section){
           C['_snd'+pi]=1;
           if(cat==='kit')S.presets[pi].kit=kitPads(Math.random,clamp(CFG.wild??35,0,100)/100);
           else{const wild=(core?0.3:0.45)*(C.crazy?2.1:1), np=genPreset(cat,Math.random,Math.min(0.95,wild));
-            const was=bassLift(pi); setPresetData(pi,np.name,cat,presetData(np));
-            const up=bassLift(pi)-was; if(up)for(const ev of lane.events)ev.midi+=up;}
+            const at=()=>bassLift(pi)+drumDrop(S.presets[pi]), was=at(); setPresetData(pi,np.name,cat,presetData(np));
+            const up=at()-was; if(up)for(const ev of lane.events)ev.midi+=up;}
           mixChannel(pi);
           engine.rebuildRack(pi); engine.refresh(pi);
         }
@@ -17135,7 +17158,8 @@ function sectionShape(sec,cat,lane){
     lane.events=lane.events.filter((e2,i2)=>i2%2===0);           // thin the top
   if(sec==='build'&&cat==='snr'){                                // rising roll into the drop
     const L=lane.len;
-    for(let i2=0;i2<8;i2++)lane.events.push({t:L-2+i2*0.25,midi:60,vel:0.35+i2*0.08,dur:0.08});
+    const at=lane.events.length?lane.events[0].midi:60;
+    for(let i2=0;i2<8;i2++)lane.events.push({t:L-2+i2*0.25,midi:at,vel:0.35+i2*0.08,dur:0.08});
   }
   if(sec==='build'&&cat==='hh'&&lane.events.length)              // lift the energy
     lane.events.forEach(e2=>e2.vel=clamp((e2.vel||0.6)*1.15,0,1));
@@ -18169,7 +18193,7 @@ function kitPads(rnd,wild){    // 12 complete pad chains, one per pitch class
      still a clap where a clap belongs — the old lane list had two kicks, two
      snares and no clap, rim, cowbell or clave at all. */
   return KITMAP.map((slot,i)=>{const c=slot.cat;
-    const kp=genPreset(c,rnd,wild??0.3);kp.cat=c;kp.name=NN[i];delete kp.kit;
+    const kp=genPreset(c,rnd,wild??0.3,'pad');kp.cat=c;kp.name=NN[i];delete kp.kit;
     /* A PAD'S LEVEL IS THE CHANNEL FADER FOR THAT PAD — it multiplies with the
        kit channel's own, so a pad left at a generated 0.4 came out half of what
        the same drum does on its own channel. MIXT gave it its KIND's level,
@@ -18232,7 +18256,7 @@ function randomizeKit(pi,wildOverride){
       if(e){kp=smpPad(NN[i],slot.cat,e,kitDcy(slot.inst,rnd),slot.inst,i); borrowed++;}
     }
     if(!kp){
-      kp=genPreset(slot.cat,rnd,w); kp.cat=slot.cat; delete kp.kit;
+      kp=genPreset(slot.cat,rnd,w,'pad'); kp.cat=slot.cat; delete kp.kit;
       /* ⚠ THE SAME SCALE AS THE PADS BESIDE IT. The sampled branches above
          already set their faders from a measurement of the take; this one was
          still reading MIXT, so a rolled kit carried TWO level scales at once —
@@ -19300,7 +19324,7 @@ function _prsAction(d){
       while(arr.some(en=>en.name===nm))nm=K.name.slice(0,3)+(n2++);
       arr.push({name:nm,cat:kcat,data:presetData(K)});if(libStore(arr)){K.name=nm;
       flash('pad saved to library: '+nm);}}
-    else if(f==='rnd'){const np=genPreset(kcat,Math.random,clamp(CFG.wild??35,0,100)/100);
+    else if(f==='rnd'){const np=genPreset(kcat,Math.random,clamp(CFG.wild??35,0,100)/100,'pad');
       np.cat=kcat; np.mix.lvl=K.mix.lvl; np.mix.pan=K.mix.pan;
       p.kit[pcOf(S.prepFocus)]=np; flash('☆ pad '+NN[pcOf(S.prepFocus)]+': '+np.name);}
     else if(f==='level')K.mix.lvl=clamp(+(K.mix.lvl+d*0.05).toFixed(2),0,1);

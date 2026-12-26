@@ -115,6 +115,20 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-26 — 174 KEPT DRUMS ON THE SHELF, AND THE DRUM DICE ROLL THEM
+
+41 kicks, 56 snares and claps, 20 hats, 12 cymbals, 31 percussion, 7 toms, 7 wood. `tools/pack_drums.js` writes `sounds/drums.js` and `sounds/drums-dice.js` from
+`lab/picks/drums-shelf.json` (`lab/drum_levels.py`) and `lab/drums-dice.js`. 38 are the clipped version (21 by his votes, 17 by the rule, NOT HEARD). Claps are under snare.
+Where he kept two versions of one drum the later is in. CLOCKWORK is WINDUP (the name was taken). TUVTR, his own, sounds on C3 as it did on C4 with its -12.
+LEVEL: one hard hit at about what the old shelf measures (kick -15 LUFS, snare -18, hats -33, toms -20), held to a peak; the drive's output knob does it. 12 with no
+usable drive got a plain gain and are 4ms later. Compared with the judged takes: same tone (7 looked off, 4 repeats each: only noise).
+HISS (velocity holding a falling layer open): out of PILEDRIVER (37dB under) and CORDUROY. The other 21 are 43dB or more under in the tail, left as he kept them.
+THE DICE start from a shelf drum: tuning (kicks held to 43 to 66Hz), length, layers, drop, colour, and a real hit swapped for a near one. 168 rolls: median within 0.6dB of the
+shelf (cymbals 1.7), none off by over 5 but cymbals, which were then raised. Kits still roll the old recipes: a kit has one effects rack, a pad would lose its drive. Zaps too.
+A WRITTEN BEAT STRUCK DRUMS ON C4, an octave over where these are tuned. `vox.hk` 48 marks them, `drumDrop` writes their beat on C3, and `drumBeat` brings a beat that is
+all C4 down when one is loaded or rolled under it. Notes you played are not moved. It does not go back up: an old KI02 put back on that beat is an octave low.
+CHECKED: samples 2.5s late still land in a sound loaded before them; undo; save and load. NEXT: the four macros (Tone, Energy, Length, Space), about ten sounds first.
+
 ## 2026-12-26 — UMPF PICKS: 21 OF 36 CLIPPED, AND 17 MORE BY THE SAME RULE
 
 `lab/picks/umpf-1.json`, no notes, no stars. keep = use the clipped one (10 of 19 kicks, 11 of 17 snares and claps), kill = as it was.
