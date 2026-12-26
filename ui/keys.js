@@ -217,11 +217,6 @@ function layerNow() {
     out[c] = [v ? 'feel' : 'notes', printed(c), 'lay now'];
     if (!v) out.Backspace = ['clear notes', '⌫', 'lay'];
     return { id: v ? 'feel' : 'notes', desk: true, dead: 'Minus Equal Backquote Backslash Comma Period' + (v ? ' Backspace ArrowLeft ArrowRight' : ''), out: others(out, 'lay empty'), hue: HUE[S.curPreset], line: (v ? 'how hard ' + nm(S.curPreset) + ' plays   ↑↓' : 'the pitch of ' + nm(S.curPreset) + '   ↑↓ octave   ←→ semitone') + '   / dice' }; }
-  /* right ⌥ on the main screen: the four macros. Only where they exist (lab/macros-trial.py), until Gad says yes to the key */
-  if (KM.top && S.layer === 1 && !HOLD.opt && !S.mSel && typeof macKey === 'function' && macCan(S.curPreset) && !inEdit()) {
-    return { id: 'macros', keep: true, desk: true, hue: HUE[S.curPreset], line: '↑↓ energy   ←→ tone   [ ] length   ; \' space   ⌫ as made   right ⇧ big steps', out: {
-      ArrowUD: ['energy', 'hard, calm', 'lay now'], ArrowLeft: ['tone', 'darker', 'lay now'], ArrowRight: ['tone', 'brighter', 'lay now'], BracketLeft: ['length', 'shorter', 'lay now'], BracketRight: ['length', 'longer', 'lay now'],
-      Semicolon: ['space', 'drier', 'lay now'], Quote: ['space', 'further', 'lay now'], Backspace: ['as made', '⌫', 'lay'], AltRight: ['macros', '⌥', 'lay now'] } }; }
   /* right ⌥: the menus on top of the part, one hand on the arrows */
   if (KM.top && S.layer >= 1 && !HOLD.opt) { const out = {}, P = S.layer >= 2 ? safe9(() => partHere()) : null, nmP = i => W().param(P.specs[i].lbl, P.M.id);
     if (P && P.ch.length) { const px = topPick(P), w = nmP(px); out.ArrowUD = [w, 'the next one', 'lay now']; if (P.ch.length > 1) { out.ArrowLeft = ['menu', 'before', 'lay']; out.ArrowRight = ['menu', 'after', 'lay']; }
@@ -398,6 +393,8 @@ ST.texts.push(() => {
       else if (c === 'ArrowUD' && placing()) { top = 'line'; sub = 'up, down'; kind = 'arrow'; }
       else if (c === 'Backspace' && placing()) { top = 'empty'; sub = 'this step'; kind = 'arrow'; }
       else if (placing() && PLACE[c] && !isNote(c)) { [top, sub] = PLACE[c]; kind = 'arrow'; }
+      /* the macros: only where they exist (lab/macros-trial.py), until Gad says yes */
+      else if (!deep && !isNote(c) && (c === 'Semicolon' || c === 'Quote') && typeof macPick === 'function' && dd && macCan(S.curPreset)) { const to = MACSEL + (c === 'Quote' ? 1 : -1); if (to >= -1 && to <= 2) { top = to < 0 ? 'dial' : MACN[to]; sub = '↑↓ turns it'; kind = 'arrow'; } }
       else if (deep && !S.mSel && !isNote(c) && (c === 'Semicolon' || c === 'Quote')) { top = 'part'; sub = c === 'Quote' ? 'next' : 'previous'; kind = 'arrow'; }
       else if (c === 'ArrowUD') { if (deep && ST.pickDrum && ST.pickDrum()) { top = ''; sub = ''; kind = 'plain'; } else if (deep) { top = 'turn'; sub = 'the value'; } else if (dd) { top = W().param(dd.lbl, dd.id); sub = String(dd.val); } }
       else if (c === 'ArrowLeft') { top = deep ? 'back' : 'ch −'; sub = deep ? 'one dial' : 'previous'; kind = 'arrow'; }

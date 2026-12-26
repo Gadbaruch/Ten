@@ -1,18 +1,17 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
-## 2026-12-26 — THE FOUR MACROS, ON TRIAL (not in index.html: the key needs Gad's yes)
+## 2026-12-26 — THE MACROS, ON TRIAL: ENERGY, LENGTH, SPACE (not in index.html yet)
 
 TRY: http://localhost:3036/_macros.html (nine shelf sounds, five in a loop). Built by `python3 lab/macros-trial.py` from the index.html of the moment, so run it again after any change there.
-Tone, Energy, Length, Space, -1..1, 0 is as made. `sounds/macros.js` works them out by rules from any patch and moves the REAL dials; `p.mx` remembers where each stood.
-What a sound has no way to do it is lent an effect for (shelf or lowpass, drive, room, level), taken back at home. `lab/macros-glue.js` turns them and tells the engine, `lab/macros-face.js` draws them.
-KEY PROPOSED: hold right ⌥ on the MAIN screen: ↑↓ energy, ←→ tone, [ ] length, ; ' space, ⌫ all home. Gad: "a short cut to tweak them that is most first citizen than the slots".
-WHAT IT TAKES: right ⌥ + arrows on the main screen opens the last part's menus today (2026-12-25). Inside an open sound that stays.
-`ui/keys.js` has the labels already, dead unless `macKey` exists.
-MEASURED: 554 of 554 shelf sounds home exactly after 25 random moves each; a dial moved by hand in between keeps the move. Ten sounds at both ends: brightness goes the right way on all ten,
-length too (SCREAM 260/583/799ms, TUVTR 64/169/463). Loudness within about 4dB, except FELT and TWOSTICKS with Space up (+5.9, +5.5), SOLINA Energy up (+5.3) and Length down (-4.9), PANTHER and DOMINATOR Length down (-5.1, -6.5), ICECUBE Tone down (-5.3).
-Weakest: Tone on the kick (59/60/65Hz centre). No clicks sweeping under held notes. Reload, clips, undo and kits checked. NOT HEARD by anyone.
-NOT DONE: audio channels and procedural ones; recording a macro move; Find and FEATURES.md lines; a home in ui/ for the face. If yes: glue into index.html, face into ui/, a line in ui/features.js.
-On about 1% of far-out settings a full effects rack has no room for a borrowed effect: that part of the macro then does less.
+It was four for an hour. Gad: "tone and energy are very similar, maybe need to replace one ... make space into an amount dial that starts on bottom if the original sound is dry", and "pick another key" (not right ⌥).
+ENERGY dark and calm to bright and hard, LENGTH short to long, both -1..1 round the sound as made. SPACE 0..1, an amount: it starts at `TENMACRO.home`, 0 on a dry sound (46 of 52 basses, 36 of 41 kicks, every hat; keys start about 24, pads about 48).
+`sounds/macros.js` works them out by rules from any patch and moves the REAL dials; `p.mx` remembers where each stood. What a sound has no way to do it is lent an effect for (shelf or lowpass, drive, room, level), taken back at home.
+KEYS, and they take nothing: on the MAIN screen ; and ' choose what ↑↓ turns: your last dial, Energy, Length, Space. Nothing held, no wrap round, the choice stays from channel to channel. ⇧ ; ' (mute, solo), tab ; ', ` ; ', steps and the open sound keep theirs.
+On the PIANO layout both are notes: there it is the mouse only.
+A MonsGeek's held key repeats as untrusted keydowns with no `repeat` flag: `macNudge` asks AREP.code too, or leaning would run straight through home.
+MEASURED: 554 of 554 shelf sounds home exactly after 25 random moves each; a dial moved by hand in between keeps the move. Ten sounds at both ends: brightness and length go the right way on all ten.
+Loudness within about 4dB, except Energy down on TONGUE (+6.2), Energy up on SOLINA (+5.6), Length down on DOMINATOR and PANTHER (-7.1, -6.2), Space up on TWOSTICKS (+4.3). Reload, clips, undo, kits checked. NOT HEARD by Claude or measured by ear.
+NOT DONE: audio and procedural channels; recording a macro move. IF YES: glue into index.html, face into ui/, a line in ui/features.js, the word 'trial' out of ui/keys.js.
 
 ## 2026-12-26 — THE LETTERS ARE THE 16 STEPS
 

@@ -1,11 +1,14 @@
-/* FOUR DIALS THAT MEAN THE SAME ON EVERY SOUND (Gad, 2026-12-26): Tone, Energy, Length, Space.
-   -1..1, and 0 is the sound as it was made. `shape(base, v)` works the four out from the patch by rules, so shelf, dice and
+/* THREE DIALS THAT MEAN THE SAME ON EVERY SOUND (Gad, 2026-12-26): Energy, Length, Space.
+   Energy and Length go -1..1, and 0 is the sound as it was made. Energy is dark and calm to bright and hard: Tone was a dial
+   of its own for a day and the two were too alike. Space is an AMOUNT, 0..1: it starts where the sound already stands
+   (`home`), at the bottom when the sound is dry. `shape(base, v)` works them out from the patch by rules, so shelf, dice and
    anything made by hand has them. `turn` writes the result into the patch's REAL dials, and p.mx remembers where each stood:
-     v    the four dials
+     v    the three dials
+     h    where Space was as made
      b    'rack|slot|key' -> [as made, as last written]. A dial moved by hand since keeps the hand's move, scaled back.
      add  effects a macro had to bring along (a sound with no room has no room to turn up). Gone again when it is home. */
 (function(){
-const N=['tone','energy','length','space'];
+const N=['energy','length','space'];
 const cl=(v,a,b)=>Math.max(a,Math.min(b,v)), copy=o=>JSON.parse(JSON.stringify(o));
 const on=(a,f)=>(a||[]).map((s,i)=>({s,i})).filter(o=>o.s&&!o.s.off&&f(o.s));
 const T={dly:1,phase:2,fla:3,pha:4,verb:8,comp:9,sat:21,filt:23,plate:25};
@@ -13,6 +16,13 @@ const FX=()=>({typ:0,p1:.3,p2:.3,p3:.5,p4:.3,p5:0,p6:.5,p7:.7,p8:.45,mix:.3,rv:0
 const DRUM=/^(kik|snr|hh|cymb|perc|tom|wood|zap)$/, LOW=/^(bass|kik)$/;
 const FREED=['typ','p1','p2','p3','p4','p5','p6','p7','p8','mix','rv'];
 
+/* how much room and effect a sound has as it was made */
+function home(fx){
+  const h=1-on(fx,x=>x.mix>0&&x.mix<1).reduce((a,{s:x})=>a*(1-.6*Math.min(1,
+    x.typ===T.verb||x.typ===T.plate?x.mix/.5:x.typ===T.dly&&x.p1>=.03?x.mix/.45:[T.phase,T.fla,T.pha].includes(x.typ)?x.mix*.4:0)),1);
+  return h<.04?0:+Math.min(.75,h).toFixed(2);
+}
+/* v here: [colour, drive, length, space], each -1..1 round the sound as made */
 function shape(base,v,add,cat){
   const p=copy(base), [t,e,l,s]=v, drum=DRUM.test(cat), low=LOW.test(cat);
   let lvl=0, shelf=0;                                         // dB: what the level slot gives back, what the colour slot adds
@@ -70,7 +80,7 @@ function shape(base,v,add,cat){
     for(const {s:o,i} of on(p.osc,o=>o.mode>0))o.amt=o.amt*(e>0?1+.45*e:1+.55*e);           // an operator bending another one
     const am=on(p.mod,m=>m.src===1&&(m.routes||[]).some(r=>r.addr&&r.addr.rack==='voice'&&r.addr.key==='amp'));
     for(const {s:m} of am){ if(e<0)m.a=Math.max(m.a,m.a+(drum?.004:.03)*-e); else m.a=Math.max(Math.min(.001,m.a),m.a*Math.pow(.35,e)); }
-    shelf+=e>0?3*e:5*e;
+    shelf+=e>0?3*e:5*e; if(low&&e>0&&cat==='bass')lvl-=3*e;
   }
   if(dull)slot('tone',{typ:T.filt,p1:0,p3:0,p2:.03,mix:1,_f:17000*Math.pow(2,3.3*t)});
   else slot('tone',{typ:T.filt,p1:0,p3:6,p2:.05,p4:cl(.5+shelf/36,0,1),mix:1,_f:t<0?1700:3200});
@@ -79,11 +89,12 @@ function shape(base,v,add,cat){
   if(s){
     const wet=on(p.fx,x=>[T.dly,T.phase,T.fla,T.pha,T.verb,T.plate].includes(x.typ)&&x.mix>0&&x.mix<1);
     const dry=()=>wet.reduce((a,{s:x})=>a+20*Math.log10(1-Math.min(.95,x.mix)),0), was=dry();
+    /* the plates (rv) get louder as they grow: less growth, and the level pays it back */
     for(const {s:x} of wet){ const room=x.typ===T.verb||x.typ===T.plate, chor=x.typ===T.dly&&x.p1<.03;
       if(s<0){ x.mix=x.mix*(chor?1+.7*s:1+s); continue; }
       const top=room?(low?.3:.52):chor?x.mix*1.4:x.typ===T.dly?(low?.3:.42):.6;
       x.mix=x.mix+Math.max(0,top-x.mix)*s*(room?.8:.7);
-      if(room)x.p1=cl(x.p1+.22*s,0,1); else if(x.typ===T.dly&&!chor)x.p2=cl(x.p2+.14*s,0,Math.max(x.p2,.7)); }
+      if(room){ const alg=x.rv>0; x.p1=cl(x.p1+(alg?.14:.22)*s,0,1); if(alg)lvl-=1.2*s; } else if(x.typ===T.dly&&!chor)x.p2=cl(x.p2+.14*s,0,Math.max(x.p2,.7)); }
     slot('room',{typ:T.verb,p1:drum?.38+.2*s:.5+.2*s,p2:.55,p3:.9,p5:.12,mix:Math.max(0,s)*(low?.2:drum?.3:.38)});
     lvl+=(was-dry())*(s<0?.78:.3);                            // the dry sound comes up as the room goes: one level, not two
   }
@@ -118,17 +129,19 @@ function asMade(p){                                          // the patch with e
     else if(w[0]>0&&w[1]>0)o[k]=o[k]*w[0]/w[1]; });
   return b;
 }
-/* turn(p, [t,e,l,s]) -> what moved: [{rack,slot,key,typ}], typ when a slot came or went */
+/* turn(p, [energy, length, space]) -> what moved: [{rack,slot,key,typ}], typ when a slot came or went */
 function turn(p,v,xinv){
-  v=v.map(x=>Math.abs(x)<.005?0:cl(x,-1,1));
-  const base=asMade(p), add=need(base,v,(p.mx||{}).add||{}), want=shape(base,v,add,p.cat), moved=[], b={}, was={}, now={};
+  const base=asMade(p), h=home(base.fx), [e,l]=v.map(x=>Math.abs(x)<.005?0:cl(x,-1,1)), x=v[2]==null?h:cl(v[2],0,1);
+  const s=Math.abs(x-h)<.005?0:x<h?(x-h)/h:(x-h)/(1-h); v=[.85*e,e,l,s];
+  const add=need(base,v,(p.mx||{}).add||{}), want=shape(base,v,add,p.cat), moved=[], b={}, was={}, now={};
   for(const s of want.fx)if(s&&s._f){ s.p1=xinv(s._f); delete s._f; }
   walk(base,(a,o,k)=>was[a]=o[k]); walk(want,(a,o,k)=>now[a]=o[k]);
   walk(p,(a,o,k)=>{ if(!(a in now))return; const n=near(now[a],was[a])?was[a]:+(+now[a]).toFixed(5);
     if(n!==was[a])b[a]=[was[a],n];
     if(o[k]!==n){ o[k]=n; const q=a.split('|'); moved.push({rack:q[0],slot:+q[1],key:q[2],typ:q[2]==='typ'}); } });
-  if(v.some(x=>x))p.mx={v,b,add}; else delete p.mx;
+  if(v.some(x=>x))p.mx={v:[e,l,s?x:h],h,b,add}; else delete p.mx;
   return moved;
 }
-window.TENMACRO={names:N,turn,asMade,of:p=>(p&&p.mx&&p.mx.v)||[0,0,0,0]};
+window.TENMACRO={names:N,turn,asMade,home:p=>p?p.mx?p.mx.h??home(asMade(p).fx):home(p.fx):0,
+  of:p=>p&&p.mx&&p.mx.v.length===3?p.mx.v:[0,0,window.TENMACRO.home(p)]};
 })();
