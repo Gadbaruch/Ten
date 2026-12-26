@@ -1,6 +1,26 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
-## 2026-12-26 — THE MACROS, ON TRIAL: ENERGY, LENGTH, SPACE (not in index.html yet)
+## COMPOSING AND MIXING: ROUND 1 IS UP TO JUDGE (2026-12-26)
+
+Gad: "i want you to work on your composition and mixing skils". Today's song dice (`genSong`) writes one minimal
+two-bar beat with no sections and no mix, so there was nothing to tune. Same way as the sounds: I write real pieces,
+Gad judges, and what is kept teaches the dice. Nothing in index.html has changed.
+
+- **Listen**: `node lab/server.js 3036`, then `http://localhost:3036/lab/songs.html`. Marks land in
+  `lab/out/picks-songs1.json`. Order on the page: 1 garage, 2 liquid, 3 deephouse, 4 boombap, 5 dubtechno, 6 melodictechno.
+- **The pieces**: `lab/songs1.js`, about a minute each, every note written, sections, kept shelf sounds only.
+- **Play and record**: `lab/songplay.js` (`LAB.song(id, mix, tag, stems)` through `lab/go.js`), real engine, every part apart.
+- **Balance**: `lab/songmix.py` reads the parts and writes faders (`lab/picks/songs1-mix.json`); `lab/songpack.py` makes the page's files.
+- **Numbers**: all parts within 1.2 dB of their asked place (AURORA in liquid 1.9 low). Breaks 1 to 6 dB under the drops.
+  Mixes -15.7 to -16.8 LUFS before levelling; levelled to -15.7. Side against mid, 250 to 2000 Hz: -5 to -11 dB; lows -17 (dub techno) to -44.
+- **Traps**: shelf basses already sit an octave down, so a C2 comes out at 32 Hz: write the line an octave up (`oct: 1`).
+  A melody must start where its chord cycle starts (liquid was 4 bars out). `p.ply` is switched off, chords are written out.
+  With the computer loaded, notes go out late: `late` must be 0, or record that piece again on its own.
+- **Not known**: whether any of it is good. Only measured, never heard.
+
+## 2026-12-26 — THE MACROS ARE PARKED: ENERGY, LENGTH, SPACE (never in index.html)
+
+Gad, after playing the trial: "they dont sound good, lets park this". Do not bring them back unasked. The rules measured right and sounded wrong; if they return, start from the ear, a few sounds at a time.
 
 TRY: http://localhost:3036/_macros.html (nine shelf sounds, five in a loop). Built by `python3 lab/macros-trial.py` from the index.html of the moment, so run it again after any change there.
 It was four for an hour. Gad: "tone and energy are very similar, maybe need to replace one ... make space into an amount dial that starts on bottom if the original sound is dry", and "pick another key" (not right ⌥).
