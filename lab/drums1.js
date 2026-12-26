@@ -10,7 +10,7 @@ const kit = (h, cat, body = 1) => { const s = K0(h), o = s.o, A = s.A, vel = s.v
   s.hz = (w, f, a, x) => o(w, f / 130.81, x && x.mode ? a : +(a * body).toFixed(3), x); s.n = (w, a) => o(w, 1, Math.min(1, kik ? a * 1.6 : a), { phm: 1 });
   s.vel = (...to) => vel(...to.map(([a, m]) => [a, Math.min(100, m * 1.5)]));
   s.hit = (d, crv = 20, a = 0.0004) => { if (d < 1) d = +(d * q).toFixed(3); s.amp(a, d, 0, d, crv); };
-  /* semitones down, in t seconds. A pitch route reaches 24, so a long drop is two at once, and the second is over in under half the time */
+  /* semitones down, in t seconds. WRONG BY TWO: a pitch route reaches 48, so these fall twice as far as written (drums2.js has it right). It was meant as 24, so a long drop is two at once, and the second is over in under half the time */
   s.drop = (st, t) => { for (; st > 0; st -= 24, t *= 0.42) s.env(0.0003, t, 0, t, 0, [A.pitch, +(100 * Math.sqrt(Math.min(24, st) / 24)).toFixed(1)]); };
   s.fall = (d, i, m = 100) => s.env(0.0003, d, 0, d, 0, [A.lvl(i), m]);
   /* NO comp AND NO tape ON A DRUM: they look ahead 6ms and run 20ms late, and the drum with them. A soft clip does the job, and only if there is no
@@ -21,6 +21,7 @@ const kit = (h, cat, body = 1) => { const s = K0(h), o = s.o, A = s.A, vel = s.v
   return s; };
 const W = f => h => { const s = kit(h, 'snr', 0.4); f(s, s.A); return s.p; };
 const K = f => h => { const s = kit(h, 'kik'); f(s, s.A); return s.p; }, N = f => h => { const s = kit(h, 'snr'); f(s, s.A); return s.p; };
+LAB.drumkit = { kit };
 LAB.drums1 = {
  /* ---- KICKS */
  /* house, 1991, the one everybody knows, with the lid closed */

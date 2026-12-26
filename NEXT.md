@@ -115,6 +115,17 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-26 — DRUMS ROUND 1 PICKS, AND ROUND 2 IS UP (23 kicks, 13 snares and claps)
+
+ROUND 1: 15 of 40 kept, no stars. Snares, claps, rims 12 of 20; KICKS 3 of 20 (ballroom warehouse pillow). `lab/picks/drums-1.json`.
+WHY THE KICKS LOST, measured against 22 real ones: a pitch envelope at 100 reaches 48 SEMITONES, not 24, so every kick fell twice as far as written: 250 to 540Hz
+after 3ms where a real one is near 125. A pew before the thump. In `lab/drums2.js` they are mostly at 130 to 220, then 80 to 100 at 8ms, settled by 25.
+FOR WHEN DRUMS ARE SHELVED: today's kick dice end at 27 to 34Hz (KI01 to KI04), far under any real kick (45 to 65).
+Snares he killed: lo-fi, brush, crush, toy, snap, side stick, echo rim, the big room clap. Kept: classic, bright, solid.
+CHECKED: 108 takes, none late, none clip, all start within 5ms. NOT CHECKED: that the page plays round 2, because the Mac's lid was closed. The page itself
+passed with round 1. Closest: anvilchorus and piledriver, doubletake and shoulderpad (3.5).
+QA: http://localhost:3036/lab/audition.html. NEXT: `lab/out/picks-drums-2.json`, then hats, cymbals, toms, percussion.
+
 ## 2026-12-26 — DRUMS ROUND 1 IS UP (20 kicks, then 20 snares, claps and rims)
 
 `lab/drums1.js`, `lab/drums.py`, and `lab/round.py` has a drums case: three lines, On its own, In a beat (a real beat is mixed in: clap and hats round a kick,
