@@ -1,5 +1,19 @@
 # WEB-DAW — TEN AS A SHIPPABLE WEB INSTRUMENT, NO HARDWARE — live on main since 2026-12-16
 
+## 2026-12-26 — THE FOUR MACROS, ON TRIAL (not in index.html: the key needs Gad's yes)
+
+TRY: http://localhost:3036/_macros.html (nine shelf sounds, five in a loop). Built by `python3 lab/macros-trial.py` from the index.html of the moment, so run it again after any change there.
+Tone, Energy, Length, Space, -1..1, 0 is as made. `sounds/macros.js` works them out by rules from any patch and moves the REAL dials; `p.mx` remembers where each stood.
+What a sound has no way to do it is lent an effect for (shelf or lowpass, drive, room, level), taken back at home. `lab/macros-glue.js` turns them and tells the engine, `lab/macros-face.js` draws them.
+KEY PROPOSED: hold right ⌥ on the MAIN screen: ↑↓ energy, ←→ tone, [ ] length, ; ' space, ⌫ all home. Gad: "a short cut to tweak them that is most first citizen than the slots".
+WHAT IT TAKES: right ⌥ + arrows on the main screen opens the last part's menus today (2026-12-25). Inside an open sound that stays.
+`ui/keys.js` has the labels already, dead unless `macKey` exists.
+MEASURED: 554 of 554 shelf sounds home exactly after 25 random moves each; a dial moved by hand in between keeps the move. Ten sounds at both ends: brightness goes the right way on all ten,
+length too (SCREAM 260/583/799ms, TUVTR 64/169/463). Loudness within about 4dB, except FELT and TWOSTICKS with Space up (+5.9, +5.5), SOLINA Energy up (+5.3) and Length down (-4.9), PANTHER and DOMINATOR Length down (-5.1, -6.5), ICECUBE Tone down (-5.3).
+Weakest: Tone on the kick (59/60/65Hz centre). No clicks sweeping under held notes. Reload, clips, undo and kits checked. NOT HEARD by anyone.
+NOT DONE: audio channels and procedural ones; recording a macro move; Find and FEATURES.md lines; a home in ui/ for the face. If yes: glue into index.html, face into ui/, a line in ui/features.js.
+On about 1% of far-out settings a full effects rack has no room for a borrowed effect: that part of the macro then does less.
+
 ## 2026-12-26 — THE LETTERS ARE THE 16 STEPS
 
 Gad said yes. Placing notes (left ⇧ P) on a drum channel: Q to I is steps 1 to 8, A to K is 9 to 16
