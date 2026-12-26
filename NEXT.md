@@ -115,6 +115,17 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-26 — DRUMS ROUND 3 PICKS, AND ROUND 4 IS UP (6 kicks, 6 toms, 6 cymbals, 11 percussion, 3 wood, and 5 kicks before and after)
+
+ROUND 3: 20 of 39 kept (`lab/picks/drums-3.json`). Hats and shakers 12 of 15, kicks 6 of 16, snares 2 of 5, rides 0 of 3.
+KICKS: the six kept are the heavy ones, 46 to 50Hz, 89 to 97% under 120Hz, over a quarter of a second to -20dB. Every shorter one died.
+CORDUROY, KNUCKLES, PILEDRIVER, KERBSIDE, MATCHBOX, ICEPICK were kept in round 2 and killed as mended: the round 2 version is the one to shelve, or none. ASK.
+RIDES were pings with hiss behind; round 4's cymbals are squares bent by squares under a lowpass that falls (`dim`, `crash` in `lab/drums4.js`).
+BEFORE AND AFTER: 33 to 42 on the page are ballroom, warehouse, pillow, anvilchorus, sprinter as he kept them, then without the click that never closed
+(above 3kHz down 11 to 41dB after the click). Shelve whichever he keeps. Kept snares of rounds 1 and 2 still have it.
+MEASURED: 126 takes, none late.
+QA: http://localhost:3036/lab/audition.html. NEXT: `lab/out/picks-drums-4.json`, then the drum shelf and the drum dice, then the four macros.
+
 ## 2026-12-26 — DRUMS ROUND 2 PICKS, AND ROUND 3 IS UP (16 kicks and 5 snares mended, 15 hats and shakers, 3 rides)
 
 ROUND 2: 15 of 36 kept, no stars, notes on most (`lab/picks/drums-2.json`). Kicks 8 of 23, snares and claps 7 of 13.

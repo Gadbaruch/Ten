@@ -16,6 +16,7 @@ const kit = (h, cat, body) => { const s = K1(h, cat, body), A = s.A, vel = s.vel
 const as = (cat, body) => f => h => { const s = kit(h, cat, body); f(s, s.A); return s.p; }, K = as('kik'), N = as('snr'), W = as('snr', 0.4), H = as('hh'), C = as('cymb');
 /* metal: the six squares of an 808, which never agree on a note, at any size */
 const metal = (s, k, a, list = [205.3, 304.4, 369.6, 522.7, 540, 800]) => list.map((f, i) => s.hz('sqr', f * k, a, { phm: 1, fine: i % 2 ? 3 : -2 }));
+LAB.drumkit3 = { kit, as, metal };
 LAB.drums3 = {
  /* ---- KICKS, mended */
  tuxedo: K(s => { s.hz('sin', 50, 0.8, { ph: 90 }); s.punch(50, 0.4); const c = s.n('pink', 1); s.hit(0.5); s.drop(20); s.fall(0.009, c); s.bright(3200); drive(s, 'soft', 0.14, 0.95); }),
