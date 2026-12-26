@@ -115,6 +115,17 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-26 — DRUMS ROUND 6 PICKS, AND ROUND 7 IS UP: MORE LAYERS, MORE PUNCH (17 snares, 4 claps, 4 toms, 10 percussion, 6 metal)
+
+ROUND 6: 27 of 32 kept (`lab/picks/drums-6.json`), stars RINSEOUT (jungle) and CORNERSHOP (boom bap). Killed: BLOCKPARTY NIGHTSHIFT GLITTERBOMB SLOWBRASS OLDNEWS.
+Real hits inside synth drums is THE way. Both stars are two real hits and a crack.
+GAD: "getting better a lot. even better, more variety, texture, punchy, more produced".
+ROUND 7 (`lab/drums7.js`): `s.tex` cuts a short slice out of rain, prepared piano, vowel, drone, tabla, brushes; `s.snap` is a 6ms crack; `s.gate` holds a tail then shuts;
+`s.bus` is one drive, a dip at 450 and a push. FIRST BUILD WAS LESS PUNCHY THAN ROUND 6: `s.fall(d, i, m)` shuts ONE layer, its third argument is an amount.
+Then the layers filled the gap behind the hit; amp env crv 45 (above 0 is steeper) fixed it. Median snare, first 20ms against 40 to 100ms: 12.6dB in round 6, 15.1 now.
+MEASURED: 123 takes, none late, no near-twins. Page tested. QA: http://localhost:3036/lab/audition.html.
+NEXT: `lab/out/picks-drums-7.json`, then the drum shelf and dice, then the four macros.
+
 ## 2026-12-26 — DRUMS ROUND 5 PICKS, AND ROUND 6 IS UP: REAL HITS INSIDE SYNTH DRUMS (17 snares, 7 cymbals, 6 small, 2 hats)
 
 ROUND 5: 22 of 47 kept (`lab/picks/drums-5.json`). Tiny percussion 13 of 21, hats 4 of 4, snares 4 of 16 (PENTHOUSE COLDSTORE LOFTPARTY SUNRISESET),
