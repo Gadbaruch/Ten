@@ -115,6 +115,17 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-26 — DRUMS ROUND 2 PICKS, AND ROUND 3 IS UP (16 kicks and 5 snares mended, 15 hats and shakers, 3 rides)
+
+ROUND 2: 15 of 36 kept, no stars, notes on most (`lab/picks/drums-2.json`). Kicks 8 of 23, snares and claps 7 of 13.
+"NOISE TOO LONG", five times, WAS A BUG IN THE RECIPES: velocity ADDS to a layer's level, so aimed at a click that falls it never lets it close: a hiss about
+30dB under the whole kick, where a real one is at -70. RULE: never velocity on a falling layer; a lowpass that velocity opens (`bright` in `lab/drums3.js`).
+Velocity at 100 opens a filter all the way even on a soft hit; 64 makes a soft hit 1 to 8dB darker on top.
+STILL IN THE DRUMS HE KEPT from rounds 1 and 2 (and maybe plucks): clean it before shelving, and play him before and after.
+BASS: the ones he called thin were 60 to 70% under 120Hz; the mended ones are 81 to 97%. Room is a pinch now.
+MEASURED: 117 takes, none late, hats inside the real ones' range for length and brightness. TICKERTAPE and OPENROAD, SIZZLER and STEAMVALVE are the same hat shut and open.
+QA: http://localhost:3036/lab/audition.html. NEXT: `lab/out/picks-drums-3.json`, then toms, crashes, percussion, then the drum shelf and dice.
+
 ## 2026-12-26 — DRUMS ROUND 1 PICKS, AND ROUND 2 IS UP (23 kicks, 13 snares and claps)
 
 ROUND 1: 15 of 40 kept, no stars. Snares, claps, rims 12 of 20; KICKS 3 of 20 (ballroom warehouse pillow). `lab/picks/drums-1.json`.

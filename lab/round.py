@@ -40,6 +40,7 @@ def around(kind):
     def put(x, b, g, pan=0.):
         i = int(b*.5*SR); idx = (i+np.arange(len(x))) % len(o); np.add.at(o[:, 0], idx, x*g*(1-pan)); np.add.at(o[:, 1], idx, x*g*(1+pan))
     if kind == 'kik': [put(beat.ld('clap/tr808-clap-01.flac'), b, .3) for b in (1, 3, 5, 7)]
+    if kind in ('hh', 'cymb'): [put(beat.ld('kick/tr808-kick-08.flac'), b, .6) for b in (0, 1, 2, 3, 4, 5, 6, 7)]; [put(beat.ld('clap/tr808-clap-01.flac'), b, .3) for b in (1, 3, 5, 7)]; return o
     if kind == 'snr': [put(beat.ld('kick/tr808-kick-08.flac'), b, .6) for b in (0, 2.5, 4, 5.75, 6.5)]
     for i in range(16): put(h, i*.5+(.0 if i % 2 == 0 else .03), .06 if i % 2 == 0 else .1, .15)
     return o
@@ -49,7 +50,7 @@ def cut_drum(a):
         if not np.isfinite(x).all(): raise SystemExit(f'{k_name(rd, n)}: bad numbers in the audio, do not ship this round')
         L = 4*SR; y = x[:L].copy(); r = x[L:2*L]; y[:len(r)] += r; xs[l] = y
     lu = [A.lufs(np.tile(x, (2, 1))) for x in xs.values()]; pk = max(np.abs(x).max() for x in xs.values())
-    g = min(.8/pk if kind == 'kik' else .7/pk, 10**(((-15 if kind == 'kik' else -19)-lu[0])/20)); xs = {l: x*g for l, x in xs.items()}; xs['dbeat'] = xs['dbeat']+around(kind); m = max(np.abs(x).max() for x in xs.values())
+    P, T = {'kik': (.8, -15), 'snr': (.7, -19)}.get(kind, (.35, -28)); g = min(P/pk, 10**((T-lu[0])/20)); xs = {l: x*g for l, x in xs.items()}; xs['dbeat'] = xs['dbeat']+around(kind); m = max(np.abs(x).max() for x in xs.values())
     t = min(1, .97/m)
     for l, x in xs.items(): save(f'{O}/{rd}-{n:02d}-{l}.wav', x*t)
     return n, [round(v, 1) for v in lu], round(float(20*np.log10(g*t)), 1), round(float(m*t), 2)
