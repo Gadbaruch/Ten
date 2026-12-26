@@ -115,6 +115,17 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-26 — DRUMS ROUND 8 PICKS, AND THE UMPF PAGE IS UP: 36 KEPT DRUMS, CLIPPED AGAINST BEFORE
+
+ROUND 8: 18 of 28 kicks kept, no notes (`lab/picks/drums-8.json`). Kept from the slide family: WRECKINGBALL BUBBLEWRAP SLINGSHOT PISTONHEAD RATCHETSTRAP ELEVATORPITCH.
+GAD: "add some clipping and minimal distortion on kicks and snares and claps to make them a more umpf".
+EVERY DISTORTION PLAYS THE DRUM 4ms LATE (measured; two are 8), so no second one: `lab/clip.js` pushes the drive the drum has (`LAB.clip`, kicks) or moves it
+behind the tone controls and pushes it (`LAB.clipLate`, snares and claps, whose drive was already near full: under 1dB in place, 3 to 5 at the end).
+Only a drum with no drive gets a new stage, and is 4ms later (FELTSTEP). TEN's `clip` effect is a limiter, made not to be heard: not used.
+19 kicks, 17 snares and claps, peaks 1.2 to 5.1dB lower against the body on one hit. Left out, already squashed: WRECKINGBALL BULLDOZER SUBWAYTILE STEELWORKS.
+THE PAGE (`lab/umpf.py`, round umpf-1): both versions at ONE LOUDNESS. keep = he wants the clipped one, kill = he wants it as it was.
+QA: http://localhost:3036/lab/audition.html. NEXT: `lab/out/picks-umpf-1.json`, clip the other kept kicks, snares and claps by the same rule, then the shelf and dice.
+
 ## 2026-12-26 — DRUMS ROUND 7 PICKS, AND ROUND 8 IS UP: 28 KICKS WITH REAL HITS ON TOP
 
 ROUND 7: 37 of 41 kept, no stars (`lab/picks/drums-7.json`). Killed: BOOMBOX GRAVEDIGGER LASERPOINTER TIGHTWIRE. 164 distinct drums kept in all, before round 8
