@@ -115,6 +115,18 @@ the sub: the level swung 9.8dB in one held note, 0.4dB now with one voice. Width
 300Hz still -5. Velocity to the triangle and the saw: hard is 4 to 5dB brighter than soft, it was under 1. Octave down, -20.5 LUFS like the rest.
 QA: Library, Bass, last one. Hold C: the low end stays put. Play soft, then hard: it growls. His own channel is untouched.
 
+## 2026-12-26 — UMPF PICKS: 21 OF 36 CLIPPED, AND 17 MORE BY THE SAME RULE
+
+`lab/picks/umpf-1.json`, no notes, no stars. keep = use the clipped one (10 of 19 kicks, 11 of 17 snares and claps), kill = as it was.
+WHAT THE VOTES FOLLOW. Kicks: how much it did. Peaks 3dB or more lower: 5 of 5. Under 3dB: 5 of 14. Techno kicks 0 of 5, they were dirty already.
+Snares and claps: the shape of the drive. Hard or tube curve 8 of 9, soft curve 3 of 8 (RINSEOUT, his starred one, stays as it was; CORNERSHOP takes it).
+THE REST, `lab/picks/umpf-rest.json` (31 measured, 3 strengths each, `data` is the version to use): 17 clipped.
+Kicks, at least 2.5dB lower, not techno: KNUCKLES KERBSIDE MATCHBOX VELVETCORD PUDDING PILLOW MARSHMALLOW SPRINTER. The five with no drive (MATCHBOX VELVETCORD PUDDING PILLOW MARSHMALLOW)
+get one soft stage and are 4ms later.
+Snares and claps, hard or tube curve: KNEECAP LASHING GRIDDLE DOUBLETAKE COLDSTORE SWEATBOX FIREESCAPE CONFETTICANNON DUBSIREN (2.3 to 4.5dB, drive last).
+AS THEY WERE: 14 where it did too little or there is no vote to go by (long 808s, techno), and every soft-curve snare, not measured.
+NOT HEARD BY GAD: those 17. NEXT: shelve the drums (umpf-1 keep = its `data`, kill = the original; umpf-rest = its `data`), then the drum dice.
+
 ## 2026-12-26 — DRUMS ROUND 8 PICKS, AND THE UMPF PAGE IS UP: 36 KEPT DRUMS, CLIPPED AGAINST BEFORE
 
 ROUND 8: 18 of 28 kicks kept, no notes (`lab/picks/drums-8.json`). Kept from the slide family: WRECKINGBALL BUBBLEWRAP SLINGSHOT PISTONHEAD RATCHETSTRAP ELEVATORPITCH.
